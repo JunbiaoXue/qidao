@@ -1,4 +1,4 @@
-import {times,skyNames,names,route,frame,placeName,base,targets} from './look.js';
+import {times,skyNames,names,route,frame,placeName,base,targets,deskRoute} from './look.js';
 import {crossing} from './sail.js';
 import {PI,min,max,exp,clamp,hypot} from './stone.js';
 import {decode,mark} from './postmark.js';
@@ -214,7 +214,10 @@ export function openCape(engine,root,options={}){
     for(let i=0;i<sky.length;i++)active(sky[i],times[i]===k);
     graph?.choose(k);root.dataset.sky=k;
     change=reduced.matches?1:0;dirty();
-    if(write)stamp()
+    if(write){
+      if(place==='house'&&home)renderPlace();
+      stamp()
+    }
   }
   function reset(){
     dest=zero();
@@ -277,8 +280,9 @@ export function openCape(engine,root,options={}){
     if(place==='pier')more('看看小艇','skiff');
     if(place==='skiff')more('上岸','pier');
     if(place==='house'){
+      if(home)more('进屋',deskRoute(light));
       if(home&&album.length)more('取岛信','#letter');
-      else more('上灯塔','lamp')
+      if(!home)more('上灯塔','lamp')
     }
     if(place==='lamp')more('凭栏看海','rail');
     if(place==='rail')more('回灯室','lamp');

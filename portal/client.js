@@ -352,6 +352,7 @@ function welcomeText(){
  const route=location.hash.slice(1).split('/')[0];
  if(location.pathname.startsWith('/apps/'))return '登录后继续打开刚才的应用。';
  if(route==='flash')return '登录后就可以沿着光迹，回到芦苇湾的那一闪。';
+ if(route==='desk')return '登录后就能推开小屋的门，看看守塔人的书桌。';
  if(route==='cape')return '登录后就可以登上灯塔，俯瞰海峡。';
  if(route==='screen')return location.hash.split('/')[1]==='third'?'登录后观看栖岛短片《三号的五十天》。':'登录后观看栖岛短片《微光之间》。';
  if(route==='post')return '登录后就可以看这版栖岛纪念邮票。';
@@ -720,7 +721,14 @@ function weather(){
  const roam=prefs.mode==='roam',box=roam?$('forecast'):$('weather');
  const day=dateAt(s,{month:'long',day:'numeric'});
  const place=w?[w.place.replace(/\s*·\s*/g,''),w.condition,w.temp+'°C'].join('　'):'上海　'+dateAt(s,{weekday:'long'});
- box.replaceChildren(icon(!w||/晴/.test(w.condition)?'sun':'cloud'),day+'　·　'+place);
+ const mark=icon(!w||/晴/.test(w.condition)?'sun':'cloud');
+ if(roam){
+  const local=make('span','qi-climate'),brief=make('span','qi-small-weather');
+  brief.textContent=w?[w.condition,w.temp+'°C'].join(' '):dateAt(s,{weekday:'short'});
+  local.append(make('span','qi-date-long',day+'　·　'+place),make('span','qi-calendar',day),brief);
+  box.title=day+'　·　'+place;
+  box.replaceChildren(mark,local)
+ }else box.replaceChildren(mark,day+'　·　'+place);
  const sky=roam&&quietCoast?$('timeOfDay').value:'now';
  const foragers=latest?.album?.find(a=>a.id==='ants')?.now?.foragers;
  window.qiScenery($(roam?'panorama':'seascape'),{
@@ -1135,31 +1143,59 @@ function updateBadge(){
 }
 // Keep the 3D renderer out of the portal's critical path. Navigating away
 // before it arrives must never attach it to the next page.
-let capeLoad;
-function openCape(root,context,place,light,take){
+const studios=new Map();
+function loadStudio(name,path){
+ if(window[name]?.open)return Promise.resolve(window[name]);
+ if(!studios.has(name)){
+  const pending=new Promise((resolve,reject)=>{
+   const file=document.createElement('script');
+   file.src=path;
+   file.onload=()=>window[name]?.open?resolve(window[name]):reject(Error('unavailable'));
+   file.onerror=()=>{file.remove();reject(Error('download'))};
+   document.head.append(file)
+  });
+  studios.set(name,pending.catch(err=>{studios.delete(name);throw err}))
+ }
+ return studios.get(name)
+}
+function deskOptions(context,place,light,lens){
+ const {names,stamp,album}=context;
+ return {place,light,lens,stamp,names,home:true,postmarks:history.state?.desk,
+  expose:(key,light,lens,desk)=>{
+   const hash='#desk/'+key+'/'+light+'/'+lens;
+   history.replaceState({...history.state,desk},'',location.pathname+hash)
+  },
+  readLight:signal=>QiTrace.excerpt(context,signal),
+  readFish:async signal=>{
+   const roll=names.tide&&album.find(w=>w.id==='tide');
+   if(!roll||signal.aborted)return null;
+   const {frames}=await QiFilm.request('tide',Math.max(0,roll.end-610000),roll.end,2,signal);
+   return frames?.at(-1)?.scene?.animals
+  }
+ }
+}
+function openStudio(root,context,page,place,light,take){
+ const room=page==='desk',name=room?'守塔人的书桌':'灯塔岬';
  const stage=make('article','cp-root'),old=document.title;
- const loader=make('div','cp-loading'),title=make('h1','','灯塔岬'),status=make('p','','正在靠岸…');
+ const loader=make('div','cp-loading'),title=make('h1','',name),status=make('p','',room?'正在开门…':'正在靠岸…');
  status.setAttribute('role','status');
  const back=route('←  返回栖岛','#','cp-return');
  loader.append(title,status,back);stage.append(loader);root.append(stage);
- document.title='灯塔岬 · 栖岛';
+ document.title=name+' · 栖岛';
  document.body.classList.add('cp-exploring');
  let live=true,close=()=>{};
- if(!capeLoad)capeLoad=new Promise((resolve,reject)=>{
-   if(window.QiCape?.open){resolve(window.QiCape);return}
-   const file=document.createElement('script');
-   file.src='/headland.js';
-   file.onload=()=>window.QiCape?.open?resolve(window.QiCape):reject(Error('unavailable'));
-   file.onerror=()=>reject(Error('download'));
-   document.head.append(file);
- }).catch(err=>{capeLoad=null;throw err});
- capeLoad.then(c=>{
+ const script=room?loadStudio('QiDesk','/desk.js'):loadStudio('QiCape','/headland.js');
+ script.then(c=>{
    if(!live||!stage.isConnected)return;
-   close=c.open(stage,{place,light,take,album:context.album,home:true,
+   if(room){
+    stage.className='';
+    close=c.open(stage,deskOptions(context,place,light,take))
+   }else close=c.open(stage,{place,light,take,album:context.album,home:true,
      fly:!!context.names.firefly,screen:QiScreen.available(context.names)});
  }).catch(()=>{
    if(!live)return;
-   status.textContent='灯塔暂时连不上，请刷新重试。';
+   stage.className='cp-root';
+   status.textContent=name+'暂时连不上，请刷新重试。';
    stage.replaceChildren(loader)
  });
  return ()=>{
@@ -1170,7 +1206,7 @@ function openCape(root,context,place,light,take){
 function render(activate=true){
  if(!started||ended)return;
  const [page,p1,p2,p3]=location.hash.slice(1).split('/');
- const inBook=['story','journal','trail'].includes(page),inside=inBook||['following','archive','labs','film','letter','notes','screen','post','cape','flash'].includes(page);
+ const inBook=['story','journal','trail'].includes(page),inside=inBook||['following','archive','labs','film','letter','notes','screen','post','cape','desk','flash'].includes(page);
  leavePage();leavePage=()=>{};
  nextStory=choose(records);updateBadge();
  for(const [a,current] of [[$('book'),inBook],[$('pins'),page==='following'],[$('films'),page==='film']]){if(current)a.setAttribute('aria-current','page');else a.removeAttribute('aria-current')}
@@ -1190,7 +1226,7 @@ function render(activate=true){
   leavePage=QiFilm.render($('shelf'),context,id,p2);
  }
  if(page==='flash')leavePage=QiTrace.open($('shelf'),context,p1,p2,p3);
- if(page==='cape')leavePage=openCape($('shelf'),context,p1,p2,p3);
+ if(page==='cape'||page==='desk')leavePage=openStudio($('shelf'),context,page,p1,p2,p3);
  if(page==='screen')leavePage=QiScreen.open($('shelf'),context,p1,p2);
  if(page==='post')leavePage=QiPost.render($('shelf'),context,p1,p2);
  if(page==='notes')leavePage=QiBook.render($('shelf'),context,p1);
@@ -1233,7 +1269,7 @@ for(const b of $('view').children)b.onclick=async()=>{
 };
 function paint(d){
  const changed=d.revision!==revision||apps.length!==d.apps.length||apps.some((a,i)=>a.id!==d.apps[i]?.id);
- const hold=latest&&!changed&&/^#(archive|film|letter|notes|screen|post|cape|flash)(\/|$)/.test(location.hash)&&!$('shelf').hidden;
+ const hold=latest&&!changed&&/^#(archive|film|letter|notes|screen|post|cape|desk|flash)(\/|$)/.test(location.hash)&&!$('shelf').hidden;
  if(changed)setApps(d);
  $('films').hidden=!d.album?.length;
  $('maildoor').hidden=!d.album?.length;

@@ -153,6 +153,7 @@ async function run(req,res){
  if(get&&lenses.has(r))return file(r.slice(1),'text/javascript');
  if(get&&r==='/finder.css')return file('finder.css','text/css');
  if(get&&['/afterglow.js','/afterglow-worker.js','/trace-art.js','/trace-book.js'].includes(r))return file(r.slice(1),'text/javascript');
+ if(get&&r==='/desk.js')return file('desk.js','text/javascript');
  if(get&&r==='/headland.js')return file('headland.js','text/javascript');
  if(get&&r==='/bay.js')return file('bay.js','text/javascript');
  if(get&&r==='/api/me')return json({name:user.name,admin:user.role==='admin',mode:personal.mode(user.id),...catalog.listing()});

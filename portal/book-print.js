@@ -1,8 +1,13 @@
 /* Client-side plates and print sheets. No photographs or personal writing
    are sent to a conversion service. Pages are processed sequentially. */
-window.QiPress=(()=>{
+(build=>{
+  // The keeper's desk shares this compositor, including in its standalone
+  // edition, without requiring the portal's notebook or installing globals.
+  if(typeof module!=='undefined'&&module.exports)module.exports=build({}).volume;
+  else window.QiPress=build(QiBinding)
+})(binding=>{
   'use strict';
-  const {serif,sans,tags,cover,badge}=QiBinding;
+  const {serif,sans,tags,cover,badge}=binding;
   const W=1200,H=1697,edge=90,w=W-edge*2;
   const printGreen='#154c41',ink='#183e36',muted='#536a60',rule='#c8c8ae',paper='#faf7eb';
   const words=typeof Intl.Segmenter==='function'?new Intl.Segmenter('zh',{granularity:'grapheme'}):null;
@@ -114,7 +119,11 @@ window.QiPress=(()=>{
   // Every visible line also has a searchable Unicode layer. The blank Type 3
   // glyphs carry only text metrics. The actual fonts and illustrations are
   // rasterized together so the printed page matches the browser.
-  function volume(){
+  function volume(stock){
+    const card=stock==='postcard';
+    const [pageWidth,pageHeight]=card?[432,288]:[420,594];
+    const [viewWidth,viewHeight]=card?[3000,2000]:[W,H];
+    const pageSize=pageWidth+' '+pageHeight;
     const encoder=new TextEncoder(),chunks=[],offset=[0],kids=[],fonts=[];
     let length=0,sequence=2;
     const put=part=>{if(typeof part==='string')part=encoder.encode(part);chunks.push(part);length+=part.size??part.byteLength};
@@ -139,12 +148,12 @@ window.QiPress=(()=>{
     }
     function typeset(layers,used){
       let result='';
-      const scale=420/W;
+      const scale=pageWidth/viewWidth;
       for(const {text,x,y,size,width}of layers){
         const letters=Array.from(text);
         if(!letters.length||!width)continue;
         const dx=scale*width/letters.length,dy=size*scale;
-        result+='BT 3 Tr '+numbers(dx)+' 0 0 '+numbers(dy)+' '+numbers(x*scale)+' '+numbers(594*(1-y/H))+' Tm\n';
+        result+='BT 3 Tr '+numbers(dx)+' 0 0 '+numbers(dy)+' '+numbers(x*scale)+' '+numbers(pageHeight*(1-y/viewHeight))+' Tm\n';
         let current=null,run='';
         const flush=()=>{if(run)result+='/'+current.key+' 1 Tf <'+run+'> Tj\n';run=''};
         for(const ch of letters){
@@ -182,9 +191,9 @@ window.QiPress=(()=>{
       const pic=allocate(),contents=allocate(),page=allocate(),used=new Set();
       stream(pic,' /Type /XObject /Subtype /Image /Width '+sheet.width+' /Height '+sheet.height+
         ' /ColorSpace /DeviceRGB /BitsPerComponent 8 /Filter /DCTDecode',jpeg);
-      stream(contents,'','q 420 0 0 594 0 0 cm /P Do Q\n'+typeset(layers,used));
+      stream(contents,'','q '+pageWidth+' 0 0 '+pageHeight+' 0 0 cm /P Do Q\n'+typeset(layers,used));
       const refs=[...used].map(f=>'/'+f.key+' '+f.id+' 0 R').join(' ');
-      object(page,'<< /Type /Page /Parent 2 0 R /MediaBox [0 0 420 594] /Resources << /XObject << /P '+
+      object(page,'<< /Type /Page /Parent 2 0 R /MediaBox [0 0 '+pageSize+'] /Resources << /XObject << /P '+
         pic+' 0 R >> /Font << '+refs+' >> >> /Contents '+contents+' 0 R >>');
       kids.push(page+' 0 R')
     }
@@ -192,7 +201,7 @@ window.QiPress=(()=>{
       resources();
       object(1,'<< /Type /Catalog /Pages 2 0 R /Lang (zh-CN) /PageLayout /OneColumn >>');
       object(2,'<< /Type /Pages /Count '+kids.length+' /Kids ['+kids.join(' ')+'] >>');
-      const info=allocate();object(info,'<< /Title <feff'+code('栖岛 · 自然手记')+'> /Creator (Qidao) >>');
+      const info=allocate();object(info,'<< /Title <feff'+code(card?'栖岛 · 守塔人的明信片':'栖岛 · 自然手记')+'> /Creator (Qidao) >>');
       const index=length;
       put('xref\n0 '+offset.length+'\n0000000000 65535 f \n');
       for(let i=1;i<offset.length;i++)put(String(offset[i]).padStart(10,'0')+' 00000 n \n');
@@ -229,4 +238,4 @@ window.QiPress=(()=>{
     stop();return v.finish()
   }
   return {card,heading,time,title,wrap,sheets,print,volume}
-})();
+});
