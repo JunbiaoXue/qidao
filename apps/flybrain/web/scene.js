@@ -180,9 +180,10 @@ function create(make){
  function draw(out,w,view={}){
    if(!ready){backdrop(w.rocks);ready=true}
    const g=out.getContext('2d'),t=view.t??w.t,f=view.f||w.f
-   const z=view.zoom||1,cx=Math.max(500/z,Math.min(1000-500/z,f.x)),cy=Math.max(310/z,Math.min(620-310/z,f.y))
-   const left=cx-500/z,top=cy-310/z
-   g.save();g.scale(out.width*z/1000,out.height*z/620);g.translate(-left,-top)
+   const z=view.zoom||1,unit=Math.max(out.width/1000,out.height/620,Math.min(out.width/1000,out.height/620)*z)
+   const width=out.width/unit,height=out.height/unit
+   const left=Math.max(0,Math.min(1000-width,f.x-width/2)),top=Math.max(0,Math.min(620-height,f.y-height/2))
+   g.save();g.scale(unit,unit);g.translate(-left,-top)
    g.drawImage(field,0,0,1000,620)
    g.fillStyle='rgba(6,17,42,'+(1-w.brightness)*.68+')';g.fillRect(0,0,1000,620)
    if(w.lightspot)glow(g,w.lightspot.x,w.lightspot.y,214,'#fff4acaa')
@@ -250,7 +251,7 @@ function create(make){
      g.font='bold 18px Georgia';g.fillStyle='#ebf7fb';g.fillText('z Z',f.x+27,f.y-25+S(t/5)*3)
    }
    g.restore()
-   return {left,top,z}
+   return {left,top,z,width,height}
  }
  return {draw,insect}
 }

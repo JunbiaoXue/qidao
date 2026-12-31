@@ -110,6 +110,23 @@ test('clean install, HTTPS, accounts, installed apps, camera permissions and res
     assert.equal(r.code,200,file);
     assert.deepEqual(r.bytes,fs.readFileSync(path.join(__dirname,'../apps/ants/web',file)));
   }
+  const optics=['diopter.js','finder-field.js','finder-record.js','finder-panel.js','finder-plate.js','finder.js','finder.css'];
+  const subjects={flybrain:['fly-shell.js','fly-art.js','orchard-floor.js','orchard.js'],ciliate:['cell-art.js','drop.js']};
+  for(const file of [...optics,...subjects.flybrain,...subjects.ciliate]){
+    const r=await request('/'+file,cookie);
+    assert.equal((await request('/'+file)).code,401,file);
+    assert.equal(r.code,200,file);
+    assert.deepEqual(r.bytes,fs.readFileSync(path.join(__dirname,'../portal',file)));
+  }
+  for(const [id,files] of Object.entries(subjects)){
+    const html=(await request('/apps/'+id+'/?lens=map',cookie,undefined,nav)).bytes.toString();
+    for(const file of [...optics,...files]){
+      assert.ok(html.includes('"/'+file+'"'),id+' '+file);
+      assert.ok(html.indexOf('"/'+file+'"')<html.indexOf('"app.js?'));
+    }
+    assert.ok(!html.includes(id==='ciliate'?'/fly-art.js':'/cell-art.js'));
+    assert.equal((await request('/apps/'+id+'/api/state')).code,401);
+  }
   assert.deepEqual(profile.apps.map(a => a.id), apps.filter(a => !a.hidden).map(a => a.id));
   const snap = (await request('/api/island', cookie)).data();
   const visible = apps.filter(a=>!a.hidden).map(a=>a.id);

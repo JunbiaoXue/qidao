@@ -13,8 +13,8 @@
   };
   const modules={
     tree:['engine','sky','shore','roots','crown','paint'],ants:['scene'],
-    fungi:['grove','forest','fruit','mycelium'],ciliate:['reef','lens'],
-    flybrain:['scene'],tide:['/bay'],firefly:['swarm','shore','scene','insect']
+    fungi:['grove','forest','fruit','mycelium'],ciliate:['/diopter','/cell-art','/drop'],
+    flybrain:['/diopter','/fly-shell','/fly-art','/orchard-floor','/orchard'],tide:['/bay'],firefly:['swarm','shore','scene','insect']
   };
   const ready=new Map(),resources=new Map();
   function script(url){
@@ -62,8 +62,10 @@
     switch(id){
       case 'ants':painter=root.createScene(null);break;
       case 'fungi':painter=root.makeWoodland();break;
-      case 'flybrain':painter=root.Scene.create(canvas);break;
-      case 'ciliate':painter=Microscope.create(canvas);break;
+      case 'flybrain':case 'ciliate':{
+        painter=(id==='flybrain'?root.FlyScope:root.CellScope).create();
+        painter.dispose=painter.destroy;break;
+      }
       case 'tree':painter=root.YimuPaint;break;
       case 'tide':painter=root.BayPlate;break;
       case 'firefly':painter=root.QiMarsh.create();break;
@@ -124,16 +126,10 @@
         c.drawImage(lens,0,0);
       }
     }
-    if(id==='ciliate'){
-      const b=plate(48,32),z=wide?1:portrait?4.06:2.35;
-      const pos=p.draw(b.getContext('2d'),b.width,b.height,{...s,markers:[],pulses:[]},s.cell,z,s.t/20,{trail:!portrait});
-      crop(b,out,(s.cell.x-pos.ox)*z/48,(s.cell.y-pos.oy)*z/32);
-    }
-    if(id==='flybrain'){
-      const b=plate(1000,620),z=wide?1:portrait?4.05:2.55;
-      const f={...s.f,travel:s.f.travel??m.travel};
-      const r=p.draw(b,s,{zoom:z,trail:!portrait,f,scale:wide?1.42:1.5});
-      crop(b,out,(f.x-r.left)*z/1000,(f.y-.72*f.z-r.top)*z/620);
+    if(id==='ciliate'||id==='flybrain'){
+      const animal=id==='ciliate'?s.cell:{...s.f,travel:s.f.travel??m.travel};
+      p.draw(out.getContext('2d'),{s,p:animal,t:s.t,at:frame.stamp},
+        {view:wide?'map':portrait?'macro':'walk',steady:true,trail:!portrait});
     }
     return out;
   }

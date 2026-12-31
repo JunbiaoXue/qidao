@@ -10,7 +10,7 @@ const format=x=>x.toLocaleString('en-US')
 const time=t=>[Math.floor(t/36000),Math.floor(t/600)%60,Math.floor(t/10)%60].map(x=>String(x).padStart(2,'0')).join(':')
 const press=(e,on)=>e.setAttribute('aria-pressed',String(on))
 const txt=(id,value)=>{const el=$(id);if(el.textContent!==value)el.textContent=value}
-let state,atlas,view,prev,rendered,then=0,interval=150,zoom=1,trail=true,rotating=false,angle=0,projected,hovering=false
+let finder,state,atlas,view,prev,rendered,then=0,interval=150,zoom=1,trail=true,rotating=false,angle=0,projected,hovering=false
 let selected='banana',messageTimer,queued=0,busy=false,live=false,lastLog='',dirty=true,reqId=0,applied=0,stale=false
 const guides={banana:'点击果园，投放香蕉片',berry:'点击果园，投放莓果',water:'点击果园，放一滴水',touch:'点它的头、胸或腹部',wind:'在果蝇附近拖动吹风',lamp:'点击果园，照亮局部',danger:'点击果园，释放驱避气味'}
 function say(s){
@@ -141,7 +141,9 @@ function accept(next){
        stamp.textContent=time(e.t);msg.textContent=e.msg;row.append(stamp,msg);return row
     });$('log').replaceChildren(...rows)
  }
- permissions();chart();showBrain();lab.update(state)
+ permissions();
+ if(!finder?.open){chart();showBrain()}
+ lab.update(state);finder?.add(state)
 }
 async function request(op){
  const actual=op?.slot??lab.slot
@@ -190,7 +192,7 @@ $('run').onclick=()=>send({type:'run',value:!state.run})
 $('clear').onclick=()=>send({type:'clear'})
 $('tap').onclick=()=>send({type:'tap'})
 $('trail').onclick=()=>{trail=!trail;press($('trail'),trail);dirty=true}
-$('lens').onclick=()=>{zoom=zoom===1?2.55:1;press($('lens'),zoom>1);txt('lens',zoom===1?'跟随放大':'返回全景');dirty=true}
+$('lens').onclick=()=>{zoom=zoom===1?2.55:1;resize();press($('lens'),zoom>1);txt('lens',zoom===1?'跟随放大':'返回全景');dirty=true}
 for(const b of all('[data-act]'))b.onclick=()=>{
  selected=b.dataset.act;txt('guide',guides[selected]);field.classList.toggle('wind',selected==='wind')
  all('[data-act]').forEach(e=>press(e,e===b))
@@ -204,14 +206,14 @@ field.addEventListener('pointermove',e=>{
  if(lab.review){start=null;palm.move(null);return}
  if(!palm.active||!view||e.pointerType==='touch')return
  const b=field.getBoundingClientRect()
- palm.move({x:(e.clientX-b.left)/b.width*1000/view.z+view.left,y:(e.clientY-b.top)/b.height*620/view.z+view.top})
+ palm.move({x:(e.clientX-b.left)/b.width*view.width+view.left,y:(e.clientY-b.top)/b.height*view.height+view.top})
 })
 field.addEventListener('pointerleave',()=>palm.move(null))
 field.addEventListener('pointerdown',e=>{
  if(lab.review){start=null;palm.move(null);return}
  if(!view||e.button!==0||!e.isPrimary||!state?.admin)return
  const b=field.getBoundingClientRect()
- start={x:(e.clientX-b.left)/b.width*1000/view.z+view.left,y:(e.clientY-b.top)/b.height*620/view.z+view.top,mx:e.clientX,my:e.clientY,id:e.pointerId}
+ start={x:(e.clientX-b.left)/b.width*view.width+view.left,y:(e.clientY-b.top)/b.height*view.height+view.top,mx:e.clientX,my:e.clientY,id:e.pointerId}
  field.setPointerCapture(e.pointerId)
 })
 field.onpointercancel=()=>{start=null}
@@ -223,7 +225,7 @@ field.addEventListener('pointerup',e=>{
  if(palm.active){
    const b=field.getBoundingClientRect()
    if(d<=17||palm.moving){
-     const px=palm.moving?(e.clientX-b.left)/b.width*1000/view.z+view.left:x,py=palm.moving?(e.clientY-b.top)/b.height*620/view.z+view.top:y
+     const px=palm.moving?(e.clientX-b.left)/b.width*view.width+view.left:x,py=palm.moving?(e.clientY-b.top)/b.height*view.height+view.top:y
      palm.click({x:clamp(px,0,999.99),y:clamp(py,0,619.99)})
    }
    return
@@ -236,7 +238,7 @@ let lastFrame=0,lastSpin=0
 const reduced=window.matchMedia('(prefers-reduced-motion: reduce)').matches
 function render(now){
  requestAnimationFrame(render)
- if(!state||swapping||!prev||document.hidden||!live)return
+ if(!state||swapping||!prev||document.hidden||!live||finder?.open)return
  if(rotating&&!grab&&!$('qd-base').hidden&&now-lastSpin>64){angle+=.044;project();showBrain();lastSpin=now}
  if(!dirty&&(!state.run||now-lastFrame<(reduced?82:15)))return
  dirty=false;lastFrame=now
@@ -247,9 +249,19 @@ function render(now){
  rendered=f;view=scene.draw(field,state,{zoom,trail,f,handCursor:lab.review?null:palm.cursor(palm.hover),t:state.t+(state.run?(p-1)*interval/100:0)})
 }
 function resize(){
+ if(window.Diopter?.fitDesk){
+   if(Diopter.fitDesk(field,zoom,true)){dirty=true;view=null;start=null}
+   return
+ }
  const width=Math.round(clamp(field.clientWidth*(window.devicePixelRatio||1),750,1760))
  field.width=width;field.height=Math.round(width*.62);dirty=true
 }
-new ResizeObserver(resize).observe(field)
-resize();permissions();poll();getAtlas();requestAnimationFrame(render)
+new ResizeObserver(resize).observe(window.Diopter?.fitDesk?field.parentElement:field)
+addEventListener('resize',resize)
+resize();permissions()
+finder=window.QiFinder?.attach(true,()=>{
+ dirty=true;rendered=null;resize()
+ if(state){prev=state.f;chart();showBrain()}
+})
+poll();getAtlas();requestAnimationFrame(render)
 })()

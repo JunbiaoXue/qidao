@@ -7,6 +7,8 @@ const allowed=new Set(['127.0.0.1',...(process.env.QIDAO_CLIENTS||'').split(',')
 const cookie='__Host-portal',clients=new Set(),attempts=new Map();
 const pem=process.env.PEM||path.join(__dirname,'tls');
 const read=name=>fs.readFileSync(path.join(__dirname,name));
+const lenses=new Set(['diopter','cell-art','drop','fly-shell','fly-art','orchard-floor','orchard',
+ 'finder-field','finder-record','finder-panel','finder-plate','finder'].map(n=>'/'+n+'.js'));
 const files={
  '/':['index.html','text/html'],
  '/portal.css':['portal.css','text/css'],
@@ -131,6 +133,8 @@ async function run(req,res){
   }
   return reject(401);
  }
+ if(get&&lenses.has(r))return file(r.slice(1),'text/javascript');
+ if(get&&r==='/finder.css')return file('finder.css','text/css');
  if(get&&r==='/bay.js')return file('bay.js','text/javascript');
  if(get&&r==='/api/me')return json({name:user.name,admin:user.role==='admin',mode:personal.mode(user.id),...catalog.listing()});
  if(r==='/api/manage'){

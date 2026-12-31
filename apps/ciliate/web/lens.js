@@ -330,8 +330,9 @@ const Microscope=(()=>{
       fc.putImageData(im,0,0);ec.putImageData(nut,0,0)
     }
     function draw(c,w,h,s,pose,zoom,tm,opts={}){
-      const u=w*zoom/48,ox=Math.min(48-24/zoom,Math.max(24/zoom,pose.x))-24/zoom
-      const oy=Math.min(32-16/zoom,Math.max(16/zoom,pose.y))-16/zoom
+      const u=Math.max(w/48,h/32,Math.min(w/48,h/32)*zoom)
+      const ox=Math.max(0,Math.min(48-w/u,pose.x-w/(2*u)))
+      const oy=Math.max(0,Math.min(32-h/u,pose.y-h/(2*u)))
       refresh(s.pix)
       c.save();c.setTransform(u,0,0,u,-ox*u,-oy*u)
       c.imageSmoothingEnabled=true

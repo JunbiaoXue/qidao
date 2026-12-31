@@ -29,7 +29,8 @@ window.QiHome=(()=>{
       if(!shot||!card.isConnected||w!==card.camera)return;
       const area=card.querySelector('.qi-image'),prior=area.querySelector('.qd-still');
       const ratio=Math.max(1.26,Math.min(2.35,area.clientWidth/Math.max(1,area.clientHeight)));
-      const im=await QiPlates.still(w.id,shot,860,Math.round(860/ratio),'main');
+      const view=w.id==='flybrain'||w.id==='ciliate'?'portrait':'main';
+      const im=await QiPlates.still(w.id,shot,860,Math.round(860/ratio),view);
       if(!card.isConnected||w!==card.camera){im.close?.();return}
       const face=prior||el('canvas','qd-still');
       QiPlates.copy(im,face);
