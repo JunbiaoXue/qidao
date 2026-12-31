@@ -624,6 +624,7 @@ function appLink(entry,text,cls='qi-act ink',replay=false){
  if(entry.plate)params.set('day',new Date(entry.at+28800000).toISOString().slice(0,10))
  if(entry.entry)params.set('entry',entry.entry)
  if(target.startsWith('fish:'))params.set('fish',target.slice(5))
+ if(app==='tide'&&entry.dive==='jelly')params.set('dive','jelly')
  if(target.startsWith('branch:'))params.set('branch',target.slice(7))
  if(target.startsWith('cell:')){params.set('archive','1');params.set('entry',target.split(':')[1]);params.set('side',target.at(-1))}
  if(moment)params.set('moment',entry.hour);
@@ -942,7 +943,7 @@ function desksPage(){
   const actions=make('div','qi-actions')
   actions.append(route('进入实验','/apps/'+a.id+'/?lab=1','qi-act ink','arrow'),route(d[2],'/apps/'+a.id+'/?archive=1','qi-act ghost'))
   if(a.id==='ants')actions.append(route('气味地图','/apps/ants/?archive=scent','qi-act ghost'),route('分工','/apps/ants/?archive=jobs','qi-act ghost'))
-  if(a.id==='tide')actions.append(route('蓝背金尾猎鱼','/apps/tide/?shoal=hunter','qi-act ghost'))
+  if(a.id==='tide')actions.append(route('浅湾潜镜','/apps/tide/?dive=jelly','qi-act ghost'),route('蓝背金尾猎鱼','/apps/tide/?shoal=hunter','qi-act ghost'))
   if(d[3])actions.append(route(d[3],'/apps/'+a.id+'/?'+d[4],'qi-act ghost'))
   item.append(top,make('p','',d[1]),actions);box.append(item)
  }

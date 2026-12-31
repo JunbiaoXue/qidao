@@ -18,7 +18,7 @@ function choice(options:any[],current:any,change:(key:any)=>void,label:string){
  for(const [k,s] of options)sel.add(new Option(s,String(k)))
  sel.value=String(current);sel.onchange=()=>change(sel.value);return sel
 }
-export function soundings({water,animals,portrait,go,showNest,wake,notify}){
+export function soundings({water,animals,portrait,go,showNest,wake,notify,inspect}){
  const modal=$('soundings') as HTMLDialogElement,inner=$('brBody')
  let serial=0,subscribed=new Set()
  const close=()=>{modal.close();wake()}
@@ -75,7 +75,12 @@ export function soundings({water,animals,portrait,go,showNest,wake,notify}){
    const actions=row()
    if(prefs?.personal)actions.append(follow)
    const l=water().life,slot=Object.keys(l.fish).find(k=>l.fish[k].uid===uid)
-   if(slot||l.young.some(y=>y.id===uid))actions.append(action('在浅湾跟随',()=>{close();go(uid)}))
+   if(slot||l.young.some(y=>y.id===uid)){
+    actions.append(action('在浅湾跟随',()=>{close();go(uid)}))
+    actions.append(action('用潜镜看',()=>{
+     if(!inspect(uid))family(uid)
+    }))
+   }
    if(current.nest&&[...l.young,...l.archive].some(f=>f.nest===current.nest))actions.append(action('看这一窝',()=>{close();showNest(current.nest)}))
    inner.append(actions)
    if(children.length){

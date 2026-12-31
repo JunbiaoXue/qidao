@@ -124,7 +124,8 @@ window.QiScreen=(()=>{
    reveal();
    actions.replaceChildren();
    if(app){
-    const link=appLink({app,target:'main'},'去'+names[app]+' ↗','sc-primary');
+    const link=app==='tide'?appLink({app,target:'main',dive:'jelly'},'潜镜看水母 ↗','sc-primary'):
+      appLink({app,target:'main'},'去'+names[app]+' ↗','sc-primary');
     if(album.some(w=>w.id===app))actions.append(route('看留影','#film/'+app,'sc-secondary'));
     actions.append(link)
    }else if(i===8){

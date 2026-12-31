@@ -53,7 +53,7 @@ function newborn(part:number,u:number,v:number,z:number){
   }
  }
 }
-export function addFry(g:T.BufferGeometry){
+export function addFry(g:T.BufferGeometry,lens=false){
  const p=g.attributes.position,aux=g.attributes.aux
  const xyz=new Float32Array(p.count*3)
  // The original geometry uses a separate eye UV, so restore depth
@@ -65,7 +65,14 @@ export function addFry(g:T.BufferGeometry){
  for(let i=0;i<p.count;i++){
   const part=aux.getX(i),z=p.getZ(i)
   const v=part===8?[p.getX(i),p.getY(i),z]:newborn(part,aux.getY(i),aux.getZ(i),z)
-  if(part===6)v[2]+=(z<0?-1:1)*.035*((abs(z)-low)/max(.0001,high-low)*2-1)
+  if(part===6){
+   const sign=z<0?-1:1
+   if(lens){
+    const dx=aux.getY(i),dy=aux.getZ(i)
+    const out=sign*g.attributes.normal.getZ(i)>=0?1:-1
+    v[2]=sign*max(.001,skin(v[0],v[1])-.001+.019*out*sqrt(max(0,1-dx*dx-dy*dy)))
+   }else v[2]+=sign*.035*((abs(z)-low)/max(.0001,high-low)*2-1)
+  }
   xyz.set(v,i*3)
  }
  const b=new T.BufferGeometry()

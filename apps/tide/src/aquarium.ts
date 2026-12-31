@@ -5,6 +5,7 @@ import {dartMesh} from './dart.ts'
 import {shoal} from './shoal.ts'
 import {cinema} from './cinema.ts'
 import {rubbing} from './rubbing.ts'
+import {dive} from './dive.ts'
 import {portraitStudio} from './portraits.ts'
 import * as T from 'three'
 import {fauna,reefGuide} from './fauna.ts'
@@ -19,7 +20,7 @@ import {observatory} from './observatory.ts'
 import {disturbances} from './seabed.ts'
 import {monitorLoad,resetLoad,renderScale,renderLevel,lighting,conditions,sunArc,updateSky,detail,hearTap,skyMix,glow,focus,note,rate,eco,sizeLimit,initialize,pop,ambience} from './view-options.ts'
 import {applyGenes,fishPixelScale,makeFish,species} from './fish.ts'
-import {makeJelly} from './jelly.ts'
+import {makeJelly,jellyHit} from './jelly.ts'
 import {sea,plankton,blades,reefWeather,reefDetail,reefWater} from './ocean.ts'
 const $=(id:string)=>document.getElementById(id)!,body=document.body,view=$('view') as HTMLCanvasElement
 const clamp=(n,min,max)=>Math.min(Math.max(n,min),max)
@@ -30,7 +31,7 @@ species.push(...reefGuide)
 let wrap=0,tick=0,active=[],armed='',tour=false,tourTime=0,tourIndex=0,due=0,particles,fx,shade,plumes,permitted=false
 let shoals,focusShoal:string|false=false,brood,focusLife=null,studio,player,albumNest=0
 const residents=new T.Group(),liveFX=new T.Group(),nurseryGroup=new T.Group()
-let press
+let press,lens
 let courtesy=-1
 function seeParent(id){
  const i=data.findIndex(f=>f.id===id)
@@ -92,7 +93,7 @@ const book=journal(observeFamily,note,playFilm,(f,mark,y,g,when)=>studio(f,mark,
 const lab=observatory(i=>{lab.open(false);select(i)},i=>actors[i]?.obj.visible,book)
 let readyLink=false,cardStamp='',currentUid=null,shotAfter=0
 const library=soundings({
- water:()=>lab.water,animals:()=>data,wake,notify:note,
+ water:()=>lab.water,animals:()=>data,wake,notify:note,inspect:uid=>lens.launch(String(uid)),
  portrait:p=>studio(lab.water?.life.young.find(f=>f.id===p.uid)??p,p.marking,['仔鱼','幼鱼'].includes(p.stage),p.genes,lab.water?.life.now),
  go(uid){
   const life=lab.water.life
@@ -139,6 +140,11 @@ function opening(){
  const query=new URLSearchParams(location.search)
  const arg=k=>query.getAll(k).length===1?query.get(k):''
  const nest=arg('nest'),fish=arg('fish')
+ const diveId=arg('dive')
+ if(diveId){
+  if(lens.launch(diveId))return
+  if(/^-?[1-9][0-9]{0,12}$/.test(diveId)){library.family(+diveId);return}
+ }
  if(arg('shoal')==='chase')playChase()
  else if(arg('shoal')==='hunter'||arg('shoal')==='school')trackShoal(arg('shoal'))
  else if(arg('lab')==='1')library.compare()
@@ -172,7 +178,7 @@ $('testWater').onclick=()=>{if(lab.water)library.compare()}
 $('lineButton').onclick=()=>{if(currentUid!==null)library.family(currentUid)}
 function observeFamily(item){
  release(false);indexOpen(false);body.classList.add('tracking')
- focusLife=item;book.observe(item);pedigreeButton(item.type==='young'?item.id:null)
+ focusLife=item;$('card').classList.toggle('eggCard',item.type==='nest');book.observe(item);pedigreeButton(item.type==='young'?item.id:null)
  $('card').hidden=false
  target=item.type==='young'?clamp(width/(scale*154),3.2,6.4):clamp(width/(scale*209),1.73,5.8)
  wake()
@@ -347,14 +353,14 @@ function indexOpen(show){
 }
 function release(reset=true){
  if(courtesy>=0){courtesy=-1;budget()}
- focusShoal=false;focusLife=null;$('card').classList.remove('shoalCard');pedigreeButton();book.end();lab.open(false);lab.selected(-1);stopTour();pop();disarm();follow=-1;body.classList.remove('tracking');$('card').hidden=true
+ focusShoal=false;focusLife=null;$('card').classList.remove('shoalCard','eggCard');pedigreeButton();book.end();lab.open(false);lab.selected(-1);stopTour();pop();disarm();follow=-1;body.classList.remove('tracking');$('card').hidden=true
  if(reset){target=1;gx=800;gy=450}
  wake()
 }
 function select(i){
  if(i<0||!actors[i])return
  if(courtesy>=0&&i!==courtesy){courtesy=-1;budget()}
- focusShoal=false;focusLife=null;$('card').classList.remove('shoalCard');pedigreeButton();book.end();stopTour();indexOpen(false);follow=i;body.classList.add('tracking')
+ focusShoal=false;focusLife=null;$('card').classList.remove('shoalCard','eggCard');pedigreeButton();book.end();stopTour();indexOpen(false);follow=i;body.classList.add('tracking')
  const f=data[i],k=f.k,sp=species[k]
  $('name').textContent=sp[0];$('latin').textContent=sp[1];$('desc').textContent=sp[2]
  const family=data.filter((a,j)=>a.k===k&&actors[j].obj.visible)
@@ -422,7 +428,7 @@ function connect(){
   if(socket!==ws)return
   const snapshot=JSON.parse(e.data)
   const childrenBefore=brood.count
-  if(!player.active&&lab.water){
+  if(!player.active&&!lens?.active&&lab.water){
    const e=snapshot.life.events.at(-1)
    if(e&&e.at>lab.water.life.now)library.request('第 '+e.nest+' 窝 · '+e.type+'时的浅湾')
    else if(snapshot.web.captures>lab.water.web.captures)shotAfter=performance.now()+1850
@@ -516,6 +522,7 @@ function draw(now:number){
    if(v===1)a.lastBite=0
   }
   const j=i*8+1
+  if(data[i].k===8)actors[i].quality(data[i].L*pixels.value)
   actors[i].pose(pose[j],pose[j+1],pose[j+2],pose[j+3]%(2*Math.PI),pose[j+4],pose[j+5]%(200*Math.PI),pose[j+6],pose[j+7])
  }
  brood.animate(tick,focusLife)
@@ -527,7 +534,12 @@ function draw(now:number){
   shoals.move(tick,renderLevel(),dt)
   if(focusShoal){
    const p=shoals.focus(focusShoal)
-   if(p){gx=p.x;gy=p.y+Math.min(height*.22,$('card').offsetHeight*.6)/(target*scale)}
+   if(p){
+    gx=p.x
+    const card=$('card'),low=p.y>(card.classList.contains('lifted')?638:700)
+    card.classList.toggle('lifted',low)
+    gy=p.y+(low?-1:1)*Math.min(height*.22,card.offsetHeight*.6)/(target*scale)
+   }
    shoalCard()
   }
   familyView()
@@ -540,7 +552,7 @@ function draw(now:number){
   const low=900-o.position.y>(card.classList.contains('lifted')?637:687)
   card.classList.toggle('lifted',low)
   const inset=Math.min(card.offsetHeight*.58,height*.21)/(target*scale)
-  gy=900-o.position.y+(low?-inset:inset)
+  gy=900-o.position.y+(low?-inset:inset)+(data[follow].k===8?.22*o.scale.x:0)
  }
  limits()
  const anim=1-Math.exp(-dt*(player.active?8:tour?.89:follow===-1?6:3.7))
@@ -562,6 +574,7 @@ function draw(now:number){
    plumes(tick,actors,data,lab.states,renderLevel(),dt)
   }
  }
+ if(lens.active){lens.draw(dt);return}
  renderer.render(scene,camera)
  if(!player.active&&connected){
   if(shotAfter&&now>shotAfter){shotAfter=0;library.request('银鳞水道 · 捕食时的浅湾')}
@@ -609,6 +622,7 @@ function events(){
  $('dismiss').onclick=()=>indexOpen(false)
  $('screen').onclick=full
  $('snapshot').onclick=photo
+ $('diveEntry').onclick=()=>lens.open(data[follow],focusLife,focusShoal)
  $('pressEntry').onclick=()=>press.open(lab.water,data[follow],focusLife,focusShoal)
  $('out').onclick=()=>zoomTo(target/1.4)
  $('in').onclick=()=>zoomTo(target*1.4)
@@ -617,7 +631,7 @@ function events(){
  $('stop').onclick=()=>release()
  addEventListener('resize',resize)
  addEventListener('keydown',e=>{
-  if(($('soundings') as HTMLDialogElement).open||($('rubbing') as HTMLDialogElement).open)return
+  if(lens?.active||($('soundings') as HTMLDialogElement).open||($('rubbing') as HTMLDialogElement).open)return
   if(e.target===$('nick')){if(e.key==='Escape')$('renameForm').hidden=true;return}
   if(player.active){
    if(e.key==='Escape')finishFilm(true)
@@ -681,7 +695,8 @@ function events(){
    if(!obj.visible)return
    const x=(obj.position.x-cx)*scale*zoom+width/2,y=(900-cy-obj.position.y)*scale*zoom+height/2
    const len=obj.scale.x*scale*zoom
-   const d=Math.hypot((x-e.clientX)/Math.max(17,len*.51),(y-e.clientY)/Math.max(16,len*(data[i].k===8?.69:data[i].k===11?.54:.30)))
+   const d=data[i].k===8?jellyHit(e.clientX-x,e.clientY-y,len,obj.rotation.z):
+    Math.hypot((x-e.clientX)/Math.max(17,len*.51),(y-e.clientY)/Math.max(16,len*(data[i].k===11?.54:.30)))
    if(d<best){id=i;best=d}
   })
   const pod=atDown.pod||pickSchool(e)
@@ -700,6 +715,7 @@ async function boot(){
  shoals=shoal(liveFX,light)
  studio=portraitStudio(renderer)
  press=rubbing(renderer)
+ lens=dive(renderer,()=>lab.water,()=>data,wake)
  player=cinema(scene,light,finishFilm,photo)
  fx=currents(liveFX,glow,pixels);shade=reefFloor(liveFX,clock,light);plumes=disturbances(liveFX,clock,light)
  brood=nursery(nurseryGroup,clock,light);events();await init

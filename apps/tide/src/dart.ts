@@ -1,5 +1,6 @@
 import * as T from 'three'
 import {Surface} from './fish.ts'
+import {cornea} from './cornea.ts'
 
 // One streamlined body shared by both sizes of open-water fish. The flank
 // rolls over a narrow caudal peduncle. The median fins rise from the actual
@@ -16,8 +17,8 @@ const sideAt=(x:number,y:number)=>{
  const {h,c,w}=profile((x+.318)/.818)
  return w*sqrt(max(0,1-((y-c)/h)**2))
 }
-function body(){
- const m=new Surface()
+function body(detail:number){
+ const m=new Surface(detail)
  m.grid(29,16,0,(t,b)=>{
   const {c,h,w}=profile(t),a=b*2*PI
   return [-.318+t*.818,c+sin(a)*h,cos(a)*w]
@@ -43,13 +44,16 @@ function body(){
   m.grid(10,8,5,(u,v)=>{
    const x=.197-.205*u-.021*v-.024*sin(PI*u)
    const y=-.007+(.024+.045*sin(PI*u))*(v-.5)*(1-u**3)-.019*u-.020*sin(u*PI)
-   return [x,y,sign*(.069+.019*u+.025*sin(PI*u))]
+   const root=sideAt(x,y)-.002
+   const blade=detail>1?root+u*(.058+.021*u)+.018*sin(PI*u):.069+.019*u+.025*sin(PI*u)
+   return [x,y,sign*blade]
   },sign<0)
   m.grid(5,4,6,(u,v)=>[.133-u*.116-v*(1-u)*.05,-.089-u*.048-.011*sin(PI*u)*(1-v),sign*(.012+.027*u)],sign<0)
-  const x=.352,y=.033,r=.0325
-  m.grid(8,16,7,(u,v)=>{
+  const x=detail===1?.352:.339,y=detail===1?.033:.023,r=detail===1?.0325:.0275
+  m.grid(detail===1?8:14,detail===1?16:27,7,(u,v)=>{
    const a=cos(v*2*PI)*sin(u*PI),b=sin(v*2*PI)*sin(u*PI)
-   return [x+a*r,y+b*r,sign*(sideAt(x,y)-.002+.022*cos(PI*u)),a,b]
+   const cap=detail>1?max(.001,sideAt(x+a*r,y+b*r)-.001+.0092*cos(PI*u)):sideAt(x,y)-.002+.022*cos(PI*u)
+   return [x+a*r,y+b*r,sign*cap,a,b]
   },sign<0)
   m.grid(10,2,8,(u,v)=>{
    const x=.501-.094*u,y=.003+.003*u-.007*sin(PI*u)+(.003+.004*sin(PI*u))*(v-.5)
@@ -77,7 +81,11 @@ const vertexShader=`
   vec3 v=position,nn=normal;
   v.y*=H;nn.y/=H;
   if(a.x==7.){
+   #ifdef DIVE
+   v.xy+=a.yz*vec2(.002*(1.-gold),.001*(1.-gold));
+   #else
    v.xy+=a.yz*vec2(.006*(1.-gold),.010*(1.-gold));
+   #endif
   }
   if(a.x==5.){
    float swing=.55*beat+2.1*gold-.77*a.y-.51*a.z;
@@ -126,6 +134,9 @@ const fragmentShader=`
  varying vec3 a,n,p,world;
  varying float gold,clock,effort;
  uniform float light,time;
+ #ifdef DIVE
+ ${cornea}
+ #endif
  float line(float d,float r,float aa){
   return 1.-smoothstep(max(0.,r-aa),r+aa,abs(d));
  }
@@ -201,6 +212,9 @@ const fragmentShader=`
    c+=vec3(.12,.25,.32)*smoothstep(.17,.54,v);
    c+=vec3(1.)*line(length(eye-vec2(.20,.26)),.145,.056+aa);
    c+=vec3(.44,.66,.62)*line(length(eye+vec2(.267,.235)),.064,.036+aa);
+   #ifdef DIVE
+   c=wetIris(q,vec2(.092+.061*sin(.21*clock),.053*cos(.19*clock)),.54,mix(amber,silver,.26+.21*q.y),N,.64);
+   #endif
   }else{
    vec3 lip=mix(vec3(.36,.69,.73),silver,smoothstep(.81,1.,v));
    c=mix(ink,vec3(.15,.109,.117),.63*(1.-u));
@@ -216,8 +230,8 @@ const fragmentShader=`
   gl_FragColor=vec4(c*night,alpha);
  }`
 
-export function dartMesh(light:any,size:number){
- const model=body()
+export function dartMesh(light:any,size:number,detail=1){
+ const model=body(detail)
  const mesh=new T.InstancedBufferGeometry()
  for(const [key,attribute] of Object.entries(model.attributes))mesh.setAttribute(key,attribute)
  mesh.setIndex(model.index)
@@ -226,7 +240,7 @@ export function dartMesh(light:any,size:number){
  mesh.setAttribute('pose',coords.setUsage(T.DynamicDrawUsage))
  mesh.setAttribute('swim',swim.setUsage(T.DynamicDrawUsage))
  const uniforms={light,time:{value:0},gape:{value:0}}
- const school=new T.Mesh(mesh,new T.ShaderMaterial({uniforms,vertexShader,fragmentShader,
+ const school=new T.Mesh(mesh,new T.ShaderMaterial({defines:detail>1?{DIVE:1}:{},uniforms,vertexShader,fragmentShader,
   transparent:true,depthWrite:true,side:T.DoubleSide}))
  school.material.forceSinglePass=true
  school.frustumCulled=false;school.renderOrder=4;mesh.instanceCount=0

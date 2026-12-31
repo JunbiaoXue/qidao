@@ -1,5 +1,6 @@
 import * as T from 'three'
 import {Surface} from './fish.ts'
+import {deepTools,deepColour} from './reef-close.ts'
 const {sin,cos,abs,sqrt,pow,PI}=Math,tau=PI*2
 export const reefGuide=[
  ['绿海龟','Chelonia mydas','前肢划过一道弧线，接着滑翔一段。等一等，能看见它向水面换气。'],
@@ -13,10 +14,11 @@ export const reefGuide=[
  ['夜光虫','Noctiluca scintillans','白天只有点点微光。夜里轻敲水面，附近会泛起蓝色荧光。']
 ]
 const cache=new Map()
-function sculpture(k:number){
+function sculpture(k:number,detail=1){
  const g=new Surface(),colors:number[]=[],V=T.Vector3
  const ivory=0xffebbb,gold=0xffb347,ink=0x071329,red=0xe63726,white=0xf9ffff,skin=0x899951
  function grid(part,c,u,v,fn){
+  u*=detail;v*=detail
   g.grid(u,v,part,fn)
   for(let i=0;i<(u+1)*(v+1);i++)colors.push((c>>16)/255,((c>>8)&255)/255,(c&255)/255)
  }
@@ -27,20 +29,51 @@ function sculpture(k:number){
  function pipe(id,c,points,r0,r1,steps=10,sides=6,flat=1){
   const curve=new T.CatmullRomCurve3(points.map(p=>new V(...p)))
   const frames=[]
+  const rings=steps*detail
   let A=new V(0,0,1)
-  for(let i=0;i<=steps;i++){
-   const u=i/steps,t=curve.getTangent(u)
+  for(let i=0;i<=rings;i++){
+   const u=i/rings,t=curve.getTangent(u)
    if(abs(t.dot(A))>.995)A=new V(0,1,0)
    const B=new V().crossVectors(t,A).normalize()
    A=new V().crossVectors(B,t).normalize()
    frames.push([curve.getPoint(u),A,B])
   }
+  if(detail>1&&id===8){
+   // Carry pairs of cupped discs along the undersides of the actual arms.
+   // The centreline parameter goes into the same travelling deformation.
+   for(let j=4;j<rings-2;j+=3){
+    const u=j/rings
+    const p=frames[j][0],dir=curve.getTangent(u)
+    const down=new V(0,-1,0).addScaledVector(dir,dir.y).normalize()
+    const side=new V().crossVectors(down,dir).normalize()
+    const reach=r0(u)
+    for(const s of [-1,1]){
+     const axis=down.clone().addScaledVector(side,.444*s).normalize()
+     const base=p.clone().addScaledVector(axis,.761*reach)
+     const cross=new V().crossVectors(axis,dir)
+     grid(22,0xffd596,5,3,(a,b)=>{
+      const r=b*.431*reach
+      const lift=reach*(.228+.283*sin(2.163*b**2.18))
+      const pt=base.clone().addScaledVector(axis,lift)
+       .addScaledVector(dir,r*cos(tau*a)).addScaledVector(cross,r*sin(tau*a))
+      return [...pt.toArray(),u,b]
+     })
+    }
+   }
+  }
   grid(id,c,steps,sides,(u,v)=>{
-   const [p,a,b]=frames[Math.round(u*steps)],r=typeof r0==='function'?r0(u):r0*(1-u)+r1*u
+   const [p,a,b]=frames[Math.round(u*rings)],r=typeof r0==='function'?r0(u):r0*(1-u)+r1*u
    return p.clone().addScaledVector(a,cos(tau*v)*r).addScaledVector(b,sin(tau*v)*r*flat).toArray()
   })
  }
  function eye(x,y,z,r,s){
+  if(detail>1){
+   grid(19,gold,14,24,(u,v)=>{
+    const t=PI*u,h=sin(t),a=h*cos(tau*v),b=h*sin(tau*v)
+    return [x+a*r,y+b*r,z+s*r*(.096+.724*cos(t)),a,b]
+   })
+   return
+  }
   ball(2,gold,x,y,z,r,r,r*.64)
   ball(2,ink,x+r*.06,y,z+s*.28*r,.83*r,.83*r,.59*r)
   ball(2,white,x+r*.26,y+r*.31,z+s*.82*r,.19*r,.19*r,.13*r,6,4)
@@ -59,7 +92,8 @@ function sculpture(k:number){
   for(const s of [-1,1]){
    eye(.461,.077,s*.078,.023,s)
    pipe(0,0x49301b,[[.538,.037,0],[.519,.031,s*.052],[.484,.025,s*.071],[.455,.035,s*.078]],.0036,.0012,8,4)
-   ball(0,ink,.523,.085,s*.029,.006)
+   if(detail===1)ball(0,ink,.523,.085,s*.029,.006)
+   else ball(20,ink,.523,.082,s*.029,.0037,.0031,.0054)
    for(const fore of [true,false]){
     grid(fore?4:5,0xb5ad60,15,8,(u,v)=>{
      const r=(fore?.096:.079)*(.51+.66*sin(PI*u))*(1-.96*u**3)
@@ -98,9 +132,16 @@ function sculpture(k:number){
   }
   for(const s of [-1,1]){
    ball(1,coral,.118*s,.089,.118,.078,.094,.065)
-   ball(2,0xffbe56,.132*s,.092,.168,.046,.049,.027)
-   ball(2,ink,.132*s,.096,.188,.038,.014,.011)
-   ball(2,white,.132*s-.015,.107,.196,.007)
+   if(detail>1){
+    grid(23,0xffbe56,17,24,(u,v)=>{
+     const r=sin(PI*u),a=r*cos(tau*v),b=r*sin(tau*v)
+     return [.131*s+.048*a,.093+.049*b,.164+.031*cos(PI*u),a,b]
+    })
+   }else{
+    ball(2,0xffbe56,.132*s,.092,.168,.046,.049,.027)
+    ball(2,ink,.132*s,.096,.188,.038,.014,.011)
+    ball(2,white,.132*s-.015,.107,.196,.007)
+   }
   }
  }else if(k===13||k===14){
   const shrimp=k===13
@@ -190,7 +231,7 @@ void main(){
    normalLocal.z-=normalLocal.y*slope;
   }
  }else if(m==7)p.z+=aux.z*.065*cos(beat);
- else if(m==8){
+ else if(m==8||m==22){
   p.y+=.062*u*sin(beat+position.x*13.+u*4.);
   p.x+=.052*u*cos(1.4*t+8.*p.z+u*5.);
   p.z+=.061*u*sin(beat+u*6.);
@@ -221,6 +262,9 @@ float scute(vec2 p){
  vec2 d=abs(dot(a,a)<dot(b,b)?a:b);
  return max(dot(d,vec2(.5,.866)),d.x)*2.;
 }
+#ifdef DIVE
+${deepTools}
+#endif
 void main(){
  int m=int(A.x+.5);
  vec3 n=normalize(N);if(n.z<0.)n=-n;
@@ -289,6 +333,9 @@ void main(){
   float biolume=smoothstep(.55,.95,u)*glow;
   c+=mix(vec3(.21,.098,.31),vec3(.115,.346,.25),smoothstep(.35,.55,seed))*biolume;
  }
+ #ifdef DIVE
+ ${deepColour}
+ #endif
  float diffuse=max(0.,dot(n,normalize(vec3(-.4,.81,.62))));
  float spec=pow(max(0.,dot(n,normalize(vec3(-.23,.55,.87)))),19.);
  float rim=pow(1.-min(1.,n.z),3.);
@@ -299,11 +346,11 @@ void main(){
 }`
 export function fauna(f,clock,light,glow){
  const k=f.k
- if(!cache.has(k))cache.set(k,sculpture(k))
+ if(!f.lens&&!cache.has(k))cache.set(k,sculpture(k))
  const u={buried:{value:0},ink:{value:0},shell:{value:0},beat:{value:0},t:clock,kind:{value:k},bank:{value:0},daylight:light,seed:{value:f.seed},glow}
- const m=new T.ShaderMaterial({vertexShader:vs,fragmentShader:fs,uniforms:u,side:T.DoubleSide,transparent:k===17,depthWrite:k!==17})
+ const m=new T.ShaderMaterial({defines:f.lens?{DIVE:1}:{},vertexShader:vs,fragmentShader:fs,uniforms:u,side:T.DoubleSide,transparent:k===17,depthWrite:k!==17})
  m.forceSinglePass=true
- const obj=new T.Mesh(cache.get(k),m)
+ const obj=new T.Mesh(f.lens?sculpture(k,2):cache.get(k),m)
  return {obj,pose(x,y,z,a,p,b,turn,v){
   obj.position.set(x,900-y,z)
   obj.rotation.set(k<11?turn*cos(a):k===15?-1.06:k===16?.24:0,-a,-p,'YZX')
