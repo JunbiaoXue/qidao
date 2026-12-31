@@ -105,7 +105,13 @@ function openAlmanac(dir, read) {
   const save = query('INSERT OR IGNORE INTO frames VALUES(?,?,?,?,?,?)');
   // Keep actual captures even across outages. Pick one existing frame per older
   // bucket instead of assuming a camera was present on the hour.
-  const thin = query('DELETE FROM frames WHERE slot < ? AND rowid NOT IN (SELECT min(rowid) FROM frames WHERE slot < ? GROUP BY app, CAST((slot+48)/? AS INTEGER)) AND rowid NOT IN (SELECT min(rowid) FROM frames GROUP BY app)');
+  // Keep the two exposures that straddle each Shanghai New Year for the
+  // annual diptych. Test only candidates which would otherwise be removed.
+  const thin = query(`DELETE FROM frames WHERE slot < ?
+    AND rowid NOT IN (SELECT min(rowid) FROM frames WHERE slot < ? GROUP BY app, CAST((slot+48)/? AS INTEGER))
+    AND rowid NOT IN (SELECT min(rowid) FROM frames GROUP BY app)
+    AND ((slot+48)%144 NOT IN (0,143)
+      OR strftime('%m-%d %H:%M',slot*600,'unixepoch','+8 hours') NOT IN ('12-31 23:50','01-01 00:00'))`);
   const span = query('SELECT count(*) AS n, min(stamp) AS start, max(stamp) AS end FROM frames WHERE app=?');
   const range = query('SELECT stamp,tick,metrics FROM frames WHERE app=? AND stamp BETWEEN ? AND ? ORDER BY stamp');
   function segment(rows) {

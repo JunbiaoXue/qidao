@@ -106,7 +106,10 @@ window.QiMail=(()=>{
       const legend=node('div','caption');
       legend.append(node('b','','栖岛　·　灯塔'),node('span','',documentData.label));
       print.append(im,legend);
-      leaf.append(print);
+      const pair=period.year&&!period.eve&&documentData.from<QiEdition.midnight(period.year)&&documentData.to>=QiEdition.midnight(period.year);
+      const stamps=route(pair?'翻开零点的两版邮票':'看这一刻的纪念邮票','#post/'+(pair?period.year:documentData.to),'pt-open');
+      stamps.prepend(F.glyph('mail',16));stamps.append(F.glyph('arrow',16));
+      leaf.append(print,stamps);
       const tag=node('div','postdate');
       const signed=node('div','postscript');
       tag.append(node('span','','寄给回岛的你'),node('time','',L.iso(documentData.to).replaceAll('-','.')));
