@@ -51,6 +51,8 @@ test('the same individual can be followed across an egg and a larval pose, never
   await shot(1,22,'egg',.77);
   assert.match(letter().pages[0].body[0],/19 号卵.*51%.*77%/);
   assert.equal(letter().pages[0].entries.length,2);
+  assert.equal(letter().pages[0].individual,19);
+  assert.equal(letter().pages[0].open,'看 19 号');
   await shot(2,23,'larva',.01);
   assert.match(letter().pages[0].body[0],/19 号卵.*幼虫/);
   await shot(3,1,'egg',.02);

@@ -8,7 +8,7 @@
   "scripts": {
     "bootstrap": "node tools/station.cjs bootstrap",
     "start": "node tools/station.cjs start",
-    "test": "node --test tests/station.test.cjs tests/almanac.test.cjs tests/firefly.test.cjs tests/letters.test.cjs",
+    "test": "node --test tests/station.test.cjs tests/almanac.test.cjs tests/firefly.test.cjs tests/letters.test.cjs tests/nursery.test.cjs",
     "test:worlds": "node tests/ants-engine.cjs && node tests/ants-field.cjs && node tests/motion.cjs && node tests/grove.cjs && node tests/fungi-zoom.cjs && node tests/tree-pace.cjs && node tests/tree-service.cjs",
     "offline:firefly": "node tools/offline-firefly.cjs",
     "offline:fungi": "node tools/offline-fungi.cjs",
