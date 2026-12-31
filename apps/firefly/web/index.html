@@ -1,0 +1,120 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#071c30">
+<title>萤汀 · 栖岛</title>
+<link rel="icon" href="spark.svg">
+<link rel="stylesheet" href="style.css">
+<script defer src="swarm.js"></script><script defer src="shore.js"></script>
+<script defer src="scene.js"></script><script defer src="insect.js"></script>
+<script defer src="study.js"></script><script defer src="app.js"></script>
+</head>
+<body>
+<main id="bay">
+  <canvas id="lake" tabindex="0" aria-label="夏夜的芦苇湾。点萤光近看，轻点水面回应。按左右方向键选一只，空格键送出微光。"></canvas>
+  <header class="head hud">
+    <div class="mast glass"><a href="/" data-i="back" aria-label="回到栖岛" title="回到栖岛"></a>
+      <img src="spark.svg" alt=""><span id="name">萤汀</span><i></i>
+      <button id="place" aria-label="芦苇湾夜观记录"><strong>芦苇湾</strong><small id="night">夏夜</small></button>
+    </div>
+    <nav class="glass tools" aria-label="水岸工具">
+      <button id="audio" data-i="muted" aria-label="打开水岸声" title="打开水岸声" aria-pressed="false"></button>
+      <button id="photo" data-i="camera" aria-label="拍照" title="拍照"></button>
+      <button id="help" data-i="book" aria-label="夜观手册" title="夜观手册"></button>
+      <i></i>
+      <button id="hide" data-i="eye" aria-label="隐去工具" title="隐去工具 [H]"></button>
+      <button id="full" data-i="full" aria-label="全屏" title="全屏 [F]"></button>
+    </nav>
+  </header>
+  <button class="glass" hidden id="show" aria-label="显示工具" data-i="eye"></button>
+  <div id="branch" hidden class="hud glass"><span id="fork">我的微光</span><button data-i="return" id="back">回到水湾</button></div>
+  <aside id="panel" class="glass hud" hidden aria-labelledby="heading">
+    <div class="bar"><div><small id="kicker"></small><h1 id="heading"></h1></div><button class="link" id="network" data-i="network" aria-pressed="false" aria-label="显示邻居连线" title="显示邻居连线"></button><button data-i="close" id="close" aria-label="关闭面板"></button></div>
+    <section id="about" hidden>
+      <div class="synoptic">
+        <canvas id="dial" width="416" height="416" aria-label="两岸各个个体在闪光周期中的相位分布"></canvas>
+        <div><b id="dTotal">—</b><small>此刻发光</small></div>
+      </div>
+      <div class="stats">
+        <div><small>西岸合拍</small><b id="west">—</b></div><div><small>东岸合拍</small><b id="east">—</b></div>
+        <div><small>两岸透光</small><b id="water">—</b></div>
+      </div>
+      <p>每个小点是一只萤火虫，绕一圈亮一次。外圈是西岸，内圈是东岸。小点越集中，节奏越合拍。</p>
+      <div class="plotLabel"><span>合拍度</span><small>近 30 秒</small></div>
+      <canvas class="plot" id="trend" width="600" height="116" aria-label="合拍度随时间的变化"></canvas>
+      <p id="air"></p>
+      <a class="link" id="film" data-i="album" href="/#film/firefly/day">看水湾留影</a>
+    </section>
+    <section id="watch" hidden>
+      <canvas id="macro" width="720" height="506" aria-label="选中的萤火虫，翅膀慢动作示意，腹部亮度与水湾中的个体同步"></canvas>
+      <div class="switcher"><button id="prev" data-i="left" aria-label="上一只"></button>
+      <button id="response" data-i="flash">回应它</button>
+      <button id="next" data-i="right" aria-label="下一只"></button></div>
+      <div class="stats"><div><small>上次间隔</small><b id="period">—</b></div>
+        <div><small>本夜闪光</small><b id="beats">—</b></div><div><small>可见邻居</small><b id="seen">—</b></div></div>
+      <div class="plotLabel"><span>腹部亮度</span><small>近 8 秒</small></div>
+      <canvas id="trace" class="plot" width="600" height="110" aria-label="这只萤火虫的亮度记录"></canvas>
+      <p>振翅慢放，腹部与水湾里的光点同步。</p>
+
+    </section>
+    <section id="guide" hidden>
+      <h2>先在岸边坐一会儿</h2>
+      <p>留意河的两边。西岸先亮，还是东岸先亮？薄雾隔开水面时，两边往往会错开拍子。雾散了，等几秒再看。</p>
+      <h2>给河对岸回一道光</h2>
+      <p>点一只萤火虫可以跟着它飞。点水面，或选「提灯」再划过草丛，萤火虫会试着跟上你的节奏。选「萤迹」可以看见刚刚飞过的路线。</p>
+      <p id="copyNote">回应只影响你眼前的副本。选择「回到水湾」就能继续看全岛共享的这一夜。</p>
+      <h2>什么叫合拍？</h2>
+      <p>每只虫有自己的周期，也会根据附近的光稍稍提速或放慢。96 只就像 96 根表针，指向越接近，合拍度越高。它们也可能一起暗下去。</p>
+      <p>这里用耦合振子演示同步现象。每 18 分钟换一夜，间隔、距离和雾气都是模型里的设定，与真实物种的观测值有别。</p>
+      <button class="link" data-i="sliders" id="try">试一试两岸实验</button>
+      <details><summary>键盘和画面</summary><p>方向键切换个体，空格键回应。H 隐藏工具，F 全屏，Esc 返回。已跟随设备的动态效果设置。</p></details>
+      <label class="toggle"><input type="checkbox" id="slow"> 减少水波与振翅动画</label>
+    </section>
+  </aside>
+  <footer class="hud">
+    <button id="status" class="glass" aria-label="查看合拍度和水雾">
+      <canvas id="meter" width="82" height="82"></canvas><span>合拍度 <strong id="sync">—</strong></span>
+      <small id="glow">— 只发光</small>
+    </button>
+    <div class="dock glass" role="group" aria-label="水湾互动">
+      <button data-i="lantern" id="lantern" aria-pressed="false">提灯</button>
+      <button data-i="path" id="path" aria-pressed="false">萤迹</button>
+      <button data-i="inspect" id="inspect" aria-pressed="false">近看</button>
+      <i></i><button data-i="sliders" id="lab">两岸实验</button>
+    </div>
+    <button id="weather" class="glass" data-i="mist" aria-label="查看雾气与透光率"><span id="fog"></span></button>
+  </footer>
+  <div role="status" id="tip" class="glass" hidden></div>
+  <div id="boot"><img src="spark.svg" alt=""><span id="loading">正走向芦苇湾…</span><button id="retry" hidden>重新连接</button></div>
+</main>
+<dialog id="study" class="glass" aria-labelledby="question">
+  <div class="bar"><div><small>两岸实验　·　独立推演</small><h1 id="question">隔着河，它们能一起亮吗？</h1></div>
+    <button data-i="close" id="quit" aria-label="退出实验"></button></div>
+  <p class="intro">两组的飞行路线和起始节奏完全相同，只有两岸之间的透光率不同。</p>
+  <div class="twins">
+    <section><header><span class="key cold">隔开两岸</span><b id="sA">—</b></header>
+      <canvas id="nightA" aria-label="完全隔开两岸的对照组"></canvas><small>透光 0%</small></section>
+    <section><header><span class="key warm" id="pairName">让光穿过</span><b id="sB">—</b></header>
+      <canvas id="nightB" aria-label="两岸透光可调的实验组"></canvas><small id="openLabel">透光 100%</small></section>
+  </div>
+  <div class="adjust"><label for="light">第二组透光率</label><input type="range" min="0" max="100" step="5" value="100" id="light"><output id="permeability" for="light">100%</output></div>
+  <div class="plotLabel"><span>两组合拍度</span><small id="averages">等待第一轮闪光</small></div>
+  <canvas class="plot" id="pair" width="1600" height="166" aria-label="两组的合拍度曲线"></canvas>
+  <div class="rail"><button id="pause" data-i="pause" aria-label="暂停实验"></button>
+    <span id="seconds">0 秒</span><input type="range" min="0" max="480" step="1" value="0" id="seek" aria-label="实验时间">
+    <span>40 秒</span><button id="pace" title="切换实验速度">2×</button></div>
+  <p class="summary" id="figure" aria-live="polite">看两条线什么时候靠近，什么时候分开。</p>
+  <div class="actions"><button id="again" data-i="return">重放</button><button id="another" data-i="shuffle">换一群</button><button id="savePair" data-i="camera">保存结果</button></div>
+</dialog>
+<dialog id="picture" class="glass" aria-labelledby="photoTitle">
+  <div class="bar"><div><small>水湾相册</small><h1 id="photoTitle">留住这片萤光</h1></div>
+    <button id="drop" data-i="close" aria-label="关闭照片"></button></div>
+  <canvas id="print" aria-label="萤火虫留影预览"></canvas>
+  <div class="actions"><button id="exposure" aria-pressed="false" data-i="path">长曝光</button>
+    <button id="save" class="primary" data-i="save">保存照片</button></div>
+  <p id="shutter"></p>
+</dialog>
+</body>
+</html>

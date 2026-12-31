@@ -5,7 +5,7 @@ const path = require('node:path');
 const {DatabaseSync} = require('node:sqlite');
 const {deflateRawSync, inflateRawSync} = require('node:zlib');
 const INTERVAL = 10 * 60_000, DAY = 86_400_000;
-const cameras = new Set(['ants', 'tree', 'fungi', 'ciliate', 'flybrain', 'tide']);
+const cameras = new Set(['ants', 'tree', 'fungi', 'ciliate', 'flybrain', 'tide', 'firefly']);
 const take = (o, keys) => Object.fromEntries(keys.split(' ').filter(k => o && k in o).map(k => [k, o[k]]));
 const list = (items, keys, limit = 100) => (items || []).slice(0, limit).map(o => take(o, keys));
 const count = x => Number.isSafeInteger(x) && x >= 0;
@@ -16,6 +16,13 @@ const points = a => (a || []).slice(-100).map(([x, y]) => [x, y]);
 // Only current, model-generated quantities enter the public timeline. The simulation
 // time in a photograph and the civil time on its envelope are independent.
 async function expose(id, read, row) {
+  if (id === 'firefly') {
+    const frame = await read.request(id, '/api/plate'), s=frame.scene;
+    if (!count(frame.tick) || !count(s?.night) || !Array.isArray(s.flies) || s.flies.length!==96) return;
+    const m=take(frame.m,'night sync lit west east link');
+    const scene={...take(s,'night t link'),flies:list(s.flies,'id x y z water phase level angle span tint',96)};
+    return {tick:frame.tick,m,scene};
+  }
   if (id === 'fungi') {
     const {tick, log, branches} = row.cursor;
     const caps = parseInt(row.metrics[1].value, 10), decay = parseInt(row.metrics[2].value, 10);

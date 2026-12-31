@@ -14,7 +14,7 @@
   const modules={
     tree:['engine','sky','shore','roots','crown','paint'],ants:['scene'],
     fungi:['grove','forest','fruit','mycelium'],ciliate:['reef','lens'],
-    flybrain:['scene'],tide:['/bay']
+    flybrain:['scene'],tide:['/bay'],firefly:['swarm','shore','scene','insect']
   };
   const ready=new Map(),resources=new Map();
   function script(url){
@@ -66,6 +66,7 @@
       case 'ciliate':painter=Microscope.create(canvas);break;
       case 'tree':painter=root.YimuPaint;break;
       case 'tide':painter=root.BayPlate;break;
+      case 'firefly':painter=root.QiMarsh.create();break;
     }
     return painter;
   }
@@ -112,6 +113,16 @@
       const b=plate(1600,900),c=b.getContext('2d');
       c.scale(b.width/1600,b.height/900);p.draw(c,reef,frame,portrait);
       crop(b,out,.5,.55);
+    }
+    if(id==='firefly'){
+      const c=out.getContext('2d');
+      p.paint(c,s,{plain:true});
+      if(portrait){
+        const a=s.flies.reduce((best,x)=>x.level>best.level?x:best);
+        c.fillStyle='#02172ecc';c.fillRect(0,0,w,h);
+        const lens=canvas(w,h);root.QiLamp.paint(lens.getContext('2d'),a,s.t);
+        c.drawImage(lens,0,0);
+      }
     }
     if(id==='ciliate'){
       const b=plate(48,32),z=wide?1:portrait?4.06:2.35;

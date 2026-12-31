@@ -25,7 +25,21 @@ function catalog(apps,store){
  function get(){
   const row=read.get(),values=[],remaining=new Map(installed);
   for(const a of JSON.parse(row.data))if(remaining.delete(a.id))values.push(a);
-  for(const {id,name,hidden} of remaining.values())values.push({id,name,hidden:!!hidden});
+  // An installation may add a world after somebody has already used its
+  // default name. Keep the existing choice and give only the newcomer a
+  // unique, editable name. Installing a service must not break sign-in.
+  const used=new Set(values.map(v=>v.name.toLowerCase().replace(/ +/g,' ')));
+  for(const {id,name:base,hidden} of remaining.values()){
+   let name=base,n=1;
+   while(used.has(name.toLowerCase().replace(/ +/g,' '))){
+    const suffix=String(++n);
+    name=/^\p{Script=Han}/u.test(base)
+     ?Array.from(base).slice(0,8-suffix.length).join('')+suffix.replace(/\d/g,d=>'零一二三四五六七八九'[d])
+     :base.slice(0,12-suffix.length).trim() + suffix;
+   }
+   used.add(name.toLowerCase().replace(/ +/g,' '));
+   values.push({id,name,hidden:!!hidden});
+  }
   if(!check(values))throw Error('Invalid app preferences');
   const all=values.map(({id,name,hidden})=>{
    const {label,description,name:defaultName}=installed.get(id);

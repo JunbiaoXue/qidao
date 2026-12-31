@@ -13,7 +13,7 @@ const store = path.join(home, 'portal');
 const pem = path.resolve(process.env.PEM || path.join(home, 'tls'));
 const env = { ...process.env, PORTAL_STORE: store, APP_BASE: home, PEM: pem };
 const programs = {
-  tide: 'server.mjs', ants: 'server.cjs', tree: 'server.cjs', fungi: 'server.cjs',
+  tide: 'server.mjs', ants: 'server.cjs', tree: 'server.cjs', fungi: 'server.cjs', firefly: 'server.cjs',
   flybrain: 'server.js', ciliate: 'server.js', evo7: 'server.js', genesis: 'server.js'
 };
 const children = new Set();
