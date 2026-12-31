@@ -351,6 +351,10 @@ window.QiFilm=(()=>{
     notes.append(intro,headline,caption,options,chart,metricsWrap,more);
     inner.append(feed,notes);
     const foot=node('div','fl-foot');
+    if(window.QiScreen?.available(names)){
+      const cinema=route('看短片','#screen/'+id);
+      if(!['genesis','evo7'].includes(id))foot.append(cinema)
+    }
     foot.append(log,route('自然手记','#notes'),route('时光档案馆','#archive'));
     page.append(heading,inner,reels,foot);box.append(page);
     const tab=tiles.get(id);

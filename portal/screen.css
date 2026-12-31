@@ -1,0 +1,123 @@
+/* A quiet entrance on the lighthouse painting. Video is loaded only on play. */
+.qi-site .sc-door{display:flex;position:absolute;right:2.3%;bottom:19px;align-items:center;gap:9px;min-height:41px;padding:7px 16px 7px 10px;background:#06202cc7;backdrop-filter:blur(14px);border:1px solid #ffffff47;color:#fff5d9;border-radius:40px;font-size:14px;font-weight:600;letter-spacing:.06em;text-decoration:none;box-shadow:0 3px 14px #021f2c2e}
+.sc-door svg{width:23px;height:23px;border-radius:50%;fill:#133b40;background:#ffe2ab;padding:3.5px}
+.sc-door small{letter-spacing:.03em;font:500 12px/1 Georgia,serif;color:#f3ead4}
+.qi-site .sc-door:hover{background:#07292e;color:#fff7d1;transform:translateY(-2px)}
+.qi-site .sc-top,.sc-title,.sc-under,.sc-jump,.sc-lower,.sc-back,.sc-action{display:flex;align-items:center}
+.sc-top{justify-content:space-between;padding:2px 0 17px;gap:10px}
+.sc-title{gap:15px}
+.qi-site .sc-title h1{font:700 26px/1.35 "Songti SC","Noto Serif CJK SC",serif;letter-spacing:.17em}
+.sc-kicker{font-size:12px;letter-spacing:.11em;color:var(--mute);border-left:1px solid var(--line);padding-left:18px}
+.sc-clock{font:500 13px/1.4 ui-monospace,Menlo,monospace;color:var(--mute);white-space:nowrap}
+.qi-site .sc-back{color:var(--sea);gap:10px;min-width:100px;font-weight:540}
+.sc-back span{font-size:20px}
+.sc-stage{color-scheme:dark;display:grid;grid-template-columns:minmax(0,1fr) clamp(206px,20.5cqw,251px);padding:clamp(10px,1.5cqw,18px);gap:clamp(10px,1.6cqw,21px);border-radius:21px;background:linear-gradient(125deg,#153f42 0,#081c23 54%,#0c2329 100%);color:#f2f5ec;box-shadow:0 7px 25px #112b3314}
+.sc-film{min-width:0;align-self:center}
+.sc-picture{aspect-ratio:16/9;border-radius:10px;position:relative;background:#071820;overflow:hidden;isolation:isolate}
+.sc-picture video,.qi-site .sc-start{display:block;position:absolute;inset:0;width:100%;height:100%;border-radius:0}
+.sc-picture video{background:#051219;object-fit:contain}
+.sc-picture video::cue{font-size:.93em;background-color:rgba(1,15,19,.72);color:#fffeda}
+.qi-site .sc-start{display:grid;align-items:center;background:center center / cover url(/coast.webp);border:0;outline-offset:-4px}
+.qi-site .sc-start.sc-night{background-image:url(/coast-night.webp)}
+.qi-site .sc-start:disabled{opacity:1;cursor:wait}
+.qi-site .sc-start:focus-visible{outline-offset:-5px;outline-color:#ffe9a9}
+.sc-glass{display:flex;flex-direction:column;align-items:flex-start;justify-content:center;gap:1.7cqw;height:100%;width:100%;padding:0 7.5%;background:linear-gradient(96deg,#071826b2 0%,#0c21345e 40%,#031a2400 78%)}
+.sc-name{font:600 clamp(22px,5cqw,62px)/1.38 "Songti SC","Noto Serif CJK SC",serif;letter-spacing:.16em;color:#fff8df;text-shadow:0 4px 15px #020d19a6}
+.sc-action{color:#fffbe5;text-shadow:0 3px 11px #010e17;font-size:clamp(12px,1.5cqw,17px);font-weight:550;letter-spacing:.12em;gap:14px}
+.sc-play{display:grid;place-items:center;width:clamp(34px,4.7cqw,57px);aspect-ratio:1;border:1px solid #fff2bbab;background:#ffedbe;box-shadow:0 4px 23px #0e162955;border-radius:50%;transition:transform .2s ease}
+.sc-play:after{content:'';width:35%;height:38%;margin-left:8%;background:#143f43;clip-path:polygon(0 0,100% 50%,0 100%)}
+.sc-start:hover .sc-play{transform:scale(1.065);background:#fffadd}
+.sc-line{position:absolute;bottom:0;left:0;right:0;height:2px;pointer-events:none}
+.sc-line i{display:block;width:100%;height:100%;background:#efcc92;transform:scaleX(0);transform-origin:0 0}
+.sc-under{justify-content:space-between;gap:20px;padding:18px 4px 3px}
+.sc-caption{display:flex;gap:14px;align-items:baseline;line-height:1.7}
+.sc-caption .sc-where{flex:none;color:#ffe2ab;font-weight:560;letter-spacing:.05em}
+.sc-caption .sc-note{color:#f3f5ed}
+.sc-jump{gap:16px;flex:none}
+.qi-site .sc-jump a{color:#c8e1dd;white-space:nowrap;min-height:40px;display:inline-flex;align-items:center;text-decoration:none;font-size:13px}
+.qi-site a.sc-primary{font-weight:550;color:#0c3434;background:#a4ebcb;letter-spacing:.04em;border-radius:10px;padding:7px 16px}
+.qi-site .sc-jump a:hover{color:#fff8d6}
+.qi-site a.sc-primary:hover{background:#d4f8e5;color:#092727}
+.qi-site p.sc-error{padding-top:8px;color:#ffdfa3;text-align:center}
+.sc-list{display:grid;grid-template-rows:repeat(9,1fr);gap:3px;position:relative}
+.qi-site .sc-chapter{display:grid;grid-template-columns:39% 1fr max-content;align-items:center;gap:10px;padding:5px 10px 5px 5px;position:relative;width:100%;min-height:42px;color:#dfe8df;font-size:14px;border-radius:9px}
+.qi-site .sc-sprite{background-image:url(/stills.webp);background-size:300% 300%;background-repeat:no-repeat}
+.sc-thumb{display:block;width:100%;border-radius:6px;aspect-ratio:16/9;opacity:.83}
+.sc-place{font-weight:560;white-space:nowrap;letter-spacing:.08em}
+.sc-chapter time{color:#9db5b7;font:11px/1.5 ui-monospace,Menlo,monospace;letter-spacing:.02em}
+.qi-site .sc-chapter:hover{background:#d8fffd11;color:white}
+.qi-site .sc-chapter[aria-current]{background:#cffbe51a;color:#ffe6aa}
+.sc-chapter[aria-current] time{color:#ffe1a9}
+.sc-chapter[aria-current] .sc-thumb,.sc-chapter:hover .sc-thumb{opacity:1}
+.sc-chapter[aria-current] .sc-thumb{outline:1px solid #ffdf9c}
+.sc-chapter[aria-current]:before{position:absolute;content:'';top:26%;bottom:26%;left:-4px;width:2px;border-radius:2px;background:#ffd69b}
+.sc-lower{margin-top:14px;gap:17px;color:var(--mute);flex-wrap:wrap}
+.sc-lower small{margin-left:auto;font-size:12px}
+.sc-read summary,.qi-site button.sc-cc{padding:6px 8px;cursor:pointer;border-radius:7px;list-style:none;color:var(--sea);font-size:13px}
+.sc-read summary::-webkit-details-marker{display:none}
+.sc-read summary:before{content:'＋';margin-right:7px}
+.sc-read[open] summary:before{content:'－'}
+.sc-read[open]{width:100%;flex:none;order:5}
+.sc-read summary:hover,.qi-site .sc-cc:hover,.qi-site .sc-cc[aria-pressed=true]{background:var(--tint)}
+.sc-read ol{display:grid;grid-template-columns:1fr 1fr;gap:14px 30px;margin:12px 0 32px;padding:0;list-style:none}
+.sc-read li{padding:12px 4px;border-top:1px solid var(--line);line-height:1.7}
+.sc-read li button{display:block;color:var(--sea);font-weight:650;margin-bottom:6px}
+.sc-read li button:hover{text-decoration:underline}
+.sc-cc:before{content:'CC';font:bold 10px/1.25 sans-serif;padding:0 3px;display:inline-block;border:1.5px solid currentColor;border-radius:3px;margin-right:7px}
+.sc-cc[aria-pressed=true]:before{background:var(--sea);border-color:var(--sea);color:var(--surface)}
+@container qi (max-width:1030px){
+ .sc-stage{display:flex;flex-direction:column}
+ .sc-film{width:100%}
+ .sc-list{display:flex;gap:5px;overflow:auto hidden;scrollbar-width:thin;overscroll-behavior-x:contain}
+ .qi-site .sc-chapter{display:flex;flex-direction:column;gap:4px;padding:6px 5px 8px;flex:none;width:calc((100% - 40px)/9);min-width:90px;font-size:13px}
+ .sc-chapter[aria-current]:before{display:none}
+ .sc-under{padding:12px 3px 3px}
+ .qi-site .sc-door{bottom:15px;right:15px}
+}
+@container qi (max-width:720px){
+ .sc-caption{flex-wrap:wrap;gap:4px 12px;font-size:13px}
+ .sc-title .sc-kicker{display:none}
+ .sc-top{gap:7px;padding-bottom:11px}
+ .sc-clock{font-size:11px;letter-spacing:-.04em}
+ .qi-site .sc-back{font-size:12px;min-width:0;gap:6px}
+ .qi-site .sc-title h1{font-size:20px;letter-spacing:.1em}
+ .sc-stage{padding:9px;border-radius:16px}
+ .sc-picture{border-radius:9px}
+ .sc-glass{gap:12px}
+ .sc-action{gap:8px}
+ .sc-lower{gap:10px;margin-top:8px}
+ .sc-lower small{flex-basis:100%;margin:0 7px}
+ .sc-read ol{grid-template-columns:1fr}
+ .sc-under{display:block;padding:13px 5px 1px}
+ .sc-jump{justify-content:flex-end;gap:22px;padding-top:10px}
+ .sc-caption{display:block;min-height:3.4em}
+ .sc-where{margin-right:14px}
+ .sc-list{padding-left:1px}
+ .qi-site .sc-chapter{width:25%;min-width:84px}
+ .qi-site .qi-hero:has(.sc-door:not([hidden])){padding-top:57px}
+ .qi-site .sc-door{top:11px;bottom:auto;left:14px;right:auto;font-size:12px;min-height:36px;gap:6px;padding:5px 11px 5px 7px}
+ .sc-door svg{width:20px;height:20px}
+ .sc-door small{display:none}
+ .qi-site .dd-door:has(#screenCoast:not([hidden])){flex-wrap:wrap;justify-content:center;column-gap:15px}
+}
+@container qi (max-width:370px){
+ .qi-site .sc-title h1{font-size:17px;letter-spacing:.035em}
+ .sc-clock{font-size:10px}
+ .sc-caption{min-height:4.1em}
+ .qi-site .sc-back{gap:3px}
+}
+@media(min-width:1050px) and (max-height:785px){
+ @container qi (min-width:1031px){
+  .sc-room{max-width:max(890px,calc(212dvh - 483px));margin:-10px auto 0}
+  .sc-top{padding-bottom:11px}
+  .sc-stage{grid-template-columns:minmax(0,1fr) 200px;padding:12px;gap:14px}
+  .sc-under{padding-top:10px;gap:10px}
+  .sc-caption{font-size:13px}
+  .qi-site .sc-chapter{grid-template-columns:35% 1fr max-content;gap:9px}
+  .sc-lower{margin-top:9px}
+ }
+}
+@media(prefers-reduced-motion:reduce){
+ .sc-play,.qi-site .sc-door{transition:none}
+ .sc-start:hover .sc-play,.qi-site .sc-door:hover{transform:none}
+}

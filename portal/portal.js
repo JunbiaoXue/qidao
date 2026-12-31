@@ -13,6 +13,8 @@ const files={
  '/':['index.html','text/html'],
  '/portal.css':['portal.css','text/css'],
  '/portal.js':['client.js','text/javascript'],
+ '/screen.css':['screen.css','text/css'],
+ '/screen.js':['screen.js','text/javascript'],
  '/notebook.css':['notebook.css','text/css'],
  '/book-art.js':['book-art.js','text/javascript'],
  '/book-ink.js':['book-ink.js','text/javascript'],
@@ -37,6 +39,7 @@ const files={
 const store=process.env.PORTAL_STORE||path.join(__dirname,'data');
 const catalog=require('./catalog').catalog(apps,store);
 const {brand,needsBrand}=require('./branding.cjs');
+const cinema=require('./cinema.cjs');
 const tideLink=require('./tide-link23.cjs');
 const personal=require('./personal').createPersonal(store);
 const notebook=require('./notebook.cjs').createNotebook(store);
@@ -98,8 +101,8 @@ async function run(req,res){
  if(req.headers.host!==host||!allowed.has(ip))return reject();
  if(!/^\/(?!\/)/.test(req.url)||req.url.includes('\\'))return reject(400);
  const url=new URL(req.url,origin),r=url.pathname;
- const get=req.method==='GET';
- if(!get&&(req.method!=='POST'||req.headers.origin!==origin||req.headers['content-type']!=='application/json'))return reject();
+ const get=req.method==='GET',media=cinema.owns(r);
+ if(!get&&!(media&&req.method==='HEAD')&&(req.method!=='POST'||req.headers.origin!==origin||req.headers['content-type']!=='application/json'))return reject();
  if(get&&Object.hasOwn(files,r))return file(...files[r]);
  const token=(req.headers.cookie||'').split(/;\s*/).find(v=>v.startsWith(cookie+'='))?.slice(cookie.length+1)||'';
  const setCookie=(v,ttl=604800)=>res.setHeader('Set-Cookie',cookie+'='+v+'; Path=/; Secure; HttpOnly; SameSite=Strict; Max-Age='+ttl);
@@ -140,6 +143,7 @@ async function run(req,res){
   }
   return reject(401);
  }
+ if(media)return cinema.send(r,req,res,catalog.listing().apps,reject);
  if(get&&lenses.has(r))return file(r.slice(1),'text/javascript');
  if(get&&r==='/finder.css')return file('finder.css','text/css');
  if(get&&r==='/bay.js')return file('bay.js','text/javascript');
