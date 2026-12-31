@@ -2,10 +2,15 @@
   "name": "qidao",
   "private": true,
   "description": "栖岛 · 自然观察站",
-  "engines": { "node": ">=24" },
+  "engines": {
+    "node": ">=24"
+  },
   "scripts": {
     "bootstrap": "node tools/station.cjs bootstrap",
     "start": "node tools/station.cjs start",
-    "test": "node --test tests/station.test.cjs"
+    "test": "node --test tests/station.test.cjs",
+    "test:worlds": "node tests/ants-engine.cjs && node tests/ants-field.cjs && node tests/motion.cjs && node tests/grove.cjs",
+    "offline:fungi": "node tools/offline-fungi.cjs",
+    "check": "npm test && npm run test:worlds && npm run offline:fungi"
   }
 }

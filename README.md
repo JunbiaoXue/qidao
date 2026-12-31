@@ -70,3 +70,15 @@ npm start
 - [振翅的模型、数据来源和署名](apps/flybrain/README.md) 列出了 FlyBrain 与 FlyWire 的不同许可。根据 [FlyWire 指南](https://home.flywire.ai/guidelines)，随附的神经连接及坐标衍生数据适用 [CC BY-NC 4.0](https://creativecommons.org/licenses/by-nc/4.0/)，限署名非商业使用。
 - 游光保留 [Three.js 许可](apps/tide/LICENSE-three.txt) 及[天气数据署名](apps/tide/README.md)。
 - 第三方代码、数据和资源分别遵循其原有条款。仓库未指定覆盖全部内容的统一许可。
+
+## 开发分支
+
+在项目根目录执行 `npm run check`，依次运行门户集成测试、蚁境和菌落的模拟测试，并构建单文件版菌落。也可单独运行以下命令。
+
+| 命令 | 检查内容 |
+| --- | --- |
+| `npm test` | 独立实例、HTTPS、图标、账号、首页可见性、重启恢复 |
+| `npm run test:worlds` | 蚁群发展、动作与视图切换，菌丝网络、回放、雨水与新孢子的对照 |
+| `npm run offline:fungi` | 将当前菌落的样式、图标、模拟和绘制代码写入 `dist/fungi.html`，可直接用浏览器打开 |
+
+离线版每次打开从第一块朽木的第 9 天 11 时开始，不读取或写回栖岛的数据。游光的独立测试需先在 `apps/tide/` 运行 `npm ci`，再运行 `npm test`。
