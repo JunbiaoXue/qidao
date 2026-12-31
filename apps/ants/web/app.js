@@ -23,7 +23,12 @@ let live=null,v=null,mode='live',panel='',picked=1,layer='normal',bee=null,copie
 let busy=false,opid=0,notice,polling=false,opened=false,currentHour,focusDetails=null,folded=localStorage.getItem('ant.fold')==='y',journalTab='first',archive=null;
 const roleColors={callow:'#e9d392',nurse:'#a2d39f',dig:'#bf7e53',outside:'#76d6ce',home:'#dfab7e',winter:'#acc4ea',rest:'#b0a696',sick:'#d89294'};
 let macroId=null;
-const scene=window.createScene($('field'),pick,roleColors,lensChanged);
+let nearby=null;
+const scene=window.createScene($('field'),pick,roleColors,lensChanged,(text,who)=>{
+ if(macroId!==1)return;
+ $('lensAction').textContent=text||activity(v.queen);
+ if(who&&v.firstBrood.some(m=>m.id===who))nearby=who
+});
 const nursery=window.createNursery({
  pick,follow(id){spot(id);observe(id)},
  closed(){scene.pause?.(mode==='past'||v.ended||mode==='live'&&!live.running)}
@@ -53,8 +58,12 @@ function lensChanged(id){
  if(id==null)return;
  const a=v.ants.find(item=>item.id===id)||focusDetails||v.firstBrood.find(item=>item.id===id);
  $('lensSubject').textContent='微距 · '+(a?.label||'个体')+' #'+id;
- $('lensAction').textContent=a?activity(a):''
+ $('lensAction').textContent=a?activity(a):'';
+ const lens=$('inspectBrood');
+ lens.hidden=!v.firstBrood?.length||id!==1&&!v.firstBrood.some(m=>m.id===id);
+ nearby=id===1?null:id;
 }
+$('inspectBrood').onclick=()=>seeBrood(nearby);
 function observe(id){
  if(!v)return;
  if(!scene.macro(id)){toast('这只蚂蚁已离开当前画面。');return}
@@ -695,7 +704,7 @@ function help(){
  setHeader('在泥土之下','LASIUS NIGER');
  para('先找那只刚落地的蚁后。','lead');para('点她，看她为什么停下，为什么搬土。沿时间线回看一枚卵，直到它第一次自己走出巢穴。');
  head('怎么观察');para('拖动剖面，滚轮或双指缩放。点击个体、食物或巢室查看详情。关注的编号可从「蚁群」找回，栖岛关注跟随账号同步，本机标记仅保存在当前浏览器。右侧取景框回到全景，顶部相机保存此刻。按 Esc 合上面板。');
- head('微距观察');para('点右侧「微距」跟拍蚁后，也可以先点选一只工蚁或幼体，再从个体档案进入微距。拖动画面可自由取景，按 Esc 或「回到巢穴」退出。镜头只改变你看到的范围。');
+ head('微距观察');para('点右侧「微距」跟拍蚁后，也可以先点选一只工蚁或幼体，再从个体档案进入微距。拖动画面可自由取景，按 Esc 或「回到巢穴」退出。微距会补画整理卵堆时的探触和停顿。看蚁后照料幼体时，点底部「育幼镜」可以对照刚刚探过的同窝个体。');
  head('第一窝 · 育幼镜');para('等蚁后产下第一枚卵，点左上角的育幼镜。拖动时间轴，按小时回看。点同窝对照，在同一时刻比较两只的发育进度。透光和局部放大仅改变插图，镜头打开后记录停在打开时的一刻，主巢照常运行。');
  if(v.firstBrood?.length)btn('打开育幼镜',()=>seeBrood());
  head('想先看工蚁？');para('打开推演，在副本中快进。第一次运回的食物会记下采集者和接收者。');btn('进入推演',()=>show('fork'),ui,'act yellow');
