@@ -625,7 +625,8 @@ function appLink(entry,text,cls='qi-act ink',replay=false){
  if(target.startsWith('branch:'))params.set('branch',target.slice(7))
  if(target.startsWith('cell:')){params.set('archive','1');params.set('entry',target.split(':')[1]);params.set('side',target.at(-1))}
  if(moment)params.set('moment',entry.hour);
- if(target.startsWith('ant:'))params.set('ant',target.slice(4));
+ if(app==='ants'&&entry.brood&&target.startsWith('ant:')&&!moment)params.set('brood',target.slice(4));
+ else if(target.startsWith('ant:'))params.set('ant',target.slice(4));
  if(target.startsWith('nest:'))params.set('nest',target.slice(5));
  const href='/apps/'+app+'/'+(params.size?'?'+params:'');
  const a=route(text,href,cls);

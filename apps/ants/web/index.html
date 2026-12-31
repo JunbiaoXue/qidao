@@ -2,7 +2,10 @@
 <html lang="zh-CN"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <title>蚁境 · 栖岛</title>
 <meta name="theme-color" content="#302116"><link rel="icon" href="ant.svg">
-<link rel="stylesheet" href="style.css"><script defer src="scene.js"></script><script defer src="app.js"></script></head>
+<link rel="stylesheet" href="style.css"><script defer src="scene.js"></script><link rel="stylesheet" href="nursery.css">
+<script defer src="brood-plate.js"></script>
+<script defer src="nursery.js"></script>
+<script defer src="app.js"></script></head>
 <body>
 <main id="world">
 <div id="field" aria-label="黑园蚁巢穴剖面，可拖动和缩放"></div>
@@ -17,7 +20,8 @@
   <button id="help" data-ic="help" title="观察手册" aria-label="观察手册"></button>
  </div>
 </div>
-<div id="modeLine"><button class="glass" id="clockMode"><em></em><span id="modeText">读取主巢</span></button><button id="backNow" hidden>返回主巢 ↗</button></div>
+<div id="modeLine"><button class="glass" id="clockMode"><em></em><span id="modeText">读取主巢</span></button><button id="backNow" hidden>返回主巢 ↗</button>
+ <button class="glass" id="seeBrood" hidden><svg aria-hidden="true" viewBox="0 0 24 24"><ellipse cx="10" cy="10" rx="8.4" ry="8.4"/><ellipse cx="10" cy="10" rx="5" ry="2.9" transform="rotate(-30 10 10)"/><path d="m16 16 6 6"/></svg>育幼镜</button></div>
 <section id="note" class="glass" hidden>
  <button id="fold" aria-expanded="true"><span id="stage"></span><span data-ic="down"></span></button>
  <div id="noteBody"><h2 id="question"></h2><p id="answer"></p>
@@ -50,5 +54,42 @@
 </aside>
 <div id="toast" role="status" hidden></div>
 <div id="wait" hidden><span>正在推演</span><button id="cancel">停止推演</button></div>
+<dialog id="brood" aria-labelledby="broodTitle">
+ <div class="brWrap">
+  <header>
+   <h2 id="broodTitle">育幼镜</h2><span id="brOrigin">主巢 · 第一窝</span>
+   <button id="brPrint" aria-label="保存成长图版" title="保存成长图版" data-ic="camera"><span>存为图版</span></button>
+   <button id="brClose" data-ic="x" title="收起育幼镜" aria-label="收起育幼镜" autofocus></button>
+  </header>
+  <div class="brLayout">
+   <section id="brStage">
+    <div id="brSlides">
+     <figure><canvas id="brA" aria-label="正在观察的个体"></canvas><figcaption></figcaption></figure>
+     <figure hidden><canvas id="brB" aria-label="同窝的个体"></canvas><figcaption></figcaption></figure>
+    </div>
+    <div id="brOptics">
+     <label id="brOptic"><span>表面</span><input id="brLight" type="range" aria-label="透光强度" min="0" max="100" value="88"><span>透光</span></label>
+     <button id="brLoupe" aria-pressed="false" aria-label="局部放大"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="10" cy="10" r="8"/><path d="M6 10h8M10 6v8m2 2 6 6"/></svg>局部放大</button>
+    </div>
+   </section>
+   <section id="brSheet" aria-label="观察记录">
+    <div id="brSubject"><span id="brSerial"></span><button id="brPair" aria-pressed="false">同窝对照</button></div>
+    <div id="brTitle"><h3></h3><strong id="brPct"></strong></div>
+    <div id="brMeter"></div>
+    <p id="brAge"></p>
+    <p id="brRead"></p>
+    <div id="brMarks" aria-label="已发生的变化"></div>
+    <div class="brReturn"><button id="brLocate">去巢里看它 ↗</button><button id="brCard">个体档案</button></div>
+   </section>
+   <section id="brHistory">
+    <button id="brPlay" aria-label="播放发育过程" title="播放发育过程" disabled><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m6 4 13 8-13 8Z"/></svg></button>
+    <label><span id="brClock"></span><input id="brTime" type="range" min="0" max="1" value="1" aria-label="已记录的模拟时间" disabled></label>
+    <button id="brEnd" disabled>回到末帧</button>
+   </section>
+  </div>
+  <div id="brGroup"><span id="brHint">同窝</span><div id="brFamily"></div></div>
+  <footer><span id="brInfo" role="status"></span><span>取自模拟记录 · 内部结构与大小为示意</span></footer>
+ </div>
+</dialog>
 </main>
 </body></html>

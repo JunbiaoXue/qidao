@@ -24,6 +24,19 @@ let busy=false,opid=0,notice,polling=false,opened=false,currentHour,focusDetails
 const roleColors={callow:'#e9d392',nurse:'#a2d39f',dig:'#bf7e53',outside:'#76d6ce',home:'#dfab7e',winter:'#acc4ea',rest:'#b0a696',sick:'#d89294'};
 let macroId=null;
 const scene=window.createScene($('field'),pick,roleColors,lensChanged);
+const nursery=window.createNursery({
+ pick,follow(id){spot(id);observe(id)},
+ closed(){scene.pause?.(mode==='past'||v.ended||mode==='live'&&!live.running)}
+});
+function seeBrood(id){
+ if(!v?.firstBrood?.length||busy)return;
+ stopPlay();
+ const copy=mode==='copy'||mode==='past'&&oldCopy;
+ scene.pause?.(true);
+ nursery.open({id,family:v.firstBrood,hour:v.hour,source:mode==='past'?(copy?'副本回看':'主巢回看'):mode==='copy'?(viewRef?'对照':'推演'):'主巢',
+  start:copy?copied.start:undefined,inputs:copy&&!viewRef?copied.inputs:[]})
+}
+$('seeBrood').onclick=()=>seeBrood(typeof scene.getSelection()==='number'?scene.getSelection():null);
 function activity(a){
  if(a.action!=='整理卵堆'||!a.room)return a.action;
  const room=v.rooms.find(q=>q.id===a.room);
@@ -107,13 +120,14 @@ function brief(){
  $('clock').textContent=clock(v.hour);
  $('modeText').textContent=mode==='copy'?(playing?'Ⅱ 暂停播放':viewRef?'对照 · 原始条件':copied.grove?'树下 · 独立推演':'推演 · 独立副本'):mode==='past'?(oldCopy?'副本回看':'主巢回看'):'主巢 · '+(v.ended?'已封存':live.running?live.speed+'×':'已暂停');
  $('backNow').hidden=mode==='live';$('backNow').textContent=mode==='past'&&oldCopy?'返回推演 ↗':'返回主巢 ↗';
+ $('seeBrood').hidden=!v.firstBrood?.length;
  $('note').hidden=false;$('stage').textContent=v.stage;$('question').textContent=v.question;$('answer').textContent=v.answer;
  $('counts').replaceChildren();for(const [k,n] of [['卵',c.eggs],['幼虫',c.larvae],['蛹',c.pupae],['工蚁',c.workers]]){const s=element('span','',k,$('counts'));element('b','',fmt(n),s)}
  $('miniCounts').hidden=false;$('miniCounts').textContent=v.stage+'　·　'+(c.eggs+c.larvae+c.pupae+c.workers>0?'卵 '+c.eggs+'　幼虫 '+c.larvae+'　蛹 '+c.pupae+'　工蚁 '+c.workers:'蚁后 '+c.queen+' 只');
  $('story').hidden=!v.events.length;$('story').textContent=v.events.length?'◌　'+v.events[0].title+'　›':'';
 }
 function update(next,reset=false){
- v={...next,sceneId:mode+(viewRef?'Ref':''),fastPlay:playing};scene.update(v);if(macroId!=null)lensChanged(macroId);scene.pause?.(mode==='past'||v.ended||mode==='live'&&!live.running);
+ v={...next,sceneId:mode+(viewRef?'Ref':''),fastPlay:playing};scene.update(v);if(macroId!=null)lensChanged(macroId);scene.pause?.(nursery.isOpen()||mode==='past'||v.ended||mode==='live'&&!live.running);
  if(reset){if(v.hour<48)scene.home();else scene.reset()}
  brief();if(panel&&panel!=='help')show(panel,true);
  if(mode==='live'&&panel==='individual'&&v&&picked!==1&&!v.ants.some(a=>a.id===picked)){
@@ -205,6 +219,8 @@ function individual(){
  setHeader(a.label+'  #'+a.id,a.id===1?'LASIUS NIGER  /  01':'LIFE HISTORY');
  para(a.alive?activity(a):a.action+' · '+clock(a.died),'lead');para(a.why||'');
  if(a.alive)btn('微距观察',()=>observe(a.id),ui,'act yellow');
+ if(v.firstBrood?.some(x=>x.id===a.id))btn('用育幼镜回看',()=>seeBrood(a.id));
+ else if(a.id===1&&v.firstBrood?.length)btn('育幼镜 · 第一窝',()=>seeBrood());
  stat(a.id===1?'建群时长':'自卵期起',fmt(a.age)+' 天');stat('所在位置',a.room?'巢室 '+a.room:'地面或通道');
  if(a.stage==='queen'){stat('体内能量',fmt(a.energy)+' E');stat('生长材料',fmt(a.protein)+' P');stat('累计产卵',fmt(v.stats.laid)+' 枚')}
  else {stat('发育进度',pct(a.progress));stat('累计外出',fmt(a.trips)+' 次')}
@@ -377,6 +393,7 @@ function clutch(){
   if(!v.ended&&mode!=='past'&&!viewRef)para('只推进副本，最多 150 天，未必能等到工蚁出巢。','muted');
   if(mode!=='past')btn('看看开挖到哪了',()=>openAtlas('rooms'));return
  }
+ btn('育幼镜 · 同窝对照',()=>seeBrood(memberId),ui,'act yellow');
  if(active){
   const t=element('div','atlas-result');
   element('b','',firstTitles[sel]+' · #'+active.id,t);
@@ -679,6 +696,8 @@ function help(){
  para('先找那只刚落地的蚁后。','lead');para('点她，看她为什么停下，为什么搬土。沿时间线回看一枚卵，直到它第一次自己走出巢穴。');
  head('怎么观察');para('拖动剖面，滚轮或双指缩放。点击个体、食物或巢室查看详情。关注的编号可从「蚁群」找回，栖岛关注跟随账号同步，本机标记仅保存在当前浏览器。右侧取景框回到全景，顶部相机保存此刻。按 Esc 合上面板。');
  head('微距观察');para('点右侧「微距」跟拍蚁后，也可以先点选一只工蚁或幼体，再从个体档案进入微距。拖动画面可自由取景，按 Esc 或「回到巢穴」退出。镜头只改变你看到的范围。');
+ head('第一窝 · 育幼镜');para('等蚁后产下第一枚卵，点左上角的育幼镜。拖动时间轴，按小时回看。点同窝对照，在同一时刻比较两只的发育进度。透光和局部放大仅改变插图，镜头打开后记录停在打开时的一刻，主巢照常运行。');
+ if(v.firstBrood?.length)btn('打开育幼镜',()=>seeBrood());
  head('想先看工蚁？');para('打开推演，在副本中快进。第一次运回的食物会记下采集者和接收者。');btn('进入推演',()=>show('fork'),ui,'act yellow');
  head('关于这个模型');para('以黑园蚁的独立封闭建群为原型。蚁后消耗自身储备养育第一窝，后续受气候、食物、照料和拥挤影响。主巢选用了能观察到多代更替的随机种子。');
  para('天气为季节模拟。收支单位、寿命与群落规模经过简化，巢室和个体大小经过调整，落脚、转身和探触是依据逐时记录补画的动作，微距呈现的是模拟细节。画面最多同时显示约 400 只，数量上限约两千。开局与统计均不能用于预测野外种群。','muted')
@@ -694,11 +713,17 @@ async function poll(){
   if(mode==='live'&&changed){focusDetails=null;update(live.view)}
   if(!opened){
    opened=true;const q=new URLSearchParams(location.search);
-   if(['1','rooms','jobs','scent'].includes(q.get('archive'))){
+   if(q.has('brood')&&/^\d{1,5}$/.test(q.get('brood'))){
+    const id=+q.get('brood');
+    if(id>1&&!v.firstBrood?.some(a=>a.id===id))pick(id);
+    else if(v.firstBrood?.length)seeBrood(id);else openAtlas('first');
+    history.replaceState(null,'',location.pathname)
+   }else if(['1','rooms','jobs','scent'].includes(q.get('archive'))){
     openAtlas(q.get('archive')==='1'?'first':q.get('archive'));history.replaceState(null,'',location.pathname);
    }else if(q.get('lab')==='1'){show('fork');history.replaceState(null,'',location.pathname)}
    else if(q.get('grove')==='1')startCopy(true);
    else if(q.has('moment')&&/^\d+$/.test(q.get('moment'))&&+q.get('moment')<=v.hour)past(+q.get('moment'),+q.get('ant'));
+   else if(!q.has('moment')&&/^[1-9]\d{0,9}$/.test(q.get('ant'))){pick(+q.get('ant'));history.replaceState(null,'',location.pathname)}
    if(q.has('moment')||q.has('grove'))history.replaceState(null,'',location.pathname)
   }
  }catch(e){if(!v)$('clock').textContent='等待重新连接';toast(e.message)}finally{polling=false}
@@ -728,6 +753,6 @@ async function listen(){
 }
 $('sound').onclick=()=>{sound=!sound;listen()};
 document.addEventListener('visibilitychange',()=>{listen();if(!document.hidden){poll();readFollows()}else stopPlay()});
-window.addEventListener('keydown',e=>{if(e.key==='Escape'){if(macroId!=null)scene.home();else if(playing)stopPlay();else if(panel)close();else if(mode!=='live'&&!busy)back()}});
+window.addEventListener('keydown',e=>{if(e.key==='Escape'&&!nursery.isOpen()){if(macroId!=null)scene.home();else if(playing)stopPlay();else if(panel)close();else if(mode!=='live'&&!busy)back()}});
 readFollows();poll();setInterval(poll,14000);
 })();

@@ -94,7 +94,7 @@ test('clean install, HTTPS, accounts, installed apps, camera permissions and res
   const gate = await request('/apps/tide/?nest=417', '', undefined, nav);
   assert.equal(gate.code,200);
   assert.deepEqual(gate.bytes,fs.readFileSync(path.join(__dirname,'../portal/index.html')));
-  for (const url of ['/apps/firefly/api/state','/apps/ants/scene.js','/api/island']) {
+  for (const url of ['/apps/firefly/api/state','/apps/ants/scene.js','/apps/ants/brood-history.js','/api/island']) {
     assert.equal((await request(url,'',undefined,nav)).code,401,url);
   }
   const pw = crypto.randomBytes(22).toString('hex');
@@ -105,6 +105,11 @@ test('clean install, HTTPS, accounts, installed apps, camera permissions and res
   const profile = (await request('/api/me', cookie)).data();
   assert.ok(profile.admin);
   assert.equal((await request('/apps/tide/?nest=417',cookie,undefined,nav)).bytes.toString().includes('<title>游光 · 栖岛</title>'),true);
+  for(const file of ['brood-plate.js','brood-history.js','nursery.js','nursery.css']){
+    const r=await request('/apps/ants/'+file,cookie);
+    assert.equal(r.code,200,file);
+    assert.deepEqual(r.bytes,fs.readFileSync(path.join(__dirname,'../apps/ants/web',file)));
+  }
   assert.deepEqual(profile.apps.map(a => a.id), apps.filter(a => !a.hidden).map(a => a.id));
   const snap = (await request('/api/island', cookie)).data();
   const visible = apps.filter(a=>!a.hidden).map(a=>a.id);
