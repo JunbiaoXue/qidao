@@ -4,6 +4,7 @@ import {clockCN} from './sky.ts'
 import {dartMesh} from './dart.ts'
 import {shoal} from './shoal.ts'
 import {cinema} from './cinema.ts'
+import {rubbing} from './rubbing.ts'
 import {portraitStudio} from './portraits.ts'
 import * as T from 'three'
 import {fauna,reefGuide} from './fauna.ts'
@@ -29,6 +30,7 @@ species.push(...reefGuide)
 let wrap=0,tick=0,active=[],armed='',tour=false,tourTime=0,tourIndex=0,due=0,particles,fx,shade,plumes,permitted=false
 let shoals,focusShoal:string|false=false,brood,focusLife=null,studio,player,albumNest=0
 const residents=new T.Group(),liveFX=new T.Group(),nurseryGroup=new T.Group()
+let press
 let courtesy=-1
 function seeParent(id){
  const i=data.findIndex(f=>f.id===id)
@@ -102,7 +104,7 @@ const library=soundings({
  showNest:id=>{release(false);lab.open(true);book.openAlbum(id)}
 })
 function pedigreeButton(uid=null){
- currentUid=uid;$('lineButton').hidden=uid===null
+ currentUid=uid;$('pressEntry').hidden=focusLife?.type==='nest';$('lineButton').hidden=uid===null
 }
 function shoalCard(){
  const g=lab.water?.web
@@ -607,6 +609,7 @@ function events(){
  $('dismiss').onclick=()=>indexOpen(false)
  $('screen').onclick=full
  $('snapshot').onclick=photo
+ $('pressEntry').onclick=()=>press.open(lab.water,data[follow],focusLife,focusShoal)
  $('out').onclick=()=>zoomTo(target/1.4)
  $('in').onclick=()=>zoomTo(target*1.4)
  $('home').onclick=()=>release()
@@ -614,7 +617,7 @@ function events(){
  $('stop').onclick=()=>release()
  addEventListener('resize',resize)
  addEventListener('keydown',e=>{
-  if(($('soundings') as HTMLDialogElement).open)return
+  if(($('soundings') as HTMLDialogElement).open||($('rubbing') as HTMLDialogElement).open)return
   if(e.target===$('nick')){if(e.key==='Escape')$('renameForm').hidden=true;return}
   if(player.active){
    if(e.key==='Escape')finishFilm(true)
@@ -696,6 +699,7 @@ async function boot(){
  scene.add(liveFX,residents,nurseryGroup)
  shoals=shoal(liveFX,light)
  studio=portraitStudio(renderer)
+ press=rubbing(renderer)
  player=cinema(scene,light,finishFilm,photo)
  fx=currents(liveFX,glow,pixels);shade=reefFloor(liveFX,clock,light);plumes=disturbances(liveFX,clock,light)
  brood=nursery(nurseryGroup,clock,light);events();await init

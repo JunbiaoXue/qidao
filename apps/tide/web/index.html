@@ -1,7 +1,7 @@
 <!doctype html>
 <html lang="zh-CN"><head>
 <meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,viewport-fit=cover">
-<meta name="theme-color" content="#064765"><title>潮汐 Tide · 珊瑚浅湾</title><link rel="icon" href="tide.svg"><link rel="stylesheet" href="style.css?v=103">
+<meta name="theme-color" content="#064765"><title>潮汐 Tide · 珊瑚浅湾</title><link rel="icon" href="tide.svg"><link rel="stylesheet" href="style.css?v=104">
 </head><body>
 <main id="tank"><canvas id="view" aria-label="珊瑚浅湾，点击生物跟随，滚轮或双指缩放，拖动画面移动"></canvas></main>
 <div id="loader"><img src="tide.svg" alt=""><span>潮汐　T I D E</span></div>
@@ -167,7 +167,7 @@
  </div>
 </section>
 <section id="card" hidden>
- <div class="bioTop"><div><b id="name"></b><em id="latin"></em></div><span id="mood"></span></div>
+ <div class="bioTop"><div><b id="name"></b><em id="latin"></em></div><span id="mood"></span><button id="pressEntry" type="button" aria-haspopup="dialog"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 17h16v-3.6c0-1.2-1-2.3-2.3-2.3h-2.1c-2.1 0-2.6-1.2-1.7-3.4L15 5.3a3.3 3.3 0 0 0-6 0l1.1 2.4c.9 2.2.4 3.4-1.7 3.4H6.3C5 11.1 4 12.2 4 13.4zM5 20.6h14"/></svg>拓印</button></div>
  <div id="shoalInfo"></div>
  <div id="vitals"></div>
  <div id="socialBar" hidden><span id="rapport"></span><button id="bestFriend" hidden></button></div>
@@ -180,8 +180,27 @@
  </form>
  <div class="row"><span id="which"></span><button id="watchChase">追逐慢镜</button><button id="switchShoal"></button><button id="lineButton" hidden>族谱</button><button id="rename" hidden>取名</button><button id="familyBack" hidden>繁育日记</button><button id="next">换一只</button><button id="stop">退出跟随</button></div>
 </section>
+<dialog id="rubbing" aria-labelledby="inkTitle">
+ <div class="inkHead">
+  <div><h2 id="inkTitle">浅湾拓印</h2><span id="inkSubject"></span></div>
+  <div class="inkChoices" id="inkAge" hidden aria-label="选择成长阶段">
+   <button data-view="early">初生</button><button data-view="now">现在</button><button data-view="adult">成年示意</button>
+  </div>
+  <button id="inkClose" aria-label="关闭拓印">×</button>
+ </div>
+ <canvas id="inkPaper" width="1" height="1"></canvas>
+ <div class="inkBar">
+  <div class="inkChoices" id="inkColors" aria-label="选择颜料"></div>
+  <div class="inkActions">
+   <button id="flipPrint">翻面</button>
+   <button id="handPrint">亲手拓</button>
+   <button id="inkSave">保存拓片</button>
+  </div>
+ </div>
+ <p id="inkNotice" role="status"></p>
+</dialog>
 <dialog id="soundings" aria-labelledby="brTitle"><div class="top"><div><small>REEF OBSERVATORY</small><h2 id="brTitle"></h2></div><button id="brExit" aria-label="关闭">×</button></div><div id="brBody"></div></dialog>
 <div id="greeting" aria-hidden="true" hidden></div>
 <div id="warning" role="status" hidden></div>
-<script defer src="app.js?v=103"></script>
+<script defer src="app.js?v=104"></script>
 </body></html>
