@@ -534,5 +534,23 @@ window.QiTrace=(()=>{
       rows=model=chart=projector=background=lastScene=null
     }
   }
-  return {open,newYear}
+  // Keep a short, verified brightness track in the keeper's room. Discard
+  // the positions, the swarm model, the replay seed and both source plates.
+  async function excerpt(env,signal){
+    if(signal.aborted||!env.names.firefly)return null;
+    const y=Number(F.iso(env.stamp).slice(0,4));
+    const year=[y,y-1].find(k=>newYear(k,env.album));
+    if(!year)return null;
+    const day=newDay(year);
+    const [roll,seed]=await Promise.all([
+      F.request('firefly',Math.max(0,day-600000),Math.min(day+599999,env.stamp),12,signal),
+      origin(signal),fetchLibrary()
+    ]);
+    if(signal.aborted)return null;
+    const A=QiAfterglow,S=QiSwarm,rows=A.select(roll.frames,year);
+    const model=await verify(rows,seed,signal);
+    if(signal.aborted||!model||model.error)return null;
+    return A.strip(S,rows,model,year)
+  }
+  return {open,newYear,excerpt}
 })();

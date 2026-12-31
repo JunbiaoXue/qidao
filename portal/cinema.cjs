@@ -6,6 +6,17 @@ const {pipeline}=require('node:stream/promises');
 const assets=new Map([['/coast.mp4','video/mp4'],['/coast.webp','image/webp'],['/coast-night.webp','image/webp'],['/stills.webp','image/webp']]);
 // The independent headland soundscape contains no application material.
 assets.set('/cape.mp3','audio/mpeg');
+assets.set('/desk.mp3','audio/mpeg');
+// These are stills of the scale models, served on demand. A plate can
+// include more than one object, for instance on the open spread.
+const tabletop=new Map();
+for(const [station,lens,,,others=[]] of require('./desk-album.json')){
+  const route='/desk'+(lens==='desk'?'':'-'+lens)+'.webp';
+  assets.set(route,'image/webp');
+  const subjects=[...others];
+  if(!['post','desk','window'].includes(station))subjects.push(station);
+  tabletop.set(route,subjects)
+}
 const colony=new Map([['/burrow.mp4','video/mp4'],['/burrow.webp','image/webp'],
   ['/burrow-reel.webp','image/webp'],['/burrow-home.webp','image/webp']]);
 for(const [route,type] of colony)assets.set(route,type);
@@ -24,9 +35,11 @@ function range(header,n){
 }
 async function send(route,req,res,apps,reject){
   if(!owns(route))return reject(404);
-  if(colony.has(route)){
+  if(tabletop.has(route)){
+    if(!tabletop.get(route).every(id=>apps.some(a=>a.id===id)))return reject(404)
+  }else if(colony.has(route)){
     if(!apps.some(a=>a.id==='ants'))return reject(404)
-  }else if(route!=='/cape.mp3'&&!available(apps))return reject(404);
+  }else if(route!=='/cape.mp3'&&route!=='/desk.mp3'&&!available(apps))return reject(404);
   if(req.method!=='GET'&&req.method!=='HEAD')return reject(405);
   let file;
   try{

@@ -155,6 +155,25 @@
       return {s,x,y,z}
     })
   }
+  // One minute of a single light. Leave eight seconds for the brass wings
+  // to open before midnight. If the last exposure is too close to midnight
+  // to centre the strip, move the playback cue, never extend the recording.
+  function strip(S,rows,data,year){
+    const night=midnight(year);
+    if(!data||data.error||data.seconds<=0||rows.length!==2||
+       !(rows[0].stamp<night&&rows[1].stamp>=night))return null;
+    const id=preferred(...rows),fps=S.FPS,span=Math.min(data.seconds,60);
+    const zero=elapsed(rows,data,night);
+    const start=limit(zero-8,data.seconds-span);
+    const cue=limit(zero-8-start,span);
+    const flashes=data.peaks[id],a=event(flashes,zero,-1),b=event(flashes,zero,1);
+    const gap=Number.isFinite(a)&&Number.isFinite(b)&&start<=a&&a<zero&&b>zero&&b<start+span?
+      (at(rows,data,b)-at(rows,data,a))/1000:null;
+    const k=Math.floor(start*fps),end=Math.min(k+Math.ceil(span*fps)+1,data.steps);
+    const phase=Array.from({length:end-k+1},(_,j)=>data.phase[(k+j)*count+id]);
+    return {year,id,label:name(id),fps,span,cue,gap,offset:start*fps-k,phase,
+      at:at(rows,data,start),until:at(rows,data,start+span),start}
+  }
   // A moving average is only used when fast play needs a longer exposure.
   // The observer sees exact frames when stopped and at natural speed.
   function exposure(S,data,scene,s,width){
@@ -168,5 +187,5 @@
     });
     return {...scene,flies}
   }
-  return {count,slot,lit,clock,date,name,midnight,select,detail,preferred,lightIds,build,ordinal,event,anchor,resolve,at,elapsed,frame,exposure,points};
+  return {count,slot,lit,clock,date,name,midnight,select,detail,preferred,lightIds,build,ordinal,event,anchor,resolve,at,elapsed,frame,exposure,points,strip};
 });

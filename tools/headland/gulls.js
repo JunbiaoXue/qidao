@@ -136,7 +136,7 @@ function foot(m,s){
 const creamBand=0xffe5b1;
 
 
-function gull(ink,detail){
+export function gull(ink,detail){
   const pivot=new T.Group(),body=shape(torso,ink);
   pivot.add(body);
   const head=shape(m=>nape(m,detail),ink),tail=shape(rectrices,ink);

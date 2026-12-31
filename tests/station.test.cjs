@@ -134,7 +134,7 @@ test('clean install, HTTPS, accounts, installed apps, camera permissions and res
   const film='/api/island/film?app=';
   assert.equal((await request(film+'ants')).code,401);
   for (const asset of ['plates.js','film.js','home.js','film.css','home.css','bay.js','letters.js','mail.js','mail.css','postage.js','atlas.js','post.css','edition.js','post.js',
-     'book-art.js','book-ink.js','book-print.js','book-editor.js','notebook.js','notebook.css','screen.css','screen.js','cape.css','headland.js',
+     'book-art.js','book-ink.js','book-print.js','book-editor.js','notebook.js','notebook.css','screen.css','screen.js','cape.css','headland.js','desk.js',
      'trace.css','trace.js','afterglow.js','afterglow-worker.js','trace-art.js','trace-book.js']) {
     const r=await request('/'+asset,cookie);
     assert.equal(r.code,200,asset);
@@ -148,6 +148,25 @@ test('clean install, HTTPS, accounts, installed apps, camera permissions and res
   for(const asset of ['/afterglow.js','/afterglow-worker.js','/trace-art.js','/trace-book.js']){
     assert.equal((await request(asset)).code,401);
   }
+  assert.equal((await request('/desk.js')).code,401);
+  assert.equal((await request('/desk-album.json',cookie)).code,404);
+  const plates=require('../portal/desk-album.json');
+  assert.equal(plates.length,18);
+  for(const [,lens] of plates){
+    const asset='/desk'+(lens==='desk'?'':'-'+lens)+'.webp';
+    assert.equal((await request(asset)).code,401);
+    const r=await request(asset,cookie);
+    assert.equal(r.code,200,asset);
+    assert.equal(r.headers['content-type'],'image/webp');
+    assert.deepEqual(r.bytes,fs.readFileSync(path.join(__dirname,'../portal',asset)));
+    assert.equal(r.bytes.toString('ascii',8,12),'WEBP')
+  }
+  const foley='/desk.mp3';
+  assert.equal((await request(foley)).code,401);
+  const desk=await request(foley,cookie,undefined,{range:'bytes=0-1023'});
+  assert.equal(desk.code,206);
+  assert.equal(desk.headers['content-type'],'audio/mpeg');
+  assert.deepEqual(desk.bytes,fs.readFileSync(path.join(__dirname,'../portal',foley)).subarray(0,1024));
   const surf='/cape.mp3';
   const sand=fs.readFileSync(path.join(__dirname,'../portal',surf));
   assert.equal((await request(surf,'',undefined,{},'HEAD')).code,401);
@@ -276,11 +295,14 @@ test('clean install, HTTPS, accounts, installed apps, camera permissions and res
   fungi.hidden = true;
   settings.apps.find(a=>a.id==='firefly').name='霁月';
   assert.equal((await request('/api/manage', cookie, settings)).code, 200);
-  for(const asset of [movie,'/coast.webp','/coast-night.webp','/stills.webp']){
+  for(const asset of [movie,'/coast.webp','/coast-night.webp','/stills.webp','/desk.webp','/desk-gill.webp',
+       '/desk-garden.webp','/desk-shower.webp','/desk-pearl.webp','/desk-ride.webp']){
     assert.equal((await request(asset,cookie,undefined,{range:'bytes=0-1'})).code,404);
   }
   assert.equal((await request(surf,cookie,undefined,{range:'bytes=0-1'})).code,206);
   assert.equal((await request('/headland.js',cookie)).code,200);
+  for(const k of ['/desk.js','/desk-seal.webp','/desk-case.webp','/desk-reef.webp','/desk.mp3'])
+    assert.equal((await request(k,cookie)).code,200,k);
   for(const asset of third)assert.equal((await request(asset,cookie,undefined,{range:'bytes=0-1'})).code,206);
   const invite = (await request('/auth/invite', cookie, {})).data().code;
   const guest = await request('/auth/register', '', { name: 'guest', code: invite, pw });

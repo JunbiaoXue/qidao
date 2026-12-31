@@ -66,6 +66,10 @@ export function frame(place,t,aspect,turn=0,rise=0,zoom=1){
   fov=clamp(fov*wide*narrow/focal,12,96);
   return {eye,target:at,fov,yaw,rise:pitch-elevation,zoom:focal}
 }
+// Brass knob and glazed sash on the actual cottage door, clear of the
+// red letterbox to its right. Match the light inside and outside.
+export const deskRoute=sky=>'#desk/desk/'+({day:'sun',night:'late',rain:'shower'}[sky]||'amber')+'/desk';
+const front=[-7.733,10.443,5.625];
 export function targets(place,t,sky,{home,album,fly}){
   const light=[loft,2.383,'lamp','去塔顶'],gull=[passage(t).position,.654,'flight','跟着海鸥飞'];
   const stop=[[0,12.04,3],1.632,'lamp','沿塔梯上楼'];
@@ -78,7 +82,10 @@ export function targets(place,t,sky,{home,album,fly}){
     case 'pier':case 'skiff':return [gull,[[ -22.12,.298,23.28],2.336,'skiff','看看小艇'],[mail,3.516,'house','上岸'],light,ship];
     case 'lamp':return [[loft,2.903,'rail','到栏杆边瞭望'],[mail,3.17,'house','去小屋'],[pine,3.327,'pine','去松下']];
     case 'rail':return [ship,gull];
-    case 'house':return [...(home&&album.length?[[mail,.77,'#letter','取信']]:[]),stop,[pine,3.21,'pine','去松下']];
+    case 'house':return [
+      ...(home?[[front,1.074,deskRoute(sky),'推门看书桌']]:[]),
+      ...(home&&album.length?[[mail,.77,'#letter','取信']]:[]),stop,[pine,3.21,'pine','去松下']
+    ];
     case 'chair':return [[book,.391,'book','翻开手记'],[[9.53,9.706,-4.489],.467,'pine','坐下看海']];
     case 'book':return home?[[book,.192,'#notes','写自然手记']]:[];
     case 'pine':{
