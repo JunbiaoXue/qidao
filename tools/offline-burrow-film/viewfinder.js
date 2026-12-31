@@ -7,6 +7,24 @@
  const pad=(n,d=2)=>String(n).padStart(d,'0');
  const file=(s,n)=>pad(s.i)+'-'+pad(n,4)+'.jpg';
  const name=s=>pad(s.i+1)+'　'+book[s.plate-1].label;
+ const notes=[
+   '试着从第 0 帧慢慢移动。镜头从虚处落到蚁后的复眼上。',
+   '蚁后封住了入口。离第一枚卵出现，还有三个多昼夜。',
+   '巢里有了两枚卵。右边这枚是三号。触角会从它上面扫过。',
+   '靠近三号。它比二号晚了十五个小时来到这里。',
+   '八枚卵挤在一起，三号只有一端露在外面。',
+   '三号先孵化了。二号还要再等二十七个小时。',
+   '看三号怎样蜷起身体。旁边那枚浅色的茧里是七号。',
+   '只隔了十六个小时，三号也结茧了。',
+   '八枚茧中，三号在下层。镜头往后退，蚁后慢慢出现在画面里。',
+   '刚羽化的三号有一双黑眼睛，身体还有些透光。',
+   '沿用上一个镜头的位置。三十小时过去，三号的体色加深了。',
+   '三号第一次接手照料幼体。它正在巢里活动。',
+   '慢慢移动滑块，跟着三号的脚尖，看哪几只脚同时着地。',
+   '三号第一次出巢，九小时后带着蚜虫蜜露回来了。',
+   '两副口器之间，蜜露被轻轻拉长。',
+   '三号从卵到工蚁，已经五十天了。蚁后身旁又添了三枚卵。'
+ ];
  const hint=multi?'导出全部镜头会在所选文件夹内新建目录，写入 2,658 张 JPEG。请预留至少 12 GB 空间。':'可逐帧保存。要批量导出，请在支持目录选择的桌面浏览器打开。';
  const message=t=>{foot.textContent=t};
  const error=e=>message(e.name==='AbortError'?'已取消。':e.message+'　请检查剩余空间与 WebGL 2 支持。');
@@ -29,7 +47,7 @@
    if(canvas.getContext('webgl2').isContextLost())throw Error('WebGL 2');
    focus=position(H,QiBurrow.cameras(H,stage.state),s);
    scrub.min=s.a;scrub.max=s.b-1;
-   $('#note').textContent=stage.text
+   $('#note').textContent=notes[s.i]
  }
  function display(n,width=1280){
    if(canvas.width!==width)H.size(width,width*9/16);
