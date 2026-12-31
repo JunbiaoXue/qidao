@@ -56,7 +56,7 @@ window.QiFilm=(()=>{
     tide:[['main','浅湾'],['portrait','育幼区']],
     ciliate:[['main','跟随'],['portrait','显微'],['wide','全景']],
     flybrain:[['main','跟随'],['portrait','近看'],['wide','果园']],
-    fungi:[['main','朽木'],['portrait','近看'],['map','菌丝图']]
+    fungi:[['main','朽木'],['portrait','近看'],['under','伞下'],['map','菌丝图']]
   };
   const metrics={
     ants:[['eggs','卵','枚'],['larvae','幼虫','只'],['pupae','蛹','枚'],['workers','工蚁','只'],['temp','巢温','°C',1],['energy','蚁后储备','',1]],
@@ -152,6 +152,14 @@ window.QiFilm=(()=>{
     if(link.getAttribute('href')===href)return;
     link.setAttribute('href',href);
     link.replaceChildren(document.createTextNode(seen?'近看'+name:label),glyph('arrow',16))
+  }
+  function groveLink(link,frame){
+    if(!Number.isSafeInteger(frame?.tick)||frame.tick<0)return;
+    const cap=frame.m.caps>0;
+    const href='/apps/fungi/?moment='+frame.tick+(cap?'&cap=frame':'');
+    if(link.getAttribute('href')===href)return;
+    link.setAttribute('href',href);
+    link.replaceChildren(document.createTextNode(cap?'去伞下看':'回到木头里'),glyph('arrow',16))
   }
   async function request(id,from,to,samples=36,signal,metricsOnly=false){
     const q=new URLSearchParams({app:id,from,to,samples});
@@ -428,8 +436,10 @@ window.QiFilm=(()=>{
         paired=false;older.hidden=true;compare.setAttribute('aria-pressed','false')
       }
       if(id==='tree')treeLink(open,f,'去'+names[id]+'看看');
+      if(id==='fungi')groveLink(open,f);
       const note=describe(id,f.m,a.m);
       headline.textContent=note.title;caption.textContent=note.detail;
+      if(id==='fungi'&&angle==='under'&&!f.m.caps)caption.textContent='这时木面上没有小伞，镜头回到木头里的菌丝。';
       meta.textContent=short(f.stamp);
       clock.textContent=id==='fungi'?note.clock+' · 第 '+(1+Math.floor(f.scene.h/24))+' 天':note.clock;
       seq.textContent=(index+1)+' / '+frames.length;
@@ -525,5 +535,5 @@ window.QiFilm=(()=>{
     });
     return ()=>{stop();ctrl.abort()};
   }
-  return {render,describe,treeLink,request,spanOf,short,iso,label,at,glyph,postcard,stamp,download,angles};
+  return {render,describe,treeLink,groveLink,request,spanOf,short,iso,label,at,glyph,postcard,stamp,download,angles};
 })();
