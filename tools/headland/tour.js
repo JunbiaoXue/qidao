@@ -233,7 +233,7 @@ export function openCape(engine,root,options={}){
   function go(id){
     if(!live||broken||loading)return;
     if(id.startsWith('#')){
-      if(home)location.hash=id==='#glimmer'?'#film/firefly':id;
+      if(home)location.hash=id==='#glimmer'?(settings.fly?'#flash':'#'):id;
       return
     }
     menuOpen(false);hidePointer();clearTimeout(doorTimer);

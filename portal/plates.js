@@ -203,6 +203,7 @@
     });
   }
   root.QiPlates={
+    load,
     async still(id,frame,w,h,view='main'){
       const q={id,frame,w,h,view};
       clearTimeout(expiry);

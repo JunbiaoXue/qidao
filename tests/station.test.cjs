@@ -134,7 +134,8 @@ test('clean install, HTTPS, accounts, installed apps, camera permissions and res
   const film='/api/island/film?app=';
   assert.equal((await request(film+'ants')).code,401);
   for (const asset of ['plates.js','film.js','home.js','film.css','home.css','bay.js','letters.js','mail.js','mail.css','postage.js','atlas.js','post.css','edition.js','post.js',
-     'book-art.js','book-ink.js','book-print.js','book-editor.js','notebook.js','notebook.css','screen.css','screen.js','cape.css','headland.js']) {
+     'book-art.js','book-ink.js','book-print.js','book-editor.js','notebook.js','notebook.css','screen.css','screen.js','cape.css','headland.js',
+     'trace.css','trace.js','afterglow.js','afterglow-worker.js','trace-art.js','trace-book.js']) {
     const r=await request('/'+asset,cookie);
     assert.equal(r.code,200,asset);
     assert.deepEqual(r.bytes,fs.readFileSync(path.join(__dirname,'../portal',asset)));
@@ -143,6 +144,10 @@ test('clean install, HTTPS, accounts, installed apps, camera permissions and res
   // of the cape require a session and contain no private scene data.
   assert.equal((await request('/cape.css')).code,200);
   assert.equal((await request('/headland.js')).code,401);
+  for(const asset of ['/trace.css','/trace.js'])assert.equal((await request(asset)).code,200);
+  for(const asset of ['/afterglow.js','/afterglow-worker.js','/trace-art.js','/trace-book.js']){
+    assert.equal((await request(asset)).code,401);
+  }
   const surf='/cape.mp3';
   const sand=fs.readFileSync(path.join(__dirname,'../portal',surf));
   assert.equal((await request(surf,'',undefined,{},'HEAD')).code,401);
