@@ -27,3 +27,18 @@
 @media(prefers-reduced-motion:reduce){
  .qi-site .qi-entry .qd-still {animation:none;transition:none;transform:none!important;}
 }
+@media(max-width:735px){
+ .word img{width:28px;height:28px}
+}
+@media(max-width:336px){
+ .word img{width:22px;height:22px}
+}
+@container qi (max-width:660px){
+ .qi-site .qi-image i{font-size:10px;line-height:15px;padding:1px 4px;left:4px;inset-block-end:4px;white-space:nowrap;border-radius:4px}
+}
+@container qi (max-width:365px){
+ .qi-site .qi-hero .qi-actions .qd-open{display:none}
+ .qi-site .dd-door{justify-content:space-between;gap:2px}
+ .qi-site .dd-door a{font-size:12px;gap:4px;padding:12px 3px}
+ .qi-site .dd-door svg{width:16px}
+}

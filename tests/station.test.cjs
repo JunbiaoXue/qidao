@@ -103,7 +103,7 @@ test('clean install, HTTPS, accounts, installed apps, camera permissions and res
   assert.equal(snap.worlds.length, visible.length);
   const film='/api/island/film?app=';
   assert.equal((await request(film+'ants')).code,401);
-  for (const asset of ['plates.js','film.js','home.js','film.css','home.css','bay.js']) {
+  for (const asset of ['plates.js','film.js','home.js','film.css','home.css','bay.js','letters.js','mail.js','mail.css','postage.js']) {
     const r=await request('/'+asset,cookie);
     assert.equal(r.code,200,asset);
     assert.deepEqual(r.bytes,fs.readFileSync(path.join(__dirname,'../portal',asset)));
@@ -113,6 +113,16 @@ test('clean install, HTTPS, accounts, installed apps, camera permissions and res
     await delay(80);strips=(await request('/api/island',cookie)).data().album;
   }
   assert.deepEqual(strips.map(s=>s.id),visible);
+  const now=Date.now();
+  const mail='/api/island/letter?from='+(now-86_400_000)+'&to='+now;
+  assert.equal((await request(mail)).code,401);
+  const letter=(await request(mail,cookie)).data();
+  assert.deepEqual(letter.worlds.map(w=>w.id),visible);
+  assert(!JSON.stringify(letter).includes('"scene"'));
+  assert(!JSON.stringify(letter).includes('"serial"'));
+  for(const q of ['','from=3&to=','from=1&to='+now,'from=3&to=1','from=-1&to=2','from=NaN&to=3']){
+    assert.equal((await request('/api/island/letter?'+q,cookie)).code,400,q);
+  }
   for(const {id,end} of strips){
     const shot=await request(film+id+'&from='+end+'&to='+end,cookie);
     assert.equal(shot.code,200,id);
@@ -161,6 +171,9 @@ test('clean install, HTTPS, accounts, installed apps, camera permissions and res
   for(const who of [cookie,guest.cookie]){
     const list=(await request('/api/island',who)).data();
     assert.ok(!list.album.some(w=>w.id==='fungi'));
+    const message=(await request(mail,who)).data();
+    assert(!message.worlds.some(w=>w.id==='fungi'));
+    assert(message.worlds.some(w=>w.id==='firefly'));
     assert.equal((await request(film+'fungi',who)).code,404);
     assert.equal((await request(film+'tree',who)).code,200);
   }

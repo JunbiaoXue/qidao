@@ -22,6 +22,7 @@ window.QiFilm=(()=>{
     return h+' 小时'+(min%60?' '+min%60+' 分钟':'');
   };
   const icons={
+    mail:'M3 5h18v14H3zM3 6l9 7 9-7',left:'M14 5l-7 7 7 7',right:'M10 5l7 7-7 7',
     play:'M7 4 20 12 7 20Z',pause:'M8 5v14M16 5v14',prev:'M17 6 10 12 17 18M6 6v12',
     next:'M7 6 14 12 7 18M18 6v12',back:'M20 12H4m6-6-6 6 6 6',arrow:'M4 12h15m-6-6 6 6-6 6',
     expand:'M8 4H4v4m12-4h4v4M4 16v4h4m8 0h4v-4',
@@ -103,7 +104,7 @@ window.QiFilm=(()=>{
         else if(m.height>prev.height+.04)detail='从第一张到这里，树梢抬高了 '+(m.height-prev.height).toFixed(1)+' cm。';
         else if(m.root>prev.root+.04)detail='这段时间，地下的根又伸长了 '+(m.root-prev.root).toFixed(1)+' cm。';
         else if(m.visitor)detail='枝头有位访客。仔细看，能找到'+m.visitor+'。';
-        else detail='落种 '+zh(m.days)+' 天，表层水分 '+m.water+'%。';
+        else detail=(m.days?'落种已有 '+zh(m.days)+' 天':'种子落下不满一天')+'，表层水分 '+m.water+'%。';
         break;
       }
       case 'firefly':{

@@ -61,16 +61,13 @@ window.QiHome=(()=>{
         const m=w.now;
         if(w.id==='tree'&&m.leaves)text.textContent=m.stageLabel+'　·　'+m.leaves+' 片叶　·　高 '+m.height+' cm';
         if(w.id==='ants'&&m.eggs&&!m.larvae&&!m.pupae&&!m.workers)text.textContent='蚁后守着 '+m.eggs+' 枚卵';
-        if(w.id==='tide'&&m.young)text.textContent='育幼区有 '+m.young+' 尾小鱼'+(m.eggs?'，还有 '+m.eggs+' 枚鱼卵':'');
+        if(w.id==='tide')text.textContent=m.young?'育幼区有 '+m.young+' 尾小鱼'+(m.eggs?'，还有 '+m.eggs+' 枚鱼卵':''):
+          m.eggs?'珊瑚间有 '+m.eggs+' 枚鱼卵':'浅湾的'+m.stage+'　·　'+m.fish+' 个常住生物';
       }
       if(card.dataset.frame===String(w.end))continue;
       card.camera=w;
       if(observer)observer.observe(card);else enqueue(card);
     }
   }
-  function open(box){
-    box.append(el('p','qi-empty','灯塔正在收集今天的留影。'));
-    return ()=>{};
-  }
-  return {paint,open};
+  return {paint,open:QiMail.open};
 })();

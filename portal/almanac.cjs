@@ -40,12 +40,14 @@ async function expose(id, read, row) {
     const checkpoint = saved?.life?.now;
     if (count(checkpoint) && Math.abs(checkpoint - sky.now) < 600) {
       scene.at = checkpoint * 1000;
+      m.checkpoint = scene.at;
       scene.tick = saved.tick;
       scene.animals = list(saved.animals, 'id k L x y z a pitch beat v seed', 128);
       for (const a of scene.animals) a.uid = saved.life.fish?.[a.id]?.uid ?? a.id;
       scene.young = list(saved.life.young, 'id nest k x y born grown mature count mother father', 128);
       scene.nests = list(saved.life.nests, 'id k x y count laid hatch mother father', 64);
     }
+    if (!scene.animals?.length) return; // retry when a current reef checkpoint becomes available
     return {tick:s.tick, m, scene};
   }
   const s = await read.request(id, '/api/state'), v = s?.view;
@@ -186,6 +188,57 @@ function openAlmanac(dir, read) {
     return {id, total:all.length, frames};
   }
 
-  return {collect, roll, overview, span:id => span.get(id), close() {closed = true; db.close()}};
+  // The lighthouse reads every recorded value inside a short, closed interval.
+  // A day with a gap stays a day with a gap. A restarted model is never subtracted
+  // from its predecessor. Full pictures stay behind the existing per-world route.
+  function letter(apps, from, to) {
+    if (!count(from)||!count(to)||to<from||to-from>8*DAY) return;
+    const worlds=[];
+    const weight={
+      firefly:f=>f.lit*2+f.sync*.025,
+      fungi:f=>f.caps,
+      tide:f=>f.young*4+f.eggs,
+      tree:f=>f.visitor?1:0,
+      ants:f=>f.workers*100+f.pupae*4+f.larvae*2+f.eggs,
+      ciliate:f=>f.energy,
+      flybrain:f=>f.spikes
+    };
+    const visit=f=>{
+      const {serial,...m}=f.m;
+      return {stamp:f.stamp,tick:f.tick,m};
+    };
+    for (const {id} of apps) {
+      if(!cameras.has(id))continue;
+      const rows=segment(range.all(id,from,to)), last=rows.at(-1);
+      if(!last)continue;
+      const live=rows.filter(f=>f.segment===last.segment);
+      const first=live[0], score=weight[id]||(()=>0);
+      const feature=live.reduce((p,f)=>score(f.m)>=score(p.m)?f:p,first);
+      const world={id,n:rows.length,since:rows[0].stamp,part:live.length,
+        first:visit(first),last:visit(last),peak:visit(feature)};
+      if(id==='ants') {
+        // Follow a specific member of the first brood across the two plates.
+        // Older plates already contain these public poses. Never read a live save.
+        const antFrame=f=>JSON.parse(inflateRawSync(find.get(id,f.stamp).scene,{maxOutputLength:524288})).ants;
+        try {
+          const before=antFrame(first), after=antFrame(last);
+          const eggs=before.filter(a=>a.stage==='egg'&&a.alive!==false&&Number.isFinite(a.progress))
+            .sort((a,b)=>b.progress-a.progress);
+          for(const a of eggs) {
+            const b=after.find(b=>b.id===a.id&&b.alive!==false);
+            if(!b||!Number.isFinite(b.progress))continue;
+            world.brood={id:a.id,start:a.progress,end:b.progress,stage:b.stage};
+            break;
+          }
+        } catch {/* A missing photograph cannot prevent other pages from opening. */}
+      }
+      if(id==='firefly')world.clearest=visit(live.reduce((p,f)=>f.m.sync>=p.m.sync?f:p,first));
+      if(id==='fungi')world.logs=new Set(live.map(f=>f.m.log)).size;
+      worlds.push(world);
+    }
+    return {from,to,worlds};
+  }
+
+  return {collect, roll, overview, letter, span:id => span.get(id), close() {closed = true; db.close()}};
 }
 module.exports = {openAlmanac, INTERVAL};

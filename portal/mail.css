@@ -1,0 +1,134 @@
+/* 栖岛邮局 */
+.mail{--pine:#17433d;--paper:#faf6e8;--postink:#29463e;--postmuted:#586c5e;--postrule:#d4cdb9;--red:#944429;--serif:"Songti SC","STSong","Noto Serif SC",serif;isolation:isolate}
+.qi-site .mail h1{font-size:21px;font-weight:640;letter-spacing:.06em}
+.mail :is(.postbar,.postperiods,.postback,.postsave,.postfoot,.postnav,.postindex,.auto,.postturn,.postclip,.posttimes,.caption,.postdate,.postscript){display:flex;align-items:center;gap:8px}
+.postbar{margin-bottom:18px;min-height:44px}
+.postbar .postback{padding-right:12px;margin-right:6px;font-size:13px;color:var(--sea);border-right:1px solid var(--line)}
+.postperiods{margin-left:auto;background:var(--tint);border-radius:12px;padding:4px}
+.postperiods a{background:none;border-radius:9px;padding:7px 13px;color:var(--mute);font-size:14px;text-align:center;line-height:1.5}
+.postperiods a[aria-current],.postperiods a:hover{background:var(--surface);box-shadow:0 1px 4px #0e292114;color:var(--sea);font-weight:570}
+.qi-site .postsave{border:1px solid var(--line);background:var(--surface);font-weight:550;padding:10px 15px;color:var(--sea);margin-left:5px;font-size:14px}
+.qi-site .poststatus{font-size:16px;color:var(--mute);padding:18vh 0;text-align:center}
+.qi-site .poststatus button{font-weight:560;color:var(--sea)}
+.postbook{position:relative;border-radius:14px;overflow:hidden;padding:9px 11px 12px;
+  background:repeating-linear-gradient(81deg,#ffffff06 0 1px,transparent 1px 3px),linear-gradient(90deg,#2a534d,#17443d 47%,#0a2f2d 49.8%,#061f1d 50%,#08302b 50.2%,#224b44 53%,#2d5249);
+  box-shadow:inset 0 1px 3px #041b196b,0 2px 3px #102a2321,0 14px 24px -15px #1833289e;touch-action:pan-y pinch-zoom}
+.folio{display:grid;grid-template-columns:1fr 1fr;position:relative;background:var(--paper);border-radius:5px;box-shadow:0 1px #d6cfba,0 2px #f3f2df,0 3px #bdb699,0 4px #f7eed7,0 5px #b2a783,0 5px 9px #11251e87;min-height:clamp(396px,40cqw,545px);overflow:hidden;color:var(--postink)}
+.folio:after{position:absolute;inset:0;pointer-events:none;content:"";
+ background:linear-gradient(90deg,#c992410a,transparent 2%,transparent 41%,#a177430a 45%,#8d6d4228 48.6%,#4e402137 49.87%,#2d230e75 50%,#af896428 50.26%,#5346271d 51%,#fcf9ef44 53%,transparent 61%),
+ repeating-linear-gradient(129deg,#9a885708 0 1px,transparent 1px 4px);mix-blend-mode:multiply}
+.leaf,.pageletter{display:flex;flex-direction:column;min-width:0;position:relative;justify-content:center}
+.leaf{align-items:center;padding:clamp(22px,3.1cqw,48px) clamp(28px,3.9cqw,55px) clamp(20px,2.3cqw,39px) clamp(19px,2.8cqw,45px);gap:16px;background:radial-gradient(ellipse at 61% 32%,#fffdf2,#f7efdd)}
+.jacket .leaf{padding-bottom:clamp(25px,3cqw,48px)}
+.postprint{display:block;position:relative;padding:clamp(10px,1.05cqw,18px) clamp(10px,1.05cqw,18px) 0;transform:rotate(-1.2deg);background:#fffef8;width:100%;margin:0;box-shadow:0 1px 4px #78502120,2px 7px 13px -5px #55452a4d,inset 0 0 0 1px #dcd2b75e}
+.postprint:before{content:"";position:absolute;top:-7px;left:36%;width:29%;height:25px;background:repeating-linear-gradient(90deg,#b3b99512 0 1px,transparent 1px 4px),#d3c7977a;transform:rotate(3.5deg);border-width:1px 0;border-style:solid;border-color:#ab9e5a22;z-index:1}
+.postprint canvas{width:100%;height:auto;display:block}
+.postholder{position:relative;aspect-ratio:125/85;display:grid;place-items:center;overflow:hidden;background:#e5e2d4}
+.postholder[aria-busy=true]:before{content:"显影中…";position:absolute;top:10px;left:10px;color:#fcfffe;font-size:12px;padding:4px 9px;border-radius:8px;background:#0e322dba;z-index:1}
+.mail .caption{justify-content:space-between;gap:5px;padding:clamp(10px,1.14cqw,15px) 4px;font-size:clamp(11px,1.12cqw,14px);color:var(--postmuted);font-variant-numeric:tabular-nums}
+.caption b{font-family:var(--serif);font-weight:650;letter-spacing:.09em;color:var(--pine)}
+.caption span:last-child{text-align:right}
+.mail .pageletter{padding:clamp(28px,3.5cqw,58px) clamp(25px,4.5cqw,66px)}
+.mail .postdate{justify-content:space-between;gap:6px;color:var(--red);font-size:clamp(12px,1.1cqw,15px);font-weight:560;letter-spacing:.07em;padding-bottom:15px;border-bottom:1px solid var(--postrule)}
+.postdate span:last-child:not(:first-child),.postdate time{letter-spacing:.025em;color:var(--postmuted);font-weight:400}
+.qi-site .pageletter h2{font:700 clamp(22px,2.55cqw,36px)/1.48 var(--serif);color:var(--pine);text-wrap:balance;margin:clamp(14px,1.63cqw,24px) 0 clamp(10px,1cqw,16px);letter-spacing:.04em}
+.mail .postlines{font:500 clamp(15px,1.4cqw,19px)/1.94 var(--serif);letter-spacing:.02em;text-wrap:pretty;color:var(--postink)}
+.qi-site .postlines p{margin-bottom:5px;letter-spacing:inherit}
+.postlines small{font:13px/1.65 -apple-system,BlinkMacSystemFont,"PingFang SC",sans-serif;color:var(--red)}
+.mail .postscript{display:flex;gap:20px;align-items:center;position:relative;margin-top:clamp(12px,1.5cqw,23px);padding-right:0;flex-wrap:wrap}
+.postscript>span{font-size:13px;color:var(--postmuted)}
+.postmark{width:clamp(90px,10.2cqw,146px);height:auto;position:absolute;bottom:0;right:-4.5%;transform:rotate(4deg) translateY(16%);opacity:.83;mix-blend-mode:multiply;pointer-events:none}
+.mail .postdata{margin:18px 0 0;border-top:1px solid var(--postrule);display:flex;align-items:flex-start;gap:19px;justify-content:space-between;padding:15px 0 2px}
+.postdata dt{font-size:12px;color:var(--postmuted)}.postdata dd{margin:2px 0;font-size:clamp(13px,1.32cqw,18px);font-weight:540;white-space:nowrap;color:var(--pine)}
+.qi-site .postturn,.qi-site .postclip{background:var(--pine);color:#fffceb;display:inline-flex;justify-content:center;align-items:center;gap:12px;padding:9px 16px;border-radius:8px;font-size:14px;font-weight:530;min-height:41px;white-space:nowrap}
+.qi-site .postclip{color:var(--pine);background:none;gap:6px;padding-inline:0}
+.qi-site .postturn:hover{background:#226458}
+.mail .posttimes{gap:5px}
+.mail .posttimes button,.mail .reopen{font-size:13px;border:1px solid transparent;color:var(--postmuted);padding:6px 18px;border-radius:20px}
+.mail .posttimes button[aria-pressed=true],.mail .posttimes button:hover,.mail .reopen{background:#fffdf6;color:var(--pine);border-color:#c2c4af;box-shadow:0 1px 3px #21190714}
+.mail .postfoot{margin:21px 0 0;justify-content:space-between}
+.mail .postindex{position:relative;gap:7px;overflow:auto;scrollbar-width:none}
+.mail .postindex button,.mail .auto,.postnav .turn{display:inline-flex;align-items:center;justify-content:center;gap:6px;padding:7px 13px;min-height:40px;font-size:14px;color:var(--mute);border:1px solid transparent;border-radius:10px;white-space:nowrap}
+.mail .postindex [aria-pressed=true],.postnav .turn{background:var(--surface);border-color:var(--line);color:var(--sea);font-weight:550}
+.postnav .turn{padding:7px 10px}
+.mail .postindex button:hover,.mail .auto:hover,.postnav .turn:not(:disabled):hover{background:var(--tint);color:var(--sea)}
+.postseq{color:var(--mute);font-size:13px;font-variant-numeric:tabular-nums;white-space:nowrap}
+.postsr{position:absolute;clip-path:inset(50%);width:1px;height:1px;overflow:hidden}
+@media(prefers-reduced-motion:no-preference){
+ @keyframes presspage{from{transform:perspective(1000px) rotateY(var(--spin));opacity:.5}to{transform:perspective(1000px) rotateY(0);opacity:1}}
+ @keyframes postfade{from{opacity:.28}to{opacity:1}}
+ .mail .leaf{--spin:11deg;animation:presspage .36s ease-out;transform-origin:right center}
+ .mail .leaf.backward{--spin:-11deg}
+ .mail .pageletter,.mail .postholder canvas{animation:postfade .3s ease-out both}
+}
+@container qi (max-width:940px){
+ .mail .postindex{gap:1px}
+ .mail .postindex button{padding:7px 9px}
+ .mail .postscript{gap:11px}
+ .mail .postscript>span{font-size:12px;max-width:98px}
+ .mail .postmark{width:95px}
+ .mail .postdata{gap:12px}
+ .mail .postsave{padding-inline:10px;font-size:13px}
+}
+@container qi (max-width:760px) {
+ .mail .postbar{flex-wrap:wrap;justify-content:space-between;margin-bottom:11px;gap:8px}
+ .mail .postbar .postback{font-size:12px;gap:4px;border:none;padding:5px 0}
+ .qi-site .mail .postbar h1{font-size:17px;font-weight:580}
+ .mail .postperiods{order:4;flex:0 0 100%;margin-top:4px}
+ .mail .postperiods a{flex:1;padding:5px 8px;font-size:13px}
+ .mail .postsave{min-height:34px;padding:6px 9px;gap:4px}
+ .mail .postsave svg{width:15px}
+ .postbook{padding:5px 6px 9px}
+ .folio{display:flex;flex-direction:column}
+ .folio:after{background:repeating-linear-gradient(129deg,#9a885708 0 1px,transparent 1px 4px)}
+ .leaf,.jacket .leaf{padding:21px 19px 8px;gap:11px;background:transparent}
+ .postprint{padding:7px 7px 0;max-width:410px}
+ .postprint:before{height:18px}
+ .postprint>canvas,.postholder{aspect-ratio:1.93;object-fit:cover;object-position:center 40%}
+ .postholder canvas{object-fit:cover;height:100%;position:absolute;inset:0}
+ .postprint .caption{font-size:11px;padding:7px 1px}
+ .mail .pageletter{padding:10px 22px 23px}
+ .mail .postdate{border-top:1px solid var(--postrule);padding:11px 0 2px;border-bottom:none;font-size:11px}
+ .qi-site .pageletter h2{font-size:21px;margin:7px 0}
+ .mail .postlines{font-size:15px;line-height:1.72}
+ .mail .postscript{margin-top:12px;gap:11px}
+ .postscript>span{max-width:116px;font-size:12px}
+ .mail .postmark{width:80px;right:-14px}
+ .mail .postdata{margin-top:8px;padding-top:10px}
+ .mail .postnav{order:1}.mail .auto{order:2}
+ .mail .postindex{order:3;width:100%;justify-content:safe center}
+ .mail .postfoot{flex-wrap:wrap;margin-top:13px;gap:7px}
+ .mail .posttimes button{min-height:33px;padding:5px 15px;font-size:12px}
+ .mail .postturn,.mail .postclip{font-size:13px;min-height:36px;padding-block:8px}
+ .mail .postclip{gap:4px}
+}
+@container qi (max-width:344px){
+ .mail .postscript>span{max-width:74px;font-size:11px}
+ .mail .postmark{width:62px}
+ .mail .postturn{padding:7px 11px;gap:6px}
+ .mail .pageletter{padding-inline:14px}.mail .leaf{padding-inline:12px}
+ .mail .postbar .postsave{font-size:12px;padding-inline:7px}
+ .qi-site .mail .postbar h1{font-size:15px}
+ .postdata dd{font-size:12px}
+ .mail .postdata{gap:8px}
+}
+.postsizes span{white-space:nowrap}
+.postsizes span+span:before{content:"·";padding:0 9px}
+.mail .posttimes{flex-wrap:wrap;justify-content:center}
+.mail .posttimes:has(button:nth-child(4)) button{padding-inline:10px}
+@container qi (max-width:940px){
+ .postsizes span{display:block}
+ .postsizes span+span:before{display:none}
+}
+@container qi (max-width:760px){
+ .postbook{scroll-margin-top:7px}
+ .mail .posttimes:has(button:nth-child(4)) button{padding-inline:7px}
+ .mail .postnav .turn{width:44px;height:42px}
+ .mail .postindex{scroll-snap-type:x proximity}
+ .mail .postindex button{scroll-snap-align:center}
+}
+@container qi (max-width:344px){
+ .mail .posttimes:has(button:nth-child(4)) button{padding-inline:5px}
+ .mail .posttimes{gap:3px}
+ .mail .postscript>span{max-width:82px}
+}

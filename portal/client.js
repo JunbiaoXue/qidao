@@ -826,7 +826,7 @@ function concise(id){
  }
  if(id==='tree')return s.includes('一粒乌桕种子')?'一粒乌桕种子正在等春天':s.split(' · ')[0];
  if(id==='fungi')return s.split('。')[0];
- if(id==='firefly')return s.split('。')[0]+(w.metrics?.length?' · 合拍度 '+w.metrics[0].value:'');
+ if(id==='firefly')return s.split(/[。，]/)[0]+(w.metrics?.length?' · 合拍度 '+w.metrics[0].value:'');
  if(id==='flybrain')return s.split('，').at(-1);
  return s
 }
@@ -865,6 +865,17 @@ function letter(){
  const num=records.filter(unread).length;
  const others=num-(e&&unread(e)?1:0);
  const parts=[];
+ const envelope=latest&&QiLetters.envelope(latest.stamp,latest.album||[]);
+ if(envelope&&QiMail.welcome(latest.stamp)){
+  $('greeting').textContent=envelope.title;
+  $('blurb').textContent=envelope.detail;
+  const first=route('拆开岛信','#letter/'+envelope.key,'qi-act ink');
+  first.append(icon('right'));parts.push(first);
+  const more=route(num?num+' 条未读见闻':'看见闻录',num?'#journal/new':'#journal','qi-act slim');
+  more.append(icon('more',14));parts.push(more);
+  box.replaceChildren(...parts);
+  return;
+ }
  if(!e){
   $('greeting').textContent=apps.length?'岛上见闻':'灯塔来信';
   $('blurb').textContent=!apps.length?'没有展示中的应用。':latest?'等待岛上的第一条见闻。':'正在读取岛上的记录…'
@@ -886,8 +897,8 @@ function letter(){
   more.append(icon('more',14));parts.push(more)
  }
  if(latest?.album?.length){
-  const film=route('放映室','#film','qi-act slim fl-open');
-  film.prepend(QiFilm.glyph('film',16));parts.push(film)
+  const page=route('读岛信','#letter','qi-act slim qd-open');
+  page.prepend(QiFilm.glyph('mail',16));parts.push(page)
  }
  box.replaceChildren(...parts)
 }
@@ -1254,9 +1265,11 @@ for(const b of $('view').children)b.onclick=async()=>{
  }
 };
 function paint(d){
- const hold=latest&&d.revision===revision&&/^#(archive|film|letter)(\/|$)/.test(location.hash)&&!$('shelf').hidden;
- if(d.revision!==revision)setApps(d);
+ const changed=d.revision!==revision||apps.length!==d.apps.length||apps.some((a,i)=>a.id!==d.apps[i]?.id);
+ const hold=latest&&!changed&&/^#(archive|film|letter)(\/|$)/.test(location.hash)&&!$('shelf').hidden;
+ if(changed)setApps(d);
  $('films').hidden=!d.album?.length;
+ $('maildoor').hidden=!d.album?.length;
  latest=d;records=d.feed;worlds=new Map(d.worlds.map(w=>[w.id,w]));
  prefs=d.personal;readSet=new Set(prefs.read);
  $('stamp').textContent=hm(d.stamp)+' 更新';$('errorFeed').hidden=true;
