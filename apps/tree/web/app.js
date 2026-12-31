@@ -26,6 +26,8 @@ function mapping(){
 }
 function hotspots(){
   if(!marks)return;
+  show('lensHere',!!v?.visitor&&!marks.soil&&$('before').hidden);
+  if(v?.visitor)put('hereName','近看'+v.visitor);
   const {k,dx,dy,box}=mapping(),tower=$('tower'),h=$('honey'),tip=marks.honey;
   const x=dx+819*k;
   show('tower',!marks.soil&&!marks.close&&x<box.width-10);
@@ -51,7 +53,7 @@ $('animate').onclick=()=>{moving=!moving;animButton();if(!moving)fx.clearRect(0,
 animButton();let last=0;
 function animate(t){
   requestAnimationFrame(animate);
-  if((moving||flash>t)&&!document.hidden&&t-last>55){
+  if((moving||flash>t)&&!document.hidden&&!$('lens').open&&t-last>55){
     P.motion(fx,marks,t/1000,weather,flash-t);last=t;
     if(!moving&&flash<=t+61)fx.clearRect(0,0,980,410)
   }
@@ -137,7 +139,7 @@ $('speed').onclick=()=>{
 function info(){
   const main=mode==='live',c=E.cal(v.at),condition=weather?.condition||((weather?.rainMM||0)>.1?'下雨':(weather?.cloud||0)>60?'多云':'晴间多云');
   paceInfo();show('rename',main&&response.admin);show('preview',!main);active('[data-mode]',mode,'mode');active('[data-angle]',angle,'angle');
-  put('guest',v.visitor?v.visitor+'来访':v.moss>.12?'树干有了苔色':'回看来访记录');
+  put('guest',v.visitor?v.visitor+'来访':v.moss>.12?'苔丛手镜':'打开枝头手镜');
   put('title',v.name==='乌桕'?'岸边的乌桕':v.name);
   $('land').dataset.angle=angle;
   if(main)clockText();else put('date','推演　'+c.m+' 月 '+c.day+' 日　'+v.stageLabel);
@@ -212,7 +214,7 @@ all('[data-angle]').forEach(b=>b.onclick=()=>{if(!v)return;hideCompare();angle=b
  }paint()});
 $('split').oninput=()=>{$('before').style.clipPath='inset(0 '+(100-+$('split').value)+'% 0 0)';$('divide').style.left=$('split').value+'%'};
 function showCompare(lbl){
-  show('before',true);show('sliding',true);show('divide',true);show('honey',false);put('earlier',lbl);
+  show('before',true);show('sliding',true);show('divide',true);show('honey',false);show('lensHere',false);put('earlier',lbl);
   put('compare','收起对照');$('split').value=49;$('split').oninput()
 }
 $('compare').onclick=async()=>{
@@ -278,6 +280,9 @@ $('follow').onclick=()=>{let i=selected;try{i=i||Number(localStorage.getItem('on
 $('view').onclick=e=>{
   if(!marks||!v)return;const {box,dx,dy,k}=mapping(),x=(e.clientX-box.left-dx)/k,y=(e.clientY-box.top-dy)/k;
   if(marks.soil){visits.soil();return}
+  if(marks.perch&&Math.hypot(x-marks.perch.x,y-marks.perch.y+14)<Math.max(16,18/k)){
+    lens.open();return
+  }
   const cluster=marks.clusters?.findLast(p=>Math.hypot(p.x-x,p.y-y)<p.r+4/k);
   if(cluster){branchPanel(cluster.i);return}
   let points=(marks.hits||marks.points).map(p=>{
@@ -285,7 +290,6 @@ $('view').onclick=e=>{
     const t=Math.max(0,Math.min(1,((x-p.fromX)*dx+(y-p.fromY)*dy)/(dx*dx+dy*dy||1)));
     return {i:p.i,d:Math.hypot(p.fromX+t*dx-x,p.fromY+t*dy-y)}
   }).sort((a,b)=>a.d-b.d);
-  if(marks.perch&&Math.hypot(x-marks.perch.x,y-marks.perch.y+14)<37){visits.visitors();return}
   if(!points.length||points[0].d<38/k)branchPanel(points[0]?.i);
   else if(x>652&&y>258&&y<323)toast('风从江面吹来。');
 };
@@ -345,7 +349,8 @@ $('rename').onclick=()=>{
     }catch{if($('nameWarn'))put('nameWarn','未能保存，请检查权限与名称。')}
   }
 };
-const book=window.TreeNotebook({open,close,main:()=>response,compare:async(f,viewAngle)=>{
+const lens=window.TreeLens({view:()=>v,mode:()=>mode,halt,motion:()=>moving,visitors:()=>visits.visitors()});
+const book=window.TreeNotebook({open,close,lens,main:()=>response,compare:async(f,viewAngle)=>{
   halt();hideCompare();mode='live';selected=0;angle=viewAngle;
   v=response.view;weather=skyAt(response);preview=previewFirst=null;const uid=compareId;
   await paint();
@@ -353,7 +358,7 @@ const book=window.TreeNotebook({open,close,main:()=>response,compare:async(f,vie
   P.draw(oldCtx,f,angle,0,f.climate,bg,marks?.camera);showCompare('左 · '+dayText(f.at));
   $('scene').scrollIntoView({block:'nearest'})
 }});
-const visits=window.TreeVisits({open,archive:book.archive,view:()=>v,mode:()=>mode,branchPanel,close,replay:e=>{
+const visits=window.TreeVisits({open,lens,archive:book.archive,view:()=>v,mode:()=>mode,branchPanel,close,replay:e=>{
   if(!previewFirst)return;
   const given=E.cal(e.at),year=E.cal(previewFirst.createdMs+previewFirst.tick*3600000).y;
   if(given.y!==year)makePreview(given.y);
@@ -361,12 +366,26 @@ const visits=window.TreeVisits({open,archive:book.archive,view:()=>v,mode:()=>mo
 }});
 $('daily').onclick=()=>book.archive();
 $('lab').onclick=()=>book.laboratory();
-$('neighbors').onclick=()=>visits.visitors();
+$('neighbors').onclick=$('lensHere').onclick=()=>lens.open();
+// Retrieve one exact, still-retained observation before opening the hand lens.
+async function revisit(stamp){
+  if(!/^\d{1,15}$/.test(stamp||'')){toast('这张留影的时间有误。');return}
+  try{
+    const query=new URLSearchParams({app:'tree',from:stamp,to:stamp,samples:2});
+    const r=await fetch('/api/island/film?'+query,{cache:'no-store',signal:AbortSignal.timeout(9500)});
+    if(!r.ok)throw Error();
+    const frame=(await r.json()).frames?.[0];
+    if(frame?.stamp!==Number(stamp)||!frame.scene?.visitor)throw Error();
+    if(mode==='live'&&!$('modal').open&&!$('lens').open)lens.open(null,frame.scene,'film')
+  }catch{toast('这张留影暂时无法读取。眼前是主树。')}
+}
 let initial=true;
 function route(){
   if(!initial)return;initial=false;
   const q=new URLSearchParams(location.search);
-  if(q.get('lab')==='1')book.laboratory();
+  if(q.has('treePhoto'))revisit(q.get('treePhoto'));
+  else if(q.has('resident'))lens.open(q.get('resident'));
+  else if(q.get('lab')==='1')book.laboratory();
   else if(q.get('archive')==='1'){
     const day=q.get('day');
     if(/^\d{4}-\d{2}-\d{2}$/.test(day||'')&&+day.slice(0,4)>=E.cal(v.createdMs).y&&+day.slice(0,4)<=E.cal(v.at).y)book.archive(+day.slice(0,4),day);

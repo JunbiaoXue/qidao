@@ -144,6 +144,15 @@ window.QiFilm=(()=>{
     if(m.running===false)detail='模拟暂停。'+detail;
     return {title,detail,clock:civil(id,m),first};
   }
+  // Preserve the displayed frame's identity when crossing into a world.
+  function treeLink(link,frame,label){
+    const name=frame?.m?.visitor;
+    const seen=Number.isSafeInteger(frame?.stamp)&&['白头鹎','乌鸫','食叶幼虫','访花蜂'].includes(name);
+    const href='/apps/tree/'+(seen?'?treePhoto='+frame.stamp:'');
+    if(link.getAttribute('href')===href)return;
+    link.setAttribute('href',href);
+    link.replaceChildren(document.createTextNode(seen?'近看'+name:label),glyph('arrow',16))
+  }
   async function request(id,from,to,samples=36,signal,metricsOnly=false){
     const q=new URLSearchParams({app:id,from,to,samples});
     if(metricsOnly)q.set('metrics','1');
@@ -418,6 +427,7 @@ window.QiFilm=(()=>{
       if(paired&&compare.disabled){
         paired=false;older.hidden=true;compare.setAttribute('aria-pressed','false')
       }
+      if(id==='tree')treeLink(open,f,'去'+names[id]+'看看');
       const note=describe(id,f.m,a.m);
       headline.textContent=note.title;caption.textContent=note.detail;
       meta.textContent=short(f.stamp);
@@ -515,5 +525,5 @@ window.QiFilm=(()=>{
     });
     return ()=>{stop();ctrl.abort()};
   }
-  return {render,describe,request,spanOf,short,iso,label,at,glyph,postcard,stamp,download,angles};
+  return {render,describe,treeLink,request,spanOf,short,iso,label,at,glyph,postcard,stamp,download,angles};
 })();
