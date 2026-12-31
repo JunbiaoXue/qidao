@@ -42,6 +42,71 @@ function seeBrood(id){
   start:copy?copied.start:undefined,inputs:copy&&!viewRef?copied.inputs:[]})
 }
 $('seeBrood').onclick=()=>seeBrood(typeof scene.getSelection()==='number'?scene.getSelection():null);
+const den=$('den'),under=$('under');
+let denLibrary,denDispose,denFrom,denVisit=0;
+function readyRoom(){
+ return v?.queen?.alive&&!v.ended&&v.queen.room&&v.rooms.some(r=>r.id===v.queen.room&&r.progress>=1)
+}
+function denSubject(a){
+ return a?.alive&&a.room===v.queen.room&&['queen','worker','egg','larva','pupa'].includes(a.stage)
+}
+function library(){
+ if(window.QiBurrow?.open)return Promise.resolve(window.QiBurrow);
+ if(!denLibrary)denLibrary=new Promise((resolve,reject)=>{
+  const script=document.createElement('script');
+  script.src='burrow.js';
+  const failed=()=>{script.remove();denLibrary=null;reject(Error('burrow'))};
+  script.onerror=failed;
+  script.onload=()=>window.QiBurrow?.open?resolve(window.QiBurrow):failed();
+  document.head.append(script)
+ });
+ return denLibrary
+}
+function leaveDen(){
+ ++denVisit;
+ denDispose?.();denDispose=null;
+ if(den.open)den.close();
+ under.className='';under.replaceChildren();
+ scene.pause?.(nursery.isOpen()||mode==='past'||v.ended||mode==='live'&&!live.running);
+ (denFrom?.isConnected&&denFrom!==document.body?denFrom:$('enterDen')).focus({preventScroll:true});
+ denFrom=null
+}
+async function openDen(lens,subject,plate=0,delivery){
+ if(!v||busy||den.open||nursery.isOpen())return;
+ const study=lens==='study';
+ if(!study&&!readyRoom()){toast(v.ended?'主巢已封存，可以从纪事回到更早的巢室。':'等蚁后落脚、巢室完工，就能进入三维巢室了。');return}
+ clearTimeout(notice);$('toast').hidden=true;
+ stopPlay();
+ const state={...v,queen:{...v.queen,action:activity(v.queen)}};
+ if(delivery?.hour===v.hour&&delivery?.ant===subject?.id)state.lastTrip=delivery;
+ if(denSubject(subject)&&!v.ants.some(a=>a.id===subject.id))state.ants=v.ants.concat(subject);
+ const source=mode==='copy'?(viewRef?'对照':'推演'):mode==='past'?(oldCopy?'副本回看':'主巢回看'):'主巢';
+ const visit=++denVisit;
+ denFrom=document.activeElement;
+ under.className='denWait';
+ element('strong','',study?'三号的五十天':'入巢',under);
+ const line=element('p','',study?'正在打开独立推演…':'正在照亮'+(v.rooms.find(r=>r.id===v.queen.room)?.name||'巢室')+'…',under);
+ line.setAttribute('role','status');
+ btn('回到巢穴',leaveDen,under,'');
+ den.showModal();scene.pause?.(true);
+ try{
+  const api=await library();
+  await new Promise(next=>requestAnimationFrame(()=>requestAnimationFrame(next)));
+  if(!den.open||visit!==denVisit)return;
+  denDispose=api.open(under,{state,lens,study,plate,pick:denSubject(subject)?subject.id:undefined,source,close:leaveDen,
+   follow(id){leaveDen();pick(id)},
+   brood(id){leaveDen();seeBrood(id)}
+  })
+ }catch{
+  if(visit!==denVisit)return;
+  under.replaceChildren();under.className='denWait';
+  element('p','','暂时无法打开这间巢室，还可以在巢穴剖面选择「微距」。',under);
+  btn('回到巢穴',leaveDen,under,'').focus()
+ }
+}
+den.oncancel=e=>{e.preventDefault();leaveDen()};
+den.onclose=()=>{if(!den.open&&denFrom)leaveDen()};
+$('enterDen').onclick=()=>openDen();
 function activity(a){
  if(a.action!=='整理卵堆'||!a.room)return a.action;
  const room=v.rooms.find(q=>q.id===a.room);
@@ -130,13 +195,14 @@ function brief(){
  $('modeText').textContent=mode==='copy'?(playing?'Ⅱ 暂停播放':viewRef?'对照 · 原始条件':copied.grove?'树下 · 独立推演':'推演 · 独立副本'):mode==='past'?(oldCopy?'副本回看':'主巢回看'):'主巢 · '+(v.ended?'已封存':live.running?live.speed+'×':'已暂停');
  $('backNow').hidden=mode==='live';$('backNow').textContent=mode==='past'&&oldCopy?'返回推演 ↗':'返回主巢 ↗';
  $('seeBrood').hidden=!v.firstBrood?.length;
+ $('enterDen').hidden=!readyRoom();
  $('note').hidden=false;$('stage').textContent=v.stage;$('question').textContent=v.question;$('answer').textContent=v.answer;
  $('counts').replaceChildren();for(const [k,n] of [['卵',c.eggs],['幼虫',c.larvae],['蛹',c.pupae],['工蚁',c.workers]]){const s=element('span','',k,$('counts'));element('b','',fmt(n),s)}
  $('miniCounts').hidden=false;$('miniCounts').textContent=v.stage+'　·　'+(c.eggs+c.larvae+c.pupae+c.workers>0?'卵 '+c.eggs+'　幼虫 '+c.larvae+'　蛹 '+c.pupae+'　工蚁 '+c.workers:'蚁后 '+c.queen+' 只');
  $('story').hidden=!v.events.length;$('story').textContent=v.events.length?'◌　'+v.events[0].title+'　›':'';
 }
 function update(next,reset=false){
- v={...next,sceneId:mode+(viewRef?'Ref':''),fastPlay:playing};scene.update(v);if(macroId!=null)lensChanged(macroId);scene.pause?.(nursery.isOpen()||mode==='past'||v.ended||mode==='live'&&!live.running);
+ v={...next,sceneId:mode+(viewRef?'Ref':''),fastPlay:playing};scene.update(v);if(macroId!=null)lensChanged(macroId);scene.pause?.(den.open||nursery.isOpen()||mode==='past'||v.ended||mode==='live'&&!live.running);
  if(reset){if(v.hour<48)scene.home();else scene.reset()}
  brief();if(panel&&panel!=='help')show(panel,true);
  if(mode==='live'&&panel==='individual'&&v&&picked!==1&&!v.ants.some(a=>a.id===picked)){
@@ -206,6 +272,9 @@ function journey(){
   para(clock(v.hour)+'　'+(a?.action||steps[traceStep][0]),'lead');
   para(a?.why||'');
   if(traceStep<3)btn('下一刻 →',()=>{if(!busy){traceStep++;past(steps[traceStep][1],t.ant,true)}},ui,'act yellow');
+  if(traceStep===3&&readyRoom()&&t.recipient===v.queen.id&&a?.action==='巢内交哺'&&
+    a.room===v.queen.room&&t.hour===v.hour&&t.room===a.room&&(t.queenE>0||t.queenP>0))
+   btn('入巢 · 看这次交哺',()=>openDen('share',a,0,t),ui,'act yellow');
   btn(oldCopy?'回到推演':'回到主巢',back)
  }else para('点上面的四个时刻，看工蚁 #'+t.ant+' 怎样把食物从地表送回第 '+t.room+' 室。');
  head('交付结算 · '+clock(t.hour));
@@ -228,6 +297,11 @@ function individual(){
  setHeader(a.label+'  #'+a.id,a.id===1?'LASIUS NIGER  /  01':'LIFE HISTORY');
  para(a.alive?activity(a):a.action+' · '+clock(a.died),'lead');para(a.why||'');
  if(a.alive)btn('微距观察',()=>observe(a.id),ui,'act yellow');
+ if(readyRoom()&&denSubject(a)){
+  btn('入巢 · 三维观察',()=>openDen(null,a));
+  if(a.action==='巢内交哺'&&v.lastTrip?.ant===a.id&&v.lastTrip.hour===v.hour&&v.lastTrip.recipient===v.queen.id)
+   btn('看这次交哺',()=>openDen('share',a))
+ }
  if(v.firstBrood?.some(x=>x.id===a.id))btn('用育幼镜回看',()=>seeBrood(a.id));
  else if(a.id===1&&v.firstBrood?.length)btn('育幼镜 · 第一窝',()=>seeBrood());
  stat(a.id===1?'建群时长':'自卵期起',fmt(a.age)+' 天');stat('所在位置',a.room?'巢室 '+a.room:'地面或通道');
@@ -704,6 +778,10 @@ function help(){
  setHeader('在泥土之下','LASIUS NIGER');
  para('先找那只刚落地的蚁后。','lead');para('点她，看她为什么停下，为什么搬土。沿时间线回看一枚卵，直到它第一次自己走出巢穴。');
  head('怎么观察');para('拖动剖面，滚轮或双指缩放。点击个体、食物或巢室查看详情。关注的编号可从「蚁群」找回，栖岛关注跟随账号同步，本机标记仅保存在当前浏览器。右侧取景框回到全景，顶部相机保存此刻。按 Esc 合上面板。');
+ head('入巢 · 三维观察');
+ para('蚁后在完工的巢室里时，点左上角「入巢」就能贴着土面看她。试试拖动环视、轻点跟焦，或者打开「巡镜」。这里读取进入时的模拟记录，重建一小块巢室。定格、慢放和拍照不会改变蚁群的生长。需要支持 WebGL 2 的浏览器。');
+ if(readyRoom())btn('入巢 · 自动巡镜',()=>openDen('tour'));
+ btn('三号的五十天 · 独立推演',()=>openDen('study'));
  head('微距观察');para('点右侧「微距」跟拍蚁后，也可以先点选一只工蚁或幼体，再从个体档案进入微距。拖动画面可自由取景，按 Esc 或「回到巢穴」退出。微距会补画整理卵堆时的探触和停顿。看蚁后照料幼体时，点底部「育幼镜」可以对照刚刚探过的同窝个体。');
  head('第一窝 · 育幼镜');para('等蚁后产下第一枚卵，点左上角的育幼镜。拖动时间轴，按小时回看。点同窝对照，在同一时刻比较两只的发育进度。透光和局部放大仅改变插图，镜头打开后记录停在打开时的一刻，主巢照常运行。');
  if(v.firstBrood?.length)btn('打开育幼镜',()=>seeBrood());
@@ -722,7 +800,20 @@ async function poll(){
   if(mode==='live'&&changed){focusDetails=null;update(live.view)}
   if(!opened){
    opened=true;const q=new URLSearchParams(location.search);
-   if(q.has('brood')&&/^\d{1,5}$/.test(q.get('brood'))){
+   if(q.get('den')==='study'){
+    history.replaceState(null,'',location.pathname);openDen('study',null,Number(q.get('plate'))-1)
+   }else if(q.has('den')){
+    history.replaceState(null,'',location.pathname);
+    const id=/^[1-9]\d{0,9}$/.test(q.get('ant'))?Number(q.get('ant')):0;
+    if(q.has('moment')){
+     const hour=Number(q.get('moment'));
+     if(!/^\d+$/.test(q.get('moment'))||hour>v.hour){toast('这段巢室记录还不可用。');return}
+     await past(hour,id);
+     if(mode!=='past'||v.hour!==hour)return
+    }
+    const subject=v.ants.find(a=>a.id===id)||v.firstBrood?.find(a=>a.id===id);
+    openDen(q.get('den'),subject)
+   }else if(q.has('brood')&&/^\d{1,5}$/.test(q.get('brood'))){
     const id=+q.get('brood');
     if(id>1&&!v.firstBrood?.some(a=>a.id===id))pick(id);
     else if(v.firstBrood?.length)seeBrood(id);else openAtlas('first');
@@ -762,6 +853,6 @@ async function listen(){
 }
 $('sound').onclick=()=>{sound=!sound;listen()};
 document.addEventListener('visibilitychange',()=>{listen();if(!document.hidden){poll();readFollows()}else stopPlay()});
-window.addEventListener('keydown',e=>{if(e.key==='Escape'&&!nursery.isOpen()){if(macroId!=null)scene.home();else if(playing)stopPlay();else if(panel)close();else if(mode!=='live'&&!busy)back()}});
+window.addEventListener('keydown',e=>{if(e.key==='Escape'&&!den.open&&!nursery.isOpen()){if(macroId!=null)scene.home();else if(playing)stopPlay();else if(panel)close();else if(mode!=='live'&&!busy)back()}});
 readFollows();poll();setInterval(poll,14000);
 })();
