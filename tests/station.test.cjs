@@ -134,11 +134,28 @@ test('clean install, HTTPS, accounts, installed apps, camera permissions and res
   const film='/api/island/film?app=';
   assert.equal((await request(film+'ants')).code,401);
   for (const asset of ['plates.js','film.js','home.js','film.css','home.css','bay.js','letters.js','mail.js','mail.css','postage.js','atlas.js','post.css','edition.js','post.js',
-     'book-art.js','book-ink.js','book-print.js','book-editor.js','notebook.js','notebook.css','screen.css','screen.js']) {
+     'book-art.js','book-ink.js','book-print.js','book-editor.js','notebook.js','notebook.css','screen.css','screen.js','cape.css','headland.js']) {
     const r=await request('/'+asset,cookie);
     assert.equal(r.code,200,asset);
     assert.deepEqual(r.bytes,fs.readFileSync(path.join(__dirname,'../portal',asset)));
   }
+  // A guest may load the skin on the login page. Geometry and the sound
+  // of the cape require a session and contain no private scene data.
+  assert.equal((await request('/cape.css')).code,200);
+  assert.equal((await request('/headland.js')).code,401);
+  const surf='/cape.mp3';
+  const sand=fs.readFileSync(path.join(__dirname,'../portal',surf));
+  assert.equal((await request(surf,'',undefined,{},'HEAD')).code,401);
+  const audio=await request(surf,cookie,undefined,{},'HEAD');
+  assert.equal(audio.code,200);
+  assert.equal(audio.bytes.length,0);
+  assert.equal(audio.headers['content-type'],'audio/mpeg');
+  assert.equal(+audio.headers['content-length'],sand.length);
+  assert.equal(audio.headers['accept-ranges'],'bytes');
+  const section=await request(surf,cookie,undefined,{range:'bytes=43-899'});
+  assert.equal(section.code,206);
+  assert.deepEqual(section.bytes,sand.subarray(43,900));
+  assert.equal((await request(surf,cookie,undefined,{range:'bytes=-0'})).code,416);
   const movie='/coast.mp4';
   const print=fs.readFileSync(path.join(__dirname,'../portal',movie));
   assert.ok(print.length<20_000_000);
@@ -151,7 +168,7 @@ test('clean install, HTTPS, accounts, installed apps, camera permissions and res
   assert.equal(headers.headers['content-type'],'video/mp4');
   assert.match(headers.headers['cache-control'],/private/);
   assert.equal((await request(movie,'',undefined,{},'HEAD')).code,401);
-  for(const asset of [movie,'/coast.webp','/coast-night.webp','/stills.webp']){
+  for(const asset of [movie,'/coast.webp','/coast-night.webp','/stills.webp',surf]){
     assert.equal((await request(asset)).code,401);
     assert.equal((await request(asset,'',undefined,{range:'bytes=0-1'})).code,401);
     assert.equal((await request(asset,cookie,{})).code,405);
@@ -249,6 +266,8 @@ test('clean install, HTTPS, accounts, installed apps, camera permissions and res
   for(const asset of [movie,'/coast.webp','/coast-night.webp','/stills.webp']){
     assert.equal((await request(asset,cookie,undefined,{range:'bytes=0-1'})).code,404);
   }
+  assert.equal((await request(surf,cookie,undefined,{range:'bytes=0-1'})).code,206);
+  assert.equal((await request('/headland.js',cookie)).code,200);
   const invite = (await request('/auth/invite', cookie, {})).data().code;
   const guest = await request('/auth/register', '', { name: 'guest', code: invite, pw });
   assert.equal(guest.code, 200);

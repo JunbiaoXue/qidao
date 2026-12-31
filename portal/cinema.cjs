@@ -4,6 +4,8 @@
 const fs=require('node:fs'),path=require('node:path');
 const {pipeline}=require('node:stream/promises');
 const assets=new Map([['/coast.mp4','video/mp4'],['/coast.webp','image/webp'],['/coast-night.webp','image/webp'],['/stills.webp','image/webp']]);
+// The independent headland soundscape contains no application material.
+assets.set('/cape.mp3','audio/mpeg');
 const cast=['ants','fungi','tree','flybrain','ciliate','tide','firefly'];
 const owns=route=>assets.has(route);
 const available=apps=>cast.every(id=>apps.some(a=>a.id===id));
@@ -18,7 +20,7 @@ function range(header,n){
   return start<=end&&start>=0&&start<n?{start,end}:null
 }
 async function send(route,req,res,apps,reject){
-  if(!owns(route)||!available(apps))return reject(404);
+  if(!owns(route)||(route!=='/cape.mp3'&&!available(apps)))return reject(404);
   if(req.method!=='GET'&&req.method!=='HEAD')return reject(405);
   let file;
   try{

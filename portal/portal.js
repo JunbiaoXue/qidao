@@ -13,6 +13,7 @@ const files={
  '/':['index.html','text/html'],
  '/portal.css':['portal.css','text/css'],
  '/portal.js':['client.js','text/javascript'],
+ '/cape.css':['cape.css','text/css'],
  '/screen.css':['screen.css','text/css'],
  '/screen.js':['screen.js','text/javascript'],
  '/notebook.css':['notebook.css','text/css'],
@@ -149,6 +150,7 @@ async function run(req,res){
  if(media)return cinema.send(r,req,res,catalog.listing().apps,reject);
  if(get&&lenses.has(r))return file(r.slice(1),'text/javascript');
  if(get&&r==='/finder.css')return file('finder.css','text/css');
+ if(get&&r==='/headland.js')return file('headland.js','text/javascript');
  if(get&&r==='/bay.js')return file('bay.js','text/javascript');
  if(get&&r==='/api/me')return json({name:user.name,admin:user.role==='admin',mode:personal.mode(user.id),...catalog.listing()});
  if(r==='/api/manage'){
