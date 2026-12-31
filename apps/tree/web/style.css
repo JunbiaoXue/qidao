@@ -122,3 +122,30 @@ header{background:#f9faf4b8}
 @media(max-width:430px){
  #land[data-angle="soil"]{aspect-ratio:1}
 }
+
+#momentsInYear{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:7px;margin:6px 0 10px}
+#momentsInYear button{font-size:14px;padding:6px 4px;min-height:40px;border-radius:11px;color:var(--green);background:#fffdf4b8;gap:8px}
+#momentsInYear button::before{content:"";height:8px;width:8px;border-radius:50%;background:var(--tint);box-shadow:inset 0 0 0 1px #3f26081c}
+#momentsInYear [data-key=seed],#momentsInYear [data-key=winter]{--tint:#b6a38b}
+#momentsInYear [data-key=shoot],#momentsInYear [data-key=spring],#momentsInYear [data-key=root]{--tint:#99b461}
+#momentsInYear [data-key=larva],#momentsInYear [data-key=diner],#momentsInYear [data-key=pod]{--tint:#547944}
+#momentsInYear [data-key=bee]{--tint:#eba929}
+#momentsInYear [data-key=red],#momentsInYear [data-key=bulbul]{--tint:#bf4b28}
+#momentsInYear [data-key=blackbird]{--tint:#50514c}
+#momentsInYear time{color:var(--muted);font-size:12px;font-variant-numeric:tabular-nums}
+#momentsInYear button:hover{background:#fffdf4}
+#momentsInYear button[aria-current=date]{color:white;background:#255746}
+#momentsInYear button[aria-current=date] time{color:#fff6e5}
+@media(max-width:1070px){#momentsInYear button{flex-wrap:wrap;gap:3px 5px}#momentsInYear time{display:block;text-align:center;width:100%}}
+@media(max-width:660px){#momentsInYear{grid-template-columns:repeat(3,minmax(0,1fr));gap:6px}#momentsInYear button{font-size:13px;padding:5px 2px}#momentsInYear time{font-size:11.5px}#months button{flex:1 1 auto;min-width:0}}
+
+
+.yearPrint{display:flex;align-items:center;gap:15px;justify-content:space-between}
+#preview .yearPrint p{margin:0;max-width:66em}
+#saveYear{background:#d6e2d3;min-height:34px;padding:5px 15px;color:#1a4e3e;font-size:14px;border-radius:20px}
+#saveYear svg{width:16px}
+#saveYear:hover{background:#c2d7bd}
+#printPreview{display:block;margin:3px auto 14px;max-height:63dvh;max-width:100%;border:1px solid var(--rule);object-fit:contain}
+#printDownload{text-decoration:none;display:flex}
+#printProgress{display:block;margin:24px auto;width:94%;height:14px;accent-color:#225646}
+@media(max-width:520px){.yearPrint{gap:12px}#saveYear{font-size:13px;gap:5px;white-space:normal;flex-shrink:0;padding:6px 11px}}

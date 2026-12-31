@@ -264,9 +264,9 @@ window.TreeBee=(()=>{
    }
    p.c.globalAlpha=1
  }
- function create(seed,k){
-   const shade=layer([389,213,731,570],.28,p=>leaf(p,1178,292,2.47,547,303,3,seed+7));
-   const flowers=layer([-103,170,1206,583],k,p=>{
+ function create(seed,k,isolated=false){
+   const shade=!isolated&&layer([389,213,731,570],.28,p=>leaf(p,1178,292,2.47,547,303,3,seed+7));
+   const flowers=!isolated&&layer([-103,170,1206,583],k,p=>{
      p.c.save();p.c.filter='blur(4px)';p.c.globalAlpha=.64;shade(p.c);p.c.restore();
      catkin(p,seed)
    });
@@ -277,12 +277,14 @@ window.TreeBee=(()=>{
    const pouch=layer([-28,-38,56,76],k*1.7,p=>pellets(p,seed));
    return (p,t)=>{
      const {c,place,dot,orb,restore}=p,q=pose(t);
-     flowers(c);
+     if(!isolated){
+       flowers(c);
+       place(530,379,-.28,1,.27);
+       c.globalAlpha=.54*q.land;
+       dot(0,0,242,234,orb(0,0,244,'#301905e6','#3a270e00'));
+       restore()
+     }
      const {x,y}=q;
-     place(530,379,-.28,1,.27);
-     c.globalAlpha=.54*q.land;
-     dot(0,0,242,234,orb(0,0,244,'#301905e6','#3a270e00'));
-     restore();
      for(let i=0;i<3;i++)leg(p,q,i,true,pouch);
      place(x-44,y+2,q.sweep);bands(c);restore();
      let flap=q.wa;

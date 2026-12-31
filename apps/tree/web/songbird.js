@@ -433,9 +433,9 @@ window.TreeBird=(()=>{
    restore();
    for(let i=0;i<9;i++)pen(-63+sin(i)*5,-18+i*2,-79,-13+2*i,-83-11*sin(i),-21+2.5*i,white?'#371f16ba':'#221d20bd',.65+i%2)
  }
- function create(kind,seed,ratio){
-   const woodwork=layer([-95,107,1190,636],ratio,p=>woodscape(p,seed));
-   const bronze=layer([-164,-216,1328,992],.5,p=>{
+ function create(kind,seed,ratio,isolated=false){
+   const woodwork=!isolated&&layer([-95,107,1190,636],ratio,p=>woodscape(p,seed));
+   const bronze=!isolated&&layer([-164,-216,1328,992],.5,p=>{
      const {c,arc,grad,dot,orb}=p;
      arc(1138,-190,940,9,863,106,'#88502c',13);
      arc(1100,-142,984,93,926,218,'#533425',10);
@@ -449,7 +449,7 @@ window.TreeBird=(()=>{
      leaf(p,118,662,.45,388,174,1,seed);
      leaf(p,91,684,-.56,391,227,2,seed);
    });
-   const sunlit=layer([-139,-200,1278,954],.5,p=>{
+   const sunlit=!isolated&&layer([-139,-200,1278,954],.5,p=>{
      p.c.filter='blur(5px)';bronze(p.c)
    });
    const white=kind==='bulbul';
@@ -459,10 +459,12 @@ window.TreeBird=(()=>{
    const cap=layer([-105,-102,207,200],ratio*1.65,p=>hood(p,seed,white));
    return (p,t)=>{
      const {place,c,restore}=p,q=pose(t);
-     c.save();c.translate(4*sin(.63*t),6*cos(.56*t));
-     c.globalAlpha=.48;sunlit(c);c.restore();
-     woodwork(p.c);
-     if(t<7.21)whiteSeed(p,...kernel(q,t),.11+max(0,t-grip)*3.62,1,seed);
+     if(!isolated){
+       c.save();c.translate(4*sin(.63*t),6*cos(.56*t));
+       c.globalAlpha=.48;sunlit(c);c.restore();
+       woodwork(p.c);
+       if(t<7.21)whiteSeed(p,...kernel(q,t),.11+max(0,t-grip)*3.62,1,seed)
+     }
      foot(p,q,0,white);foot(p,q,1,white);
      place(q.hx,q.hy,q.ba);c.translate(-hip[0],-hip[1]);
      place(553,232,q.tail);c.translate(-553,-232);spread(c);restore();
@@ -470,7 +472,7 @@ window.TreeBird=(()=>{
      place(429,190,q.wing);c.translate(-429,-190);folded(c);restore();
      restore();
      place(q.x,q.y,q.a);cap(c);beak(p,q,white);eye(p,q,white);restore();
-     p.dot(139,-48,372,390,p.orb(139,-48,361,'#fffce12b','#ffe7af00'));
+     if(!isolated)p.dot(139,-48,372,390,p.orb(139,-48,361,'#fffce12b','#ffe7af00'));
    }
  }
  return {create,pose,bark,kernel,seedPoint,grip,focus,legs}

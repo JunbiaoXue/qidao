@@ -12,7 +12,7 @@
     const im=document.createElement('canvas');im.width=w;im.height=h;return im;
   };
   const modules={
-    tree:['engine','sky','shore','roots','crown','paint'],ants:['scene'],
+    tree:['engine','sky','coat','moss','shore','roots','leaves','shoot','crown','twig','songbird','pollinator','seedhead','perch','paint'],ants:['scene'],
     fungi:['grove','forest','fruit','mycelium'],ciliate:['/diopter','/cell-art','/drop'],
     flybrain:['/diopter','/fly-shell','/fly-art','/orchard-floor','/orchard'],tide:['/bay'],firefly:['swarm','shore','scene','insect']
   };
@@ -95,7 +95,7 @@
     }
     if(id==='tree'){
       const body=plate(980,410),bg=p.sky(p.season(s),p.night(s));
-      p.draw(body.getContext('2d'),s,view==='soil'?'soil':portrait?'close':'tree',0,s.climate,bg);
+      p.draw(body.getContext('2d'),s,view==='soil'?'soil':portrait?'close':'tree',portrait&&s.visitor?s.perch:0,s.climate,bg);
       crop(body,out);
     }
     if(id==='fungi'){
