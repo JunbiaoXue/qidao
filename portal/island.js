@@ -63,12 +63,20 @@ function sources(apps,base){
   }catch{}
   return {running:!s.paused,clock,summary:'这片海域有 '+num(s.n)+' 只生物，历代共诞生 '+num(s.born)+' 只。',metrics:[metric('存活',num(s.n)+' 只'),metric('模拟速度',s.speed+'×')],cursor:{tick:s.tick,born:s.born},events};
  }
+ // The standalone station keeps state alongside the socket. Split deployments
+ // can keep a sibling state directory outside the socket's data directory.
+ async function reef(){
+  const here=path.dirname(routes.get('tide'));
+  let bytes;
+  try{bytes=await fs.readFile(path.join(here,'state/reef.json'),'utf8')}
+  catch(e){if(e.code!=='ENOENT'||path.basename(here)!=='data')throw e;bytes=await fs.readFile(path.resolve(here,'../state/reef.json'),'utf8')}
+  return JSON.parse(bytes)
+ }
  async function tide(){
   const s=await request('tide','/health'),l=s.life,sky=s.sky,events=[];
   if(!l||!valid(l.young)||!valid(s.fish))throw Error('No status');
   try{
-   const file=path.resolve(path.dirname(routes.get('tide')),'../state/reef.json');
-   const life=JSON.parse(await fs.readFile(file,'utf8')).life,log=life.events;
+   const life=(await reef()).life,log=life.events;
    for(const e of log.slice(-48)){
     const sp=species[e.k]||'浅湾鱼群',who=tag(e.motherUid??e.mother)+' 和 '+tag(e.fatherUid??e.father),family='第 '+e.nest+' 窝';
     const child=e.child?tag(e.child):'幼鱼';
@@ -86,10 +94,18 @@ function sources(apps,base){
  }
  const read=id=>['ants','tree','fungi'].includes(id)?request(id,'/api/summary'):id==='tide'?tide():id==='genesis'?genesis():id==='evo7'?evo():micro(id,request)
  read.request=request
+ read.reef=reef
  return read
 }
 function decode({seq,app,k,story,logged}){
  const e={seq,app,logged,...JSON.parse(story)}
+ // The source date on a tree plate follows the user's adjustable clock. Remove
+ // relative words on read, including on plates saved before time travel existed.
+ if(app==='tree'&&Number.isSafeInteger(e.at)){
+  const date=new Date(e.at+8*3600e3).toISOString().slice(0,10);
+  e.sim='树历 '+date;
+  if(e.plate)e.title='乌桕留下了新的树影'
+ }
  if(app==='tide'){
   const part=k.split(':')[1],child=k.split(':')[2]
   if(/^[1-9]\d{0,11}$/.test(part))e.nest=Number(part)
@@ -110,6 +126,10 @@ function createIsland(apps,base,dir){
  CREATE TABLE IF NOT EXISTS tracks(app TEXT PRIMARY KEY,stamp INTEGER NOT NULL,body TEXT NOT NULL);`);
  const prep=s=>db.prepare(s),read=sources(apps,base);
  const archive=initArchive(db,read.request,decode);
+ // The camera is optional. A camera or storage fault must not interrupt the island.
+ let almanac;
+ try{almanac=require('./almanac.cjs').openAlmanac(dir,read)}
+ catch{console.warn('Island camera offline')}
  const seen=prep('SELECT seq,seen FROM visits WHERE uid=?');
  const save=prep('INSERT INTO visits VALUES(?,?,?) ON CONFLICT(uid) DO UPDATE SET seq=excluded.seq,seen=excluded.seen WHERE visits.seq<=excluded.seq');
  const find=prep('SELECT 1 FROM chronicle WHERE app=? AND k=?'),insert=prep('INSERT INTO notes(app,k,logged,story) VALUES(?,?,?,?)');
@@ -168,7 +188,7 @@ function createIsland(apps,base,dir){
     if(id==='ciliate'||id==='flybrain')row.field=await fieldNotes(id,read.request).catch(()=>[])
     if(id==='tree'&&row.archive?.latestAt){
      const at=row.archive.latestAt
-     if(Number.isSafeInteger(at)&&at>1e11)row.events.push({key:'plate:'+at,at,title:'乌桕留下了今日的树影',detail:'打开日影相册，比较根系、枝条与树冠的变化。',plate:true})
+     if(Number.isSafeInteger(at)&&at>1e11)row.events.push({key:'plate:'+at,at,title:'乌桕留下了新的树影',detail:'打开日影相册，比较根系、枝条与树冠的变化。',plate:true})
     }
     return row
    }catch{return {id,running:null,clock:'',summary:'暂时未收到状态，仍可尝试打开。',metrics:[]}}
@@ -179,6 +199,7 @@ function createIsland(apps,base,dir){
    for(const r of rows)if(r.cursor)record(r.id,r,stamp);
    db.exec('COMMIT');
   }catch(e){db.exec('ROLLBACK');throw e}
+  almanac?.collect(rows,stamp).catch(()=>console.warn('Island film unavailable'));
   const feed=notes.all().filter(r=>apps.some(a=>a.id===r.app)).map(decode);
   cursors=Object.fromEntries(rows.filter(r=>r.cursor).map(r=>[r.id,r.cursor]));
   cache={stamp,cursors,seq:total.get().seq,weather:rows.find(r=>r.weather)?.weather??null,worlds:rows.map(({id,running,clock,summary,metrics})=>({id,running,clock,summary,metrics})),feed};
@@ -189,7 +210,7 @@ function createIsland(apps,base,dir){
  const poll=()=>update().catch(()=>console.warn('Island snapshot unavailable'));
  poll();const interval=setInterval(poll,120000);interval.unref();
  return {
-  archive,
+  archive,almanac,
   async snapshot(uid){
    if(!cache||Date.now()-cache.stamp>18000)await update()
    const starred=new Set(db.prepare('SELECT seq FROM stars WHERE uid=? AND seq IN (SELECT seq FROM notes)').all(uid).map(r=>r.seq))
@@ -203,7 +224,7 @@ function createIsland(apps,base,dir){
    catch(e){db.exec('ROLLBACK');throw e}
    return true
   },
-  close(){clearInterval(interval);db.close()}
+  close(){clearInterval(interval);almanac?.close();db.close()}
  }
 }
 module.exports={createIsland,sources};

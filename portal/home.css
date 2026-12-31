@@ -1,0 +1,29 @@
+/* 栖岛 · 留影 */
+.qi-site .qi-entry .qd-still {position:absolute;inset:0;width:100%;height:100%;object-fit:cover;animation:qd-in .36s ease-out;transition:transform .65s ease-out;}
+@keyframes qd-in {from{opacity:0}to{opacity:1}}
+.qi-site .qi-entry .qd-time,.qi-site .qi-image i {position:absolute;inset:auto auto 10px 11px;background:#081f23c2;border:1px solid #ffffff27;padding:3px 9px;color:#fff;font-size:11px;line-height:1.4;border-radius:7px;letter-spacing:.01em;backdrop-filter:blur(7px);}
+.qi-site .qi-entry .qd-time {left:auto;right:11px;font-variant-numeric:tabular-nums;}
+@media (hover:hover) {
+ .qi-site .qi-entry:hover .qd-still {transform:scale(1.045);}
+}
+@container qi (min-width:970px) {
+ .qi-site .qi-image {max-height:185px;aspect-ratio:2/1;}
+}
+@container qi (max-width:660px) {
+ .qi-site .qi-entry .qd-time {display:none;}
+ .qi-site .qi-image:has(.qd-still) img {visibility:hidden;}
+ .qi-site .qi-image:has(.qd-still) .qd-still {width:100%;height:100%;display:block;}
+ .qi-site .qi-image i {left:6px;bottom:5px;}
+}
+@media(max-width:380px) {
+ .nav .word {letter-spacing:.07em;}
+ #library,#session {gap:10px;}
+ #library a {font-size:12px;}
+}
+@media(max-width:336px){
+ #library,#session {gap:6px;}#profile summary {width:28px;height:28px;}
+ .word svg {width:22px;}
+}
+@media(prefers-reduced-motion:reduce){
+ .qi-site .qi-entry .qd-still {animation:none;transition:none;transform:none!important;}
+}
