@@ -1,130 +1,148 @@
 import * as T from 'three'
+import {dartMesh} from './dart.ts'
 
-// One small instanced school, independent of the roster. The snapshot owns
-// the captures. A fresh increment authorizes one short, shared chase.
+// The snapshot owns the captures. A fresh increment authorizes one short,
+// shared chase. The slow-motion player has a separate clock and geometry.
 export function chaseWindow(last:any,eco:any){
  const w=eco.web
  return !!last&&w.since===last.since&&w.captures>last.captures&&
   w.lastCatch<=eco.lastUpdate&&eco.lastUpdate-w.lastCatch<=20
 }
+const {min,max,sin,cos,PI,atan2,hypot,tanh}=Math
+const unit=(n:number)=>min(1,max(0,n))
+const ease=(n:number)=>{const u=unit(n);return u*u*(3-2*u)}
+const mix=(a:number,b:number,t:number)=>a+(b-a)*t
+const spline=(a:number,b:number,v:number,w:number,t:number)=>{
+ const u=unit(t)
+ return mix(a,b,ease(u))+u*(u-1)*((u-1)*v+u*w)
+}
+const rove=(t:number)=>275*sin(.064*t+1.4)
+export const contact=2.48
+type Emit=(id:number,x:number,y:number,r:number,pitch:number,yaw:number,beat:number,drive:number)=>void
+
+// Position, orientation and tailbeat are functions of time, not frames.
+// This makes the silhouettes identical in either direction while seeking.
+export function sampleShoal(t:number,since:number,side:number,forage:number,hunters:number,level:number,emit:Emit){
+ const n=min(16,Math.round((6+forage*10)*[.46,.76,1][level]))
+ const wave=t*.091
+ const centre=808+159*sin(wave)+56*cos(.204*t)
+ const depth=295+44*cos(.176*t)+17*sin(.47*t)
+ const vx=14.47*cos(wave)-11.42*sin(.204*t)
+ const vy=-7.74*sin(.176*t)+7.99*cos(.47*t)
+ const look=1-ease((since-4.9)/4.1)
+ const enter=ease(since/.78)*look
+ let meanX=0,meanY=0,total=0
+ for(let i=0;i<n;i++){
+  const p=i*2.39996,r=Math.sqrt(i)
+  // A finite alarm wave travels from the edge nearest the rush. The two
+  // streams fold back together once the hunter has crossed the shoal.
+  const dx=r*29*sin(p+.24*sin(t+p))+9*sin(t*.84+p)
+  const dy=r*12*cos(p+.16*sin(.79*t+p))+6*cos(.93*t+p)
+  const jump=since-1.71-.0043*(side*dx+68)-.09*sin(p)
+  const start=ease((jump+.07)/.78)
+  const alarm=start*(1-ease((jump-.73)/3.6))
+  // Commit to a side at the onset. Using a moving y as the sign could
+  // teleport a crossing fish from one stream to the other during a seek.
+  const at=t-since+2
+  const entryY=r*12*cos(p+.16*sin(.79*at+p))+6*cos(.93*at+p)
+  const split=entryY>0?1:-1
+  const offset=33+21*cos(p)+r*6
+  const sweep=ease((jump+.19)/.95)*(1-ease((jump-1.08)/3.84))
+  let x=dx+sweep*side*(39+offset*.76)
+  let y=dy+alarm*(dy*.55+split*offset)+split*8.4*sin(start*PI)
+  let size=11+2.7*sin(p)
+  let yaw=Math.acos(tanh((vx+2.1*cos(t+p))/6.2))
+  let pitch=-.24*tanh(vy*.11)+.14*sin(t*.93+p)
+  if(i===0){
+   // This is the only disappearing member. Keep its eye in the path
+   // of the jaw; the reef's residents and their offspring are untouched.
+   x=mix(-57,-side*(62-5*ease((since-2.19)/.37)),enter)
+   y=8+2.9*sin(t*.87)*(1-enter)
+   size*=1-ease((since-contact+.036)/.116)+ease((since-8)/3)
+   if(size<=.45)continue
+   yaw=mix(yaw,side<0?PI:0,enter)
+   pitch=mix(pitch,.065*sin(t*2.2),enter)
+  }else{
+   yaw=mix(yaw,(side<0?PI-.12:.12)+.08*cos(p),alarm)
+   const steer=ease((jump+.17)/.33)*(1-ease((jump-.42)/.38))
+   pitch=mix(pitch,-split*(.69+.28*sin(p))*(1-ease((jump-.30)/.34)),steer)
+   pitch+=.15*sin(p+2*t)*alarm
+  }
+  const beat=t*(8.65+sin(p))+p+2*PI*(start+ease((jump-.12)/1.43))
+  emit(i,centre+x,depth+y,size,pitch,yaw,beat,alarm)
+  meanX+=x;meanY+=y;total++
+ }
+ const length=36+7*hunters
+ const lane=117+28*sin(.32*t),rx=rove(t)
+ // Arrive tangent to the straggler, then curve away, losing speed.
+ const cusp=-(60+.95*length)
+ const entry=since/contact,out=(since-contact)/2.42
+ const a=side*rove(t-since),b=117+28*sin(.32*(t-since))
+ const lunge=since<=contact
+ const dart=lunge?spline(a,cusp,23,318,entry):spline(cusp,152,310,68,out)
+ const vertical=lunge?spline(b,18,-11,-82,entry):spline(18,91,-80,71,out)
+ const x=centre+mix(rx,side*dart,enter)
+ const y=depth+mix(lane,vertical,enter)
+ const drift=Math.acos(tanh((vx+17.6*cos(.064*t+1.4))/7.5))
+ const yaw=mix(drift,side<0?PI-.064:.064,enter)
+ const pitch=mix(-.23*tanh((vy+8.96*cos(.32*t))*.09),
+  .31+.166*sin(PI*unit(entry))-.833*ease(out*1.57),enter)
+ const rush=ease((since-.65)/1.67)*(1-ease((since-2.99)/1.75))
+ const beat=t*4.96+.67*sin(t*1.7)+6*PI*ease((since-.48)/4.23)
+ emit(-1,x,y,length,pitch,yaw,beat,rush)
+ return {x:centre+meanX/max(1,total),y:depth+meanY/max(1,total)}
+}
+
 export function shoal(group:T.Group,light:any){
- const size=17
- const mesh=new T.InstancedBufferGeometry()
- mesh.setAttribute('position',new T.Float32BufferAttribute([-1,-.5,0,1,-.5,0,1,.5,0,-1,.5,0],3))
- mesh.setIndex([0,1,2,0,2,3])
- const coords=new T.InstancedBufferAttribute(new Float32Array(size*4),4)
- mesh.setAttribute('pose',coords.setUsage(T.DynamicDrawUsage))
- const uniforms={light,time:{value:0},opacity:{value:1}}
- const school=new T.Mesh(mesh,new T.ShaderMaterial({
-  uniforms,transparent:true,depthWrite:false,side:T.DoubleSide,
-  vertexShader:`
-  attribute vec4 pose;
-  varying vec2 v;
-  varying float predator,phase;
-  uniform float time;
-  void main(){
-   v=position.xy;
-   predator=step(30.,abs(pose.z));
-   phase=time*9.+float(gl_InstanceID)*2.4;
-   vec2 p=v*vec2(pose.z,abs(pose.z));
-   p.y-=smoothstep(.1,.8,-v.x)*sin(phase)*abs(pose.z)*.089;
-   float s=sin(pose.w),c=cos(pose.w);
-   vec2 at=vec2(pose.x,900.-pose.y)+mat2(c,s,-s,c)*p;
-   gl_Position=projectionMatrix*modelViewMatrix*vec4(at,38.+mod(float(gl_InstanceID)*7.,51.),1.);
-  }`,
-  fragmentShader:`
-  varying vec2 v;
-  varying float predator,phase;
-  uniform float light,opacity;
-  void main(){
-   float x=(v.x+.07)/.76,y=v.y;
-   float height=(.187+.042*predator)*sqrt(max(0.,1.-x*x))*(.9+.29*x);
-   float d=max(abs(y)-height,abs(x)-1.);
-   float fin=max(max(v.x+.56,-.95-v.x),max(abs(y)-(-.55-v.x)*.64,(-.69-v.x)*.39-abs(y)));
-   float aa=clamp(fwidth(y)*.78,.008,.135);
-   float shape=1.-smoothstep(-aa,aa,min(d,fin));
-   if(shape<.02)discard;
-   float band=1.-smoothstep(.025,.085,abs(y-.02-.02*x));
-   float shine=pow(.5+.5*sin(phase*.37+x*3.9),6.);
-   vec3 dorsal=mix(vec3(.05,.43,.56),vec3(.035,.23,.40),predator);
-   vec3 col=mix(vec3(.72,.92,.92),dorsal,smoothstep(-.17,.1,y));
-   col+=band*(mix(vec3(.19,.36,.32),vec3(.95,.56,.13),predator)+.38*shine);
-   col=mix(col,vec3(.98,.66,.22),step(fin,d)*(.44+.52*predator));
-   col=mix(col,vec3(.014,.066,.127),1.-smoothstep(.037,.037+aa,length(v-vec2(.419,.037))));
-   col*=vec3(.13+.87*light,.38+.62*light,.63+.37*light);
-   col+=vec3(.03,.5,.62)*(1.-light)*band*(.4+.55*shine);
-   gl_FragColor=vec4(col,opacity*shape);
-  }`
- }))
- school.material.forceSinglePass=true
- school.frustumCulled=false;school.renderOrder=4;mesh.instanceCount=0
+ const {school,mesh,coords,swim,uniforms}=dartMesh(light,17)
  group.add(school)
- let web:any=null,started=-1e5,side=1,offset=0,forage=0,hunters=0,count=0
+ let web:any=null,started=-1e5,side=1,offset={x:800,y:300},forage=0,hunters=0,count=0
  function sync(eco:any,tick:number,initial=false){
   if(!eco?.web)return
   if(!initial&&chaseWindow(web,eco)){
-   started=tick/15;side=eco.web.captures%2?1:-1
+   started=tick/15;side=rove(started)>0?-1:1
   }
   web=eco.web
   if(initial){started=-1e5;forage=web.forage;hunters=web.hunters}
  }
- const ease=(n:number)=>{const a=Math.min(1,Math.max(0,n));return a*a*(3-2*a)}
+ const place:Emit=(id,x,y,r,pitch,yaw,beat,drive)=>{
+  coords.setXYZW(count,x,y,r,pitch)
+  swim.setXYZW(count++,yaw,beat%(2000*PI),id===-1?1:0,drive)
+ }
+ function pose(t:number,since:number,dir:number,level:number){
+  count=0
+  offset=sampleShoal(t,since,dir,forage,hunters,level,place)
+  uniforms.time.value=t%(200*PI)
+  uniforms.gape.value=ease((since-contact+.26)/.23)*(1-ease((since-contact-.017)/.115))
+  mesh.instanceCount=count;coords.needsUpdate=swim.needsUpdate=true
+ }
  function move(tick:number,level:number,dt:number){
   if(!web)return
-  const t=tick/15,since=t-started
-  const blend=1-Math.exp(-dt*.72)
+  const t=tick/15,blend=1-Math.exp(-dt*.72)
   forage+=blend*(web.forage-forage);hunters+=blend*(web.hunters-hunters)
-  const n=Math.min(16,Math.round((6+forage*10)*[.46,.76,1][level]))
-  const wave=t*.091
-  const centre=808+159*Math.sin(wave)+56*Math.cos(.204*t)
-  const depth=295+44*Math.cos(.176*t)+17*Math.sin(.47*t)
-  const heading=Math.tanh(3.8*(Math.cos(wave)*.78-.53*Math.sin(.204*t)))
-  const rush=ease(since/2.4)*(1-ease((since-3)/2.3))
-  const fright=ease((since-1.75)/.78)*(1-ease((since-2.58)/3.8))
-  count=0
-  for(let i=0;i<n;i++){
-   const p=i*2.39996,r=Math.sqrt(i),m=i===0?1-ease((since-2.35)/.32)+ease((since-8)/3):1
-   const x=centre+r*(29+23*fright)*Math.sin(p+.24*Math.sin(t+p))+side*fright*(i?62:0)+(i===0?-side*57:9*Math.sin(t*.84+p))
-   const y=depth+r*(10+14*fright)*Math.cos(p+.16*Math.sin(.79*t+p))+(i?6*Math.cos(.93*t+p):0)
-   const orient=heading*(1-fright)+side*fright,dir=orient<0?-1:1
-   const length=(11+2.7*Math.sin(p))*m*(.36+.64*Math.abs(orient))
-   if(length>.45)coords.setXYZW(count++,x,y,dir*length,.16*Math.sin(t*.93+p))
-  }
-  // The blue-and-gold hunter converges on the straggler's actual position,
-  // then banks away. Never remove a visible animal from the main population.
-  const dart=ease(since/2.42),exit=ease((since-2.43)/3.8)
-  const rove=275*Math.sin(.064*t+1.4),lane=117+28*Math.sin(.32*t)
-  const mix=ease(since/.96)*(1-ease((since-5)/3))
-  const dest=side*(-291+217*dart+285*exit)
-  const dir=(1-mix)*Math.tanh(4*Math.cos(.064*t+1.4))+mix*side
-  const x=centre+rove*(1-mix)+mix*dest
-  const y=depth+lane*(1-mix)+mix*(104*(1-dart)+97*exit)
-  const length=(36+7*hunters)*(.85+.15*Math.abs(dir))
-  coords.setXYZW(count++,x,y,(dir<0?-1:1)*length,dir*(mix*(.44*(1-rush)-.64*exit)+.16*Math.cos(.32*t)))
-  uniforms.time.value=t%6283.1853
-  uniforms.opacity.value=.77+.13*rush
-  mesh.instanceCount=count;coords.needsUpdate=true
-  offset=centre
+  pose(t,t-started,side,level)
  }
- // Use the very same instance poses sent to the vertex shader, in lagoon
- // units, independent of the canvas resolution, camera zoom and DPR.
  function focus(kind:string){
   if(!count)return
   if(kind==='hunter')return {x:coords.getX(count-1),y:coords.getY(count-1)}
-  let y=0
-  for(let i=0;i<count-1;i++)y+=coords.getY(i)
-  return {x:offset,y:y/Math.max(1,count-1)}
+  return offset
  }
+ // Project the same yaw and pitch as the mesh, including a head-on turn.
  function hit(x:number,y:number,slop:number){
   let result=null,best=1
   for(let i=count-1;i>=0;i--){
    const dx=x-coords.getX(i),dy=y-coords.getY(i)
-   const length=Math.abs(coords.getZ(i)),ang=coords.getW(i)
-   const c=Math.cos(ang),s=Math.sin(ang)
-   const score=Math.hypot((dx*c-dy*s)/(.96*length+slop*.52),(dx*s+dy*c)/(.27*length+slop))
+   const length=coords.getZ(i),ang=coords.getW(i)
+   const u=cos(ang)*cos(swim.getX(i)),v=sin(ang),a=atan2(v,u)
+   const c=cos(a),s=sin(a)
+   const major=max(.24,hypot(u,v))*length
+   const score=hypot((dx*c-dy*s)/(major+slop*.55),(dx*s+dy*c)/(.30*length+slop))
    if(score<best){best=score;result={kind:i===count-1?'hunter':'school',score}}
   }
   return result
  }
- return {sync,move,focus,hit,get x(){return offset||800}}
+ function dispose(){
+  group.remove(school);mesh.dispose();school.material.dispose()
+ }
+ return {sync,move,pose,focus,hit,dispose,get x(){return offset.x}}
 }
