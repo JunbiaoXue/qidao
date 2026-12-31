@@ -16,6 +16,7 @@ const files={
  '/film.js':['film.js','text/javascript'],
  '/plates.js':['plates.js','text/javascript'],
  '/home.js':['home.js','text/javascript'],
+ '/atlas.js':['atlas.js','text/javascript'],
  '/letters.js':['letters.js','text/javascript'],
  '/postage.js':['postage.js','text/javascript'],
  '/mail.js':['mail.js','text/javascript'],
@@ -122,7 +123,12 @@ async function run(req,res){
   attempts.delete('name'+name);auth.logout(token);setCookie(auth.start(id));endExpired();return json({ok:true});
  }
  if(!user){
-  if(get&&/^\/apps\/[a-z0-9-]+\/?$/.test(r))return redirect('/');
+  if(get&&/^\/apps\/[a-z0-9-]+\/?$/.test(r)){
+   // Keep a document's original deep link through sign-in, without a redirect
+   // parameter. Until it authenticates, only the public portal shell is served.
+   if(req.headers['sec-fetch-dest']==='document')return file(...files['/']);
+   return redirect('/')
+  }
   return reject(401);
  }
  if(get&&r==='/bay.js')return file('bay.js','text/javascript');
@@ -206,7 +212,7 @@ async function run(req,res){
  }
  const hit=r.match(/^\/apps\/([a-z0-9-]+)(\/.*)?$/);
  const a=hit&&apps.find(a=>a.id===hit[1]);if(!a)return reject(404);
- if(!hit[2])return redirect(r+'/');
+ if(!hit[2])return redirect(r+'/'+url.search);
  if(get&&hit[2]==='/_thumb'){
   const thumb='island-'+a.id+'.webp';
   if(fs.existsSync(path.join(__dirname,thumb)))return file(thumb,'image/webp');

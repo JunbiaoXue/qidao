@@ -42,3 +42,84 @@
  .qi-site .dd-door a{font-size:12px;gap:4px;padding:12px 3px}
  .qi-site .dd-door svg{width:16px}
 }
+/* 沿岸游览 */
+.qi-site .qt-palette,.qi-site .qt-controls,.qi-site .qt-controls label,.qi-site .qt-palette button{display:flex;align-items:center;gap:6px}
+.qt-palette{position:absolute;right:15px;top:14px;z-index:2}
+.qt-palette svg{height:17px;width:17px;stroke:currentColor;stroke-width:1.68;fill:none;stroke-linecap:round;stroke-linejoin:round}
+.qi-site .qt-palette button,.qi-site .qt-palette label{
+ justify-content:center;padding:7px 12px;height:36px;margin:0;
+ color:#fffbea;background:#09252bcc;border:1px solid #fff3cb38;
+ font-size:13px;line-height:1;letter-spacing:.03em;border-radius:11px;backdrop-filter:blur(9px)
+}
+.qi-site .qt-palette button:hover,.qi-site .qt-palette label:hover{background:#09252b}
+.qi-site .qt-controls label:focus-within{outline:3px solid #ffcd83}
+.qi-site .qt-controls select{font:inherit;cursor:pointer;padding:4px 0;margin:0;color:inherit;background:transparent;border:0;outline:0}
+.qi-site .qt-controls select option{background:#0e383c;color:#fffbea}
+.qi-site .qt-glass{cursor:crosshair}
+.qi-site .qt-controls #printCoast{width:36px;padding:0}
+.qt-glass #quietCoast svg{display:none}
+.qt-glass #quietCoast:before{content:"";width:12px;height:12px;transform:rotate(45deg);border:1.63px solid;border-radius:80% 80% 0 80%;margin:-3px 3px 0 0;background:radial-gradient(#fffbd9 0 20%,transparent 28%)}
+@media(prefers-reduced-motion:no-preference){
+ .qt-beacon{animation:q-beam 8.25s ease-in-out infinite}
+ @keyframes q-beam{0%,100%{opacity:.2}32%{opacity:.88}42%{opacity:1}75%{opacity:.3}}
+}
+@container qi (max-width:660px){
+ .qi-site .qt-palette{top:8px;right:8px}
+ .qi-site .qt-palette label,.qi-site .qt-palette button,.qi-site .qt-palette #printCoast{min-width:41px;min-height:41px;gap:4px;font-size:12px;padding:5px 9px}
+ .qi-site .qt-palette button svg{height:16px;width:16px}
+ .qi-site #points .qi-spot[data-id=tree]{top:30%}
+ .qi-site #points .qi-spot[data-id=flybrain]{top:33%}
+ .qi-site #points .qi-spot[data-id=firefly]{left:68%;top:48%}
+ .qi-site #points .qi-spot[data-id=fungi]{left:31%;top:50%}
+ .qi-site #points .qi-spot[data-id=ants]{top:69%}
+}
+@container qi (max-width:380px){
+ .qi-site .qi-map .qi-date{max-width:calc(100% - 76px);font-size:10.5px;padding:7px}
+ .qi-site .qt-palette:not(:has([aria-expanded=true])) #quietCoast span{display:none}
+ .qi-site .qi-spot[data-id=genesis]{top:18%;left:81%}
+}
+@container qi (max-width:970px){
+ .qi-site #mapPlate.qt-glass{overflow:visible;margin-bottom:65px}
+ .qi-site #mapPlate.qt-glass #panorama{border-radius:inherit}
+ .qi-site .qt-glass .qt-palette{top:calc(100% + 10px);right:0;left:0;justify-content:space-between}
+ .qi-site .qt-glass .qt-palette label,.qi-site .qt-glass .qt-palette button{color:var(--sea);background:var(--surface);border-color:var(--line)}
+ .qi-site .qt-glass .qt-palette select option{color:var(--sea);background:var(--surface)}
+ .qt-glass #quietCoast:before{background:radial-gradient(currentColor 0 20%,transparent 28%)}
+}
+/* 栖岛入口 */
+#gateway{max-width:966px;min-height:504px;border-radius:23px;grid-template-columns:1.16fr 1fr}
+#island{background:linear-gradient(#0b3444,#27726f,#092632);isolation:isolate;overflow:hidden}
+#welcomePrint{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;object-position:52% 44%}
+.qt-caption{position:absolute;bottom:0;left:0;right:0;display:flex;justify-content:space-between;gap:13px;align-items:center;color:#fff8de;padding:68px 26px 21px;letter-spacing:.12em;font:560 14px/1.6 "Songti SC","Noto Serif SC",serif;background:linear-gradient(transparent,#04232ed9)}
+.qt-caption time{letter-spacing:.035em;font-variant-numeric:tabular-nums}
+#gateway .formbox{padding:47px clamp(32px,4.3vw,55px)}
+#gateway h1{font:700 34px/1.36 "Songti SC","Noto Serif SC",serif;letter-spacing:.08em}
+#gateway #desc{margin:5px 0 27px;font-size:14px}
+#gateway label{font-size:14px;font-weight:540}
+#gateway input{background:var(--bg);outline-offset:3px}
+#gateway #pass{padding-right:55px}
+#gateway input::-ms-reveal{display:none}
+.qt-key{position:relative}
+#reveal{background:none;color:var(--muted);border:0;position:absolute;right:2px;top:50%;transform:translateY(-50%);width:43px;height:43px;display:grid;place-items:center}
+#reveal[aria-pressed=false] .cross{display:none}
+#reveal:focus-visible{outline-offset:-3px}
+#reveal:hover{color:var(--mint)}
+#gateway #mode{margin:16px auto -3px;padding:6px 10px}
+#gateway #submit{min-height:48px;font-weight:550}
+@media(max-width:720px){
+ #gateway{grid-template-columns:100%;max-width:440px;min-height:initial;border-radius:17px;margin-top:21px}
+ #island{height:clamp(159px,47vw,207px)}
+ #welcomePrint{object-position:50% 15%}
+ .qt-caption{display:none}
+ #gateway .formbox{padding:25px 27px}
+ #gateway h1{font-size:27px}
+ #gateway #desc{margin:4px 0 15px;font-size:13px}
+ #gateway label{font-size:13px;margin-top:14px}
+ #gateway #mode{margin:9px auto -4px;min-height:40px}
+}
+@media(max-width:420px) and (max-height:720px){
+ #gateway{margin-block:10px}#island{height:128px}
+ #gateway .formbox{padding:19px 21px}
+ #gateway #desc{margin-bottom:12px}
+ #gateway input{padding-block:10px}
+}
