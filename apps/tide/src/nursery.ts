@@ -1,4 +1,7 @@
 import * as T from 'three'
+import {reefTexture} from './cradle.ts'
+import {ovum} from './ovum.ts'
+import {larvalAge} from './fry.ts'
 import {applyGenes,makeFish} from './fish.ts'
 const {sin,cos,hypot,atan2,min,max}=Math
 const unit=(v:number)=>max(0,min(1,v))
@@ -11,7 +14,7 @@ export const growth=(p,now)=>{
 export const stageOf=(p,now)=>now>=p.elder?'老年':now>=p.mature?'成年':now>=p.grown?'幼鱼':'仔鱼'
 const slotX=(i,count)=>(i-(count-1)*.5)*13.4
 const slotY=(i)=>-4+2*i
-const stagger=1.18
+export const stagger=1.18
 // A shallow circuit in depth. Small changes of speed pair a faster tailbeat
 // with a forward dart, followed by a glide. No integration state to rewind.
 function track(vec,f,t,age,g,s,i,count){
@@ -42,120 +45,48 @@ export function swimYoung(a,f,t,life,now=life.now,age=now-f.born,count=f.count||
  track(q,f,t+.075,u+.075,g,s,i,count)
  track(d,f,t-.075,u-.075,g,s,i,count)
  const dx=q.x-d.x,dy=q.y-d.y,dz=q.z-d.z
- const r=atan2(dz,dx),pitch=atan2(dy,hypot(dx,dz)+.92)
+ const r=atan2(dz,dx)
+ const rest=atan2(dy,hypot(dx,dz)+.92)
+ const pitch=-.785+(.785+rest)*ease(u/.414)
  const speed=hypot(dx,dy,dz)/.15
- const beat=t*(6.95+sin(s))+s+.92*sin(t*(.265+.043*sin(s))*3.31+4*s)+3.2*ease(u/1.14)
+ const first=larvalAge(f,now)
+ const quick=1-first
+ const beat=t*(6.95+sin(s))+s+.92*sin(t*(.265+.043*sin(s))*3.31+4*s)+3.2*ease(u/1.14)+quick*(1.3*sin(4.52*t+s)+.41*sin(8.6*t+s))
  const bend=(dz*(q.x+d.x-2*p.x)-dx*(q.z+d.z-2*p.z))/(.14+dx*dx+dz*dz)*33
  a.pose(max(36,min(1564,p.x)),max(78,min(735,p.y)),p.z,r,pitch,beat%(Math.PI*200),bend,speed)
- a.obj.scale.multiplyScalar(g*(.025+.975*ease((u+.02)/1.24)))
+ // Start inside the membrane, facing its tear. Egg diameter is fixed
+ // even for families with different adult lengths.
+ const size=a.obj.scale.x*g
+ const folded=min(11.45,size)
+ a.obj.scale.setScalar(folded+(size-folded)*ease(u/1.24))
  const uniform=a.obj.material.uniforms
+ if(uniform.fingerling){
+  uniform.fingerling.value=first
+  // Draw over the empty film from the first transparent frame. Writing
+  // fry depth first would punch the silhouette out of the intact egg.
+  if(u<4)a.obj.renderOrder=1002+i
+  uniform.hatch.value=ease((u+.015)/.107)
+  uniform.power.value+=quick*(.058+.035*sin(t*4.52+s))
+ }
  if(uniform.youth)uniform.youth.value=1-unit((g-.23)/.77)
  if(uniform.marking)uniform.marking.value=f.marking
 }
 export function nursery(scene,clock,light){
  const geometry=new T.PlaneGeometry(1,1)
- // Each clutch occupies one leaf rosette and up to two translucent eggs.
+ // A reef shelf and up to two translucent eggs share the nursery atlas.
  // Two additional places per recent hatch allow the shell to fade in situ.
  const capacity=32
  const attr=new T.InstancedBufferAttribute(new Float32Array(capacity*4),4)
  geometry.setAttribute('clutch',attr)
  const eggs=new T.InstancedMesh(geometry,new T.ShaderMaterial({
-  transparent:true,depthWrite:false,uniforms:{t:clock,sun:light},
+  transparent:true,depthWrite:false,uniforms:{t:clock,sun:light,shelf:{value:reefTexture()}},
   vertexShader:`
    attribute vec4 clutch;
    varying vec2 st; varying vec4 egg;
    void main(){st=uv*2.-1.;egg=clutch;
     gl_Position=projectionMatrix*modelViewMatrix*instanceMatrix*vec4(position,1.);}
   `,
-  fragmentShader:`
-   varying vec2 st;varying vec4 egg;uniform float t,sun;
-   float disk(vec2 p,float r,float aa){return 1.-smoothstep(r-aa,r+aa,length(p));}
-   void main(){
-    if(egg.z>.5){
-     // Four ribbon leaves around a folded, waxy green cradle.
-     float h=st.y*.5+.5;
-     vec3 c=vec3(0.);float opacity=0.;
-     for(int i=0;i<4;++i){
-      float side=float(i)-1.5;
-      float u=h*(1.+abs(side)*(.16+.10*sin(egg.x+side)));
-      if(u>1.)continue;
-      float arch=sin(3.14159*u);
-      float bend=.12*sin(4.3*u+egg.x+sin(.69*t+egg.x))+.043*sin(1.8*t+side+u);
-      float x=st.x-side*(.047+.47*u)-bend*arch;
-      float width=.019+(.17+.053*cos(9.*u+side))*pow(max(0.,arch),.57);
-      float across=x/width;
-      float d=abs(across);
-      if(d>=1.)continue;
-      float edge=1.-smoothstep(.83,1.,d);
-      float ridge=pow(max(0.,1.-d),8.);
-      float sheen=.52+.48*sin(3.2*across+6.*u+side);
-      vec3 leaf=mix(vec3(.022,.132,.195),vec3(.19,.56,.47),.52*u+.33*sheen);
-      leaf+=vec3(.18,.185,.077)*(ridge+.68*pow(u,3.)+d*d*.5);
-      leaf*=.94+.055*sin(42.*u+3.2*d);
-      c=mix(c,leaf,edge);opacity=max(opacity,edge);
-     }
-     // Two overlapping bracts curl towards the shells, with a pale vein
-     // and a softly scalloped upper edge. Height is independent of stem length.
-     vec2 local=vec2(st.x*31.,(1.-h)*egg.y);
-     for(int i=0;i<2;i++){
-      float side=i==0?-1.:1.;
-      vec2 a=local-vec2(side*6.7,19.4);
-      vec2 b=vec2(a.x*.88-side*.47*a.y,a.y*.88+side*.47*a.x);
-      b.y+=.032*b.x*b.x;
-      float r=length(b/vec2(13.7,7.2));
-      float bract=1.-smoothstep(.91,1.,r);
-      vec3 jade=mix(vec3(.026,.186,.209),vec3(.45,.70,.39),clamp(.7-b.y*.077,0.,1.));
-      float vein=exp(-abs(b.y)*1.6);
-      float rib=cos(2.15*b.x+abs(b.y)*1.8);
-      jade+=vec3(.25,.27,.14)*(.64*vein+.11*rib+.65*smoothstep(.72,.96,r));
-      c=mix(c,jade,bract);opacity=max(opacity,bract);
-     }
-     if(opacity<.01)discard;
-     gl_FragColor=vec4(c*(.24+.76*sun),opacity*egg.w*smoothstep(0.,.16,h));
-     return;
-    }
-    // A soft membrane parts along a curved seam, then the halves drift apart.
-    float f=egg.y,age=egg.w;
-    float splitMembrane=smoothstep(0.,1.23,age);
-    float lift=smoothstep(.2,3.75,age);
-    float swing=sin(egg.x+2.6*t);
-    vec2 uv=st*2.;
-    float aa=clamp(fwidth(uv.x)*.59,.012,.14);
-    uv.y-=.84*lift;
-    float seam=.085*sin(6.*uv.y+egg.x)+.047*cos(11.*uv.y);
-    float gap=splitMembrane*(.39+.20*uv.y)+.34*lift;
-    float face=sign(uv.x-seam);
-    uv.x-=face*gap;
-    uv.x+=.029*swing*(1.-splitMembrane)*smoothstep(.65,1.,f)*uv.y;
-    uv.x*=1.+.135*uv.y;
-    float r=length(uv);
-    if(r>1.+aa)discard;
-    float opacity=(1.-smoothstep(1.-aa,1.+aa,r))*(1.-smoothstep(.83,3.8,age));
-    opacity*=mix(1.,smoothstep(-aa,aa,face*(uv.x-seam)),smoothstep(0.,.3,age));
-    float rim=smoothstep(.71,1.,r);
-    vec3 shell=mix(vec3(.94,.51,.19),vec3(.61,.86,.93),smoothstep(.04,.9,f));
-    vec3 c=shell*(.80+.21*uv.y);
-    float yolk=disk((uv+vec2(.10,.23))*vec2(1.,1.25),.52-.27*f,.08+aa);
-    c=mix(c,vec3(1.,.59,.15)+.19*uv.y,yolk);
-    // A spine curled around the yolk untucks as the silvery eye develops.
-    vec2 p=uv-vec2(.04*sin(t*1.15+egg.x),.015*swing);
-    float curl=abs(length((p+vec2(0.,.085))*vec2(.9,1.))-.42);
-    float spine=(1.-smoothstep(.046,.13+aa,curl))*smoothstep(-.35,.2,p.y-p.x);
-    float head=disk((p-vec2(.23,.23))*vec2(1.,1.12),.295,aa+.041);
-    float young=max(head,spine)*smoothstep(.12,.74,f);
-    c=mix(c,vec3(.84,.46,.18)+.22*p.y,young);
-    vec2 eye=p-vec2(.28,.29);
-    float pigment=smoothstep(.32,.79,f);
-    c=mix(c,vec3(.98,.94,.74),pigment*disk(eye,.194,aa));
-    c=mix(c,vec3(.026,.072,.13),pigment*disk(eye,.147,aa));
-    c+=.91*pigment*disk(eye-vec2(-.041,.057),.044,aa);
-    c=mix(c,vec3(.71,.88,.90),smoothstep(.10,.86,age));
-    c=mix(c,vec3(1.,.96,.81),.92*rim);
-    c+=vec3(.53,.63,.68)*disk((uv-vec2(-.32,.54))*vec2(1.,1.93),.174,.10+aa);
-    c+=vec3(.46,.60,.67)*disk(uv-vec2(-.53,.33),.064,.041+aa);
-    gl_FragColor=vec4(c*vec3(.36+.64*sun,.55+.45*sun,.71+.29*sun),opacity*(.79+.21*rim-.39*splitMembrane));
-   }
-  `
+  fragmentShader:ovum
  }),capacity)
  eggs.frustumCulled=false;eggs.visible=false;eggs.renderOrder=994;scene.add(eggs)
  const fry=new Map(),M=new T.Matrix4(),size=new T.Vector3()
@@ -163,7 +94,7 @@ export function nursery(scene,clock,light){
  function update(snapshot,base){
   const prev=life
   life=snapshot
-  kids=life.young
+  kids=[...life.young].sort((a,b)=>b.born-a.born||a.id-b.id)
   sites=life.nests.map(h=>({...h}))
   for(const [id,a] of fry)if(!kids.some(f=>f.id===id)){
    scene.remove(a.obj);a.obj.material.dispose();fry.delete(id)
@@ -172,7 +103,7 @@ export function nursery(scene,clock,light){
    if(!fry.has(f.id)){
     const mother=base.find(b=>b.id===f.mother),father=base.find(b=>b.id===f.father)
     const L=(mother.L+father.L)/2
-    const a=makeFish({k:f.k,L,seed:f.marking,genes:f.genes},clock,light)
+    const a=makeFish({k:f.k,L,seed:f.marking,genes:f.genes,growing:true},clock,light)
     a.obj.visible=false;fry.set(f.id,a);scene.add(a.obj)
    }
    // A live hatch is reported by a 15-second ecological snapshot. Start
@@ -204,12 +135,14 @@ export function nursery(scene,clock,light){
   for(const h of sites){
    const age=ageAt(h,now)
    // Live shells fade naturally back into the reef. A time-lapse keeps
-   // the natal plants as a stationary visual anchor throughout the clip.
+   // the ledge as a stationary visual anchor throughout the clip.
    if(now==null&&age>=14)continue
    transient ||= age>=0
-   const tall=max(57,(h.k===2?670:747)-h.y)+14
-   M.makeScale(62,tall,1).setPosition(h.x,900-h.y+14-tall*.5,158)
-   eggs.setMatrixAt(n,M);attr.setXYZW(n++,h.id,tall,1,now==null?1-ease((age-7)/7):1)
+   const floating=[1,4,5,7].includes(h.k)
+   const shift=floating?10:0
+   const tall=max(119,(h.k===2?681:760)-h.y)+46
+   M.makeScale(140,tall,1).setPosition(h.x,900-h.y+46-shift-tall*.5,158)
+   eggs.setMatrixAt(n,M);attr.setXYZW(n++,h.id,tall,floating?2:1,now==null?1-ease((age-7)/7):1)
    if((now??life.now)<h.laid)continue
    const progress=age>=0?1:unit(((now??life.now)-h.laid)/(h.hatch-h.laid))
    for(let i=0;i<h.count;i++){
@@ -219,7 +152,7 @@ export function nursery(scene,clock,light){
     M.makeRotationZ(-slotX(i,h.count)*.021+.086*sin(i*7.3+h.id))
     M.scale(size.set(d*2,d*2.78,1))
     M.setPosition(h.x+slotX(i,h.count),900-h.y-slotY(i),317+i)
-    eggs.setMatrixAt(n,M);attr.setXYZW(n++,h.id+i,progress,0,max(-1,opening))
+    eggs.setMatrixAt(n,M);attr.setXYZW(n++,h.id+i,progress,.25*i,max(-1,opening))
    }
   }
   eggs.count=n;eggs.visible=n>0
@@ -230,11 +163,18 @@ export function nursery(scene,clock,light){
   if(now!=null||transient||seek)showNests(now)
   seek=now!=null
   const limit=[2,6,12][level]
-  const forced=focus?.type==='young'&&kids.findIndex(s=>s.id===focus.id)>=limit
-  kids.forEach((f,i)=>{
+  // A small population budget must not hide a new hatch. Keep the
+  // selected brood together, even if the focus is an older youngster.
+  const selected=focus?.type==='young'?kids.find(f=>f.id===focus.id):null
+  const mate=selected&&kids.find(f=>f.nest===selected.nest&&f.id===(selected.id%2?selected.id-1:selected.id+1))
+  let spare=limit-Number(!!selected)-Number(!!mate)
+  kids.forEach(f=>{
    const a=fry.get(f.id)
    const age=now!=null?now-f.born:a.start!=null?max(0,clock.value-a.start):life.now-f.born
-   a.obj.visible=age>=stagger*(f.id%2)&&(i<limit-(forced?1:0)||(forced&&focus.id===f.id))
+   const priority=f===selected||f===mate
+   const inFrame=priority||spare>0
+   if(!priority&&inFrame)spare--
+   a.obj.visible=age>=stagger*(f.id%2)&&inFrame
    if(a.obj.visible||focus?.type==='young'&&focus.id===f.id)
     swimYoung(a,f,tick/15,life,now??life.now,age,a.count)
   })
@@ -243,7 +183,7 @@ export function nursery(scene,clock,light){
   if(!target||!life)return
   if(target.type==='young'){
    const obj=fry.get(target.id)?.obj
-   if(obj)return {x:obj.position.x,y:900-obj.position.y}
+   if(obj)return {x:obj.position.x,y:900-obj.position.y,length:obj.scale.x,visible:obj.visible}
   }else return life.nests.find(h=>h.id===target.id)
  }
  function hit(x,y,minRadius){

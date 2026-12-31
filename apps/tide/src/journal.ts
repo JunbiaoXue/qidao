@@ -1,6 +1,7 @@
 import {describeGenes,geneHighlights} from './traits.ts'
 import {families,filmOf} from './story.ts'
 import {species} from './fish.ts'
+import {earlyCaption,larvalAge} from './fry.ts'
 import {growth,stageOf} from './nursery.ts'
 import {clockCN} from './sky.ts'
 const $=(id:string)=>document.getElementById(id)!
@@ -85,7 +86,7 @@ export function journal(zoom,notify,film,portrait,followParent){
   const life=info.life,list=families(life),box=$('portrait'),rail=$('clutches')
   const item=list.find(h=>h.id===family)||list[0]
   family=item?.id||0
-  const mark=JSON.stringify([family,life.serial,life.hatched,life.departed,life.succession.deaths,life.events.at(-1),info.names])
+  const mark=JSON.stringify([family,Math.floor(life.now/3600),life.serial,life.hatched,life.departed,life.succession.deaths,life.events.at(-1),info.names])
   if(mark===revision)return
   revision=mark
   box.replaceChildren()
@@ -109,7 +110,7 @@ export function journal(zoom,notify,film,portrait,followParent){
   function face(f,label,sub,go?,historic?){
    const b=node(go?'button':'div','','profile')
    const img=node('img') as HTMLImageElement
-   img.alt='';img.src=portrait(f,historic?.marking??life.fish[f.id]?.marking??f.marking,!!f.born,historic?.genes??f.genes)
+   img.alt='';img.src=portrait(f,historic?.marking??life.fish[f.id]?.marking??f.marking,!!f.born,historic?.genes??f.genes,life.now)
    b.append(img,node('strong',label),node('small',sub))
    if(go)b.onclick=go
    return b
@@ -163,9 +164,9 @@ export function journal(zoom,notify,film,portrait,followParent){
    for(const y of offspring){
     const profile=node('div','','traitBio')
     const img=node('img') as HTMLImageElement
-    img.alt='';img.src=portrait(y,y.marking,true,y.genes)
+    img.alt='';img.src=portrait(y,y.marking,false,y.genes)
     const info=node('div')
-    info.append(node('strong',(nest?'预览 ':'' )+num(y.id)+' · 第 '+y.generation+' 代'),node('small',describeGenes(y.genes)))
+    info.append(node('strong',num(y.id)+' · 第 '+y.generation+' 代 · 成年示意'),node('small',describeGenes(y.genes)))
     profile.append(img,info)
     tab.append(profile,node('p',geneHighlights(y.genes,m.genes,f.genes),'traitSummary'))
     const chart=node('div','','traitChart')
@@ -190,7 +191,7 @@ export function journal(zoom,notify,film,portrait,followParent){
    tab.append(node('p','各项按 0 到 100 显示，越靠右色调越暖、花纹越密、体型越圆润或相应性格越明显。'+(nest?'预览使用这窝鱼的预定特征，不提前孵化。':''),'albumNote'))
    box.append(tab)
   }
-  if(kids.length)box.append(node('p','子代画像保留初生时的颜色。点开遗传特征，可对照双亲的体色、体型与性格。','albumNote'))
+  if(kids.length)box.append(node('p','子代画像随年龄变化。点开遗传特征，可看成年后的花纹示意，和双亲对照。','albumNote'))
  }
  function generations(){
   const {now:t,fish,succession:s}=info.life
@@ -337,7 +338,8 @@ export function journal(zoom,notify,film,portrait,followParent){
    set('which',num(f.id))
    lines('lifeLine',parents(f))
    lines('memoryLine','孵化于 '+stamp(f.born,true)+' '+clockCN(f.born))
-   set('personality','在育幼区自然摄食浮游生物。体长以双亲平均体长为基准。')
+   set('desc',earlyCaption(larvalAge(f,t)))
+   set('personality','体长以双亲平均体长为基准。')
    set('mealLog',t<f.mature?'预计 '+stamp(f.mature,true)+' 性成熟':'预计 '+stamp(f.depart,true)+' 迁往外礁')
   }
  }

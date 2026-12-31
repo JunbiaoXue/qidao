@@ -484,3 +484,17 @@ body:not(.quiet) #tourCaption{visibility:hidden}
 #list .podLink img{width:68px;max-width:24%}
 #list .podLink small{margin-left:auto}
 @media(max-width:375px){#list .podLink{gap:6px;padding-inline:8px}#list .podLink small{font-size:10px}#list .podLink img{width:48px}}
+
+#fryTools{display:flex;border-radius:40px;background:#073247ad;border:1px solid #e8fffc5c;padding:3px}
+#fryTools button{min-height:34px;padding:0 13px;font-size:13px;letter-spacing:.012em;border-radius:40px;color:#e7fffc}
+#fryTools button[aria-pressed=true]{background:#baefe5;color:#05344a;font-weight:560}
+@media(max-width:600px){
+ #fryTools button{padding:0 9px;font-size:12px}
+ .filmTop:has(#fryTools:not([hidden])){align-items:flex-start}
+ .filmTop:has(#fryTools:not([hidden])) #filmTitle{font-size:16px}
+}
+@media(max-width:450px){
+ #fryTools{position:absolute;left:50%;top:calc(var(--safeT) + 61px);transform:translateX(-50%);white-space:nowrap}
+ #fryTools button{padding:0 15px;font-size:13px}
+}
+@media(max-height:500px){#fryTools button{min-height:30px}}

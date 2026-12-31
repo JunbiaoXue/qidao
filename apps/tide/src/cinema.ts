@@ -1,8 +1,9 @@
 import * as T from 'three'
 import {pursuit,duration} from './pursuit.ts'
-import {nursery} from './nursery.ts'
+import {nursery,stagger} from './nursery.ts'
 import {sampleFilm,type Film} from './story.ts'
 import {species} from './fish.ts'
+import {larvalAge,earlyCaption} from './fry.ts'
 import {clockCN} from './sky.ts'
 const $=(id:string)=>document.getElementById(id)!
 const smooth=(x:number)=>{const t=Math.min(1,Math.max(0,x));return t*t*(3-2*t)}
@@ -13,6 +14,7 @@ export function cinema(scene,light,close,photo){
  const group=new T.Group()
  const clock={value:0}
  const play=$('play')
+ let focus=0
  let item:Film,stage=null,playing=false,s=0,auto=false,chase=false,length=0
  const set=(on:boolean)=>{
   playing=on
@@ -28,15 +30,39 @@ export function cinema(scene,light,close,photo){
  $('photo').onclick=photo
  $('exitFilm').onclick=()=>close(true)
  $('backLive').onclick=()=>close(false)
- slider.onpointerdown=()=>{auto=playing;set(false)}
+ let dragging=false
+ slider.onpointerdown=e=>{
+  dragging=true;auto=playing;set(false)
+  slider.setPointerCapture(e.pointerId)
+ }
  slider.oninput=()=>{s=Number(slider.value);set(false)}
- slider.onpointerup=()=>{if(auto&&s<length)set(true);auto=false}
- slider.onpointercancel=()=>{auto=false}
+ slider.onpointerup=()=>{
+  s=Number(slider.value);dragging=false
+  if(auto&&s<length)set(true)
+  auto=false
+ }
+ slider.onpointercancel=()=>{dragging=auto=false}
+ slider.onlostpointercapture=()=>{dragging=auto=false}
  function start(total:number){
-  s=0;auto=false;length=total
+  s=0;dragging=auto=false;length=total
   player.hidden=false;document.body.classList.add('watching')
   slider.max=String(total);slider.value='0';slider.style.setProperty('--progress','0%')
   $('chaseTools').hidden=!chase
+  const rail=$('fryTools')
+  focus=0;rail.hidden=chase;rail.replaceChildren()
+  if(!chase){
+   const buttons=[0,...item.young.map(v=>v.id)]
+   for(const id of buttons){
+    const b=document.createElement('button')
+    b.textContent=id?'#'+id:'同窝'
+    b.setAttribute('aria-pressed',String(id===0))
+    b.onclick=()=>{
+     focus=id
+     Array.from(rail.children).forEach(el=>el.setAttribute('aria-pressed',String(el===b)))
+    }
+    rail.append(b)
+   }
+  }
   set(true);play.focus({preventScroll:true})
  }
  $('showWide').onclick=()=>{if(chase)$('showWide').setAttribute('aria-pressed',String(stage.toggleAngle()))}
@@ -69,7 +95,7 @@ export function cinema(scene,light,close,photo){
   if(playing)s=Math.min(s+dt,length)
   if(playing&&s>=length)set(false)
   put('filmLength',pad(s)+' / '+pad(length)+'s')
-  slider.value=String(s)
+  if(!dragging&&Math.abs(Number(slider.value)-s)>=.004)slider.value=String(s)
   slider.style.setProperty('--progress',(s/length*100).toFixed(2)+'%')
   clock.value=s
   if(chase){
@@ -84,13 +110,38 @@ export function cinema(scene,light,close,photo){
   put('filmDate',day+' '+clockCN(at)+' · '+label)
   put('filmPhase',phase)
   stage.animate(s*15,null,at)
-  // Keep the shell large enough to see the eyes before both fry move away.
-  const emerge=smooth((s-9.8)/5.5)
-  const grow=smooth((s-21)/9)
-  const w=102-19*smooth(s/8)+emerge*133+grow*292
-  const h=86-17*smooth(s/8)+emerge*103+grow*160
-  const z=Math.max(1,Math.min(13,width/(scale*w),height/(scale*h*1.38)))
-  return {x:n.x,y:n.y-4-31*emerge-34*grow+Math.min(28,height*.046)/(z*scale),z}
+  // The film follows the actual poses, even during the second hatch.
+  // Before emergence, the selected fish is still inside its own shell.
+  const selected=item.young.filter(f=>focus===0||f.id===focus)
+  const siblings=n.count
+  let left=Infinity,right=-Infinity,top=Infinity,bottom=-Infinity,extent=0
+  const hatch=smooth((s-9.56)/2.11)
+  for(const kid of selected){
+   const i=kid.id%2
+   const head=stage.position({type:'young',id:kid.id})
+   const x0=n.x+(i-(siblings-1)*.5)*13.4,y0=n.y-4+2*i
+   const a=head?.visible?smooth((at-n.hatch-stagger*i+.019)/.66):0
+   const x=a?x0+(head.x-x0)*a:x0
+   const y=a?y0+(head.y-y0)*a:y0
+   const len=a?18+(head.length-18)*a:18
+   left=Math.min(left,x-.55*len);right=Math.max(right,x+.55*len)
+   top=Math.min(top,y-.53*len);bottom=Math.max(bottom,y+.53*len)
+   extent=Math.max(extent,len)
+  }
+  const close=focus>0
+  const dw=right-left,dh=bottom-top
+  const w=Math.max(close?43:73,dw+(close?.61:.79)*extent)+16*(1-smooth(s/7))
+  const h=Math.max(close?29:37,dh+extent*(close?.19:.27))+(close?6:11)*(1-smooth(s/7))
+  const room=Math.max(.41,Math.min(.71,1-232/height))
+  const z=Math.max(1,Math.min(24,width/(scale*w),height*room/(scale*h)))
+  const y=(top+bottom)*.5+Math.min(39,height*(width<=450?.011:.047))/(z*scale)
+  const age=larvalAge(selected[0],at)
+  const tip=s<8?'随孵化进度重现，留意膜内逐渐变深的眼点。':
+   s<10?'卵膜轻轻震动，卷着的尾端开始松开。':
+   s<14&&siblings>1?'两尾错开约一秒破膜。试着单独跟一尾。':
+   earlyCaption(age)
+  put('filmHint',tip)
+  return {x:(left+right)*.5,y:y+1.4*(1-hatch),z}
  }
  return {get active(){return !!stage},get chasing(){return chase},open,openChase,end,draw,toggle,
   get filename(){return chase?'一尾之距-'+s.toFixed(1)+'s':(item.preview?'孵化预演':'成长回看')+'-第'+item.nest.id+'窝-'+s.toFixed(1)+'s'}}
