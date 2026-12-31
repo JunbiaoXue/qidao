@@ -5,6 +5,7 @@
   const txt=(id,v)=>{const e=$(id),s=String(v);if(e.textContent!==s)e.textContent=s}
   const S=Slide,off=document.documentElement.dataset.mode==='offline',cv=$('slide'),c=cv.getContext('2d',{alpha:false})
   const lens=Microscope.create((w,h)=>{const b=el('canvas');b.width=w;b.height=h;return b})
+  let finder
   const tips={
     food:['点侧前方，投下绿色 B★。靠近后观察「摄入投食」是否增加。','在前方投食'],
     repel:['点它前方，放入粉色 F。它会尝试朝浓度更低的一侧游。','在前方放排斥剂'],
@@ -27,7 +28,7 @@
     const b=$('layer-'+name)
     b.onclick=()=>{
       layers[name]=!layers[name];b.setAttribute('aria-pressed',String(layers[name]));dirty=true
-      if(name==='map'&&layers.map&&zoom!==1){zoom=1;setChoice('#zoom button','zoom',zoom)}
+      if(name==='map'&&layers.map&&zoom!==1){zoom=1;resize();setChoice('#zoom button','zoom',zoom)}
       if(s)habitat()
     }
   }
@@ -178,6 +179,7 @@
     const first=s.events[0],log=s.serial+'|'+first.at+'|'+first.msg+'|'+s.events.length
     if(log!==logKey){insertLog($('recent'),s.events.slice(0,3));logKey=log}
     flags();lab?.update(snapshot)
+    finder?.add(snapshot)
   }
   function dialog(section,title){
     if(section!=='help'&&!s){flash('正在读取观察数据');return}
@@ -225,12 +227,12 @@
     b.onclick=()=>changeKind(b.dataset.kind)
   }
   for(const b of all('#level button'))b.onclick=()=>{level=+b.dataset.level;setChoice('#level button','level',level);dirty=true}
-  for(const b of all('#zoom button'))b.onclick=()=>{zoom=+b.dataset.zoom;setChoice('#zoom button','zoom',zoom);dirty=true;draw()}
+  for(const b of all('#zoom button'))b.onclick=()=>{zoom=+b.dataset.zoom;resize();setChoice('#zoom button','zoom',zoom);dirty=true;draw()}
   $('trail').onclick=()=>{trail=!trail;$('trail').setAttribute('aria-pressed',String(trail));dirty=true}
   $('sites').onclick=()=>{sites=!sites;$('sites').setAttribute('aria-pressed',String(sites));$('qd-sites').setAttribute('aria-pressed',String(sites));dirty=true;if(sites)flash('金点是为 B 充能的 A–E 位点')}
   function coordinates(e){
     const b=cv.getBoundingClientRect()
-    return {x:S.clamp(view.ox+(e.clientX-b.left)*48/(b.width*zoom),0,47.9999),y:S.clamp(view.oy+(e.clientY-b.top)*32/(b.height*zoom),0,31.9999)}
+    return {x:S.clamp(view.ox+(e.clientX-b.left)*cv.width/(b.width*view.u),0,47.9999),y:S.clamp(view.oy+(e.clientY-b.top)*cv.height/(b.height*view.u),0,31.9999)}
   }
   cv.onpointermove=e=>{if(lab?.review){mouse=null;grab=null;return}if(!view||!online||!s.admin||e.pointerType==='touch')return;mouse={x:e.clientX,y:e.clientY};dirty=true}
   cv.onpointerleave=()=>{mouse=null;dirty=true}
@@ -298,6 +300,10 @@
     }catch(e){flash(e.message)}finally{pending--}
   }
   function resize(){
+    if(window.Diopter?.fitDesk){
+      if(Diopter.fitDesk(cv,zoom,false)){dirty=true;view=null;mouse=null;grab=null}
+      return
+    }
     const w=Math.max(1,Math.min(2100,Math.round(cv.getBoundingClientRect().width*Math.min(devicePixelRatio||1,2))))
     if(cv.width!==w){cv.width=w;cv.height=Math.round(w*2/3);dirty=true}
   }
@@ -306,7 +312,7 @@
     const pointer=mouse&&view&&s.admin&&!lab?.review?{...coordinates({clientX:mouse.x,clientY:mouse.y}),color:teaching?S.colors[CiliateBrain.ids[selected]]:S.colors[kind],level:teaching?1:level}:null
     view=lens.draw(c,cv.width,cv.height,s,pose,zoom,time,{trail,sites,pointer:palm.active?null:pointer,handCursor:lab?.review?null:palm.cursor(pointer),stream:layers.stream,labels:layers.map,sensors:layers.feel,foodMap:layers.food||palm.food,width:cv.clientWidth})
     const units=zoom===1?4:2
-    $('bar').style.width=units*zoom/48*cv.clientWidth+'px'
+    $('bar').style.width=units*view.u/cv.width*cv.clientWidth+'px'
     txt('ruler',units+' 格');dirty=false
   }
   function frame(t){
@@ -325,13 +331,15 @@
         pose.x+=b*(p.x-pose.x);pose.y+=b*(p.y-pose.y);pose.a+=b*S.angle(p.a-pose.a)
         time+=dt*s.speed/20
       }else if(s&&online)pose={x:s.cell.x,y:s.cell.y,a:s.cell.a}
-      if(s&&(dirty||s.run&&online)&&t-lastPaint>(reduced?60:14)){draw();lastPaint=t}
+      if(!finder?.open&&s&&(dirty||s.run&&online)&&t-lastPaint>(reduced?60:14)){draw();lastPaint=t}
     }
     requestAnimationFrame(frame)
   }
   $('sub').textContent=off?'双泉岩湾 · 离线':'双泉岩湾 · 单体观察室'
   changeKind('food');flags();resize()
-  new ResizeObserver(resize).observe(cv)
+  if(!off)finder=window.QiFinder?.attach(false,()=>{dirty=true;resize()})
+  new ResizeObserver(resize).observe(window.Diopter?.fitDesk?cv.parentElement:cv)
+  addEventListener('resize',resize)
   document.addEventListener('visibilitychange',()=>{
     prev=performance.now()
     if(document.hidden&&off&&online)save()

@@ -30,6 +30,14 @@ function brand(id,route,source,names) {
   let out=source;
   const put=(fragment,value)=>{out=out.replace(fragment,()=>value)};
   if (route==='/' || route==='/index.html') {
+    // The shared viewfinder is optional. Standalone apps retain the
+    // original control desk, including when a lens module is unavailable.
+    if(id==='ciliate'||id==='flybrain'){
+      const subject=id==='ciliate'?['cell-art','drop']:['fly-shell','fly-art','orchard-floor','orchard'];
+      const optics=['diopter',...subject,'finder-field','finder-record','finder-panel','finder-plate','finder'];
+      const tags='<link rel="stylesheet" href="/finder.css">'+optics.map(n=>'<script defer src="/'+n+'.js"></script>').join('');
+      if(!out.includes('src="/finder.js"'))put('<script defer src="app.js',tags+'<script defer src="app.js');
+    }
     put(/<title>[^<]*<\/title>/,'<title>'+name+' · 栖岛</title>');
     switch(id) {
       case 'ants':
