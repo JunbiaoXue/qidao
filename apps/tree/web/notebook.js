@@ -27,7 +27,7 @@ window.TreeNotebook=function({open,close,main,compare}){
   return {scale:Math.min(7.6,299/h,301/span),dx:425,dy:352,rootScale:clamp(228/Math.max(8,...frames.map(f=>f.root)),2,32)}
  };
  const draw=async(el,f,angle,camera,token)=>{
-  const sky=await P.sky(P.season(f));
+  const sky=await P.sky(P.season(f),P.night(f));
   if(job!==token||!el.isConnected)return false;
   P.draw(el.getContext('2d'),f,angle,0,f.climate,sky,camera);return true
  };
@@ -86,7 +86,7 @@ window.TreeNotebook=function({open,close,main,compare}){
    '<div class="windowwood"><canvas id="sheet" width="1470" height="615" aria-label="日影回放"></canvas><span id="sheetDate"></span></div>'+
    slider(0,list.length-1,locate===-1?list.length-1:locate)+'<p id="sheetState" role="status"></p>'+
    '<div class="links"><button class="primary" id="showPast">与主树对照</button><button id="saveImage">下载这一帧</button></div>'+
-   '<p class="small">全岛共享 · 共 '+index.count+' 日。'+label+'每日在上海时间中午 12 点至 13 点间自动记录一次。跨设备回看时从当日状态重建画面，整段回放共用同一比例，种子单独放大。个人照片与手记仍留在原浏览器。</p>';
+   '<p class="small">全岛共享 · 共 '+index.count+' 日。'+label+'每个生长日的中午自动记录一次。跨设备回看时从当日状态重建画面，整段回放共用同一比例，种子单独放大。个人照片与手记仍留在原浏览器。</p>';
   $('plateYear').onchange=e=>archive(+e.target.value,null,angle);
   const cache=new Map();let current;
   async function frame(){

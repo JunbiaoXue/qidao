@@ -71,3 +71,54 @@ a.primary{background:var(--green);color:#fff9e8}
 }
 @media(max-width:360px){.notetop .choices:nth-child(2){margin-left:0}.observatory small{display:none}.observatory button{font-size:13px}}
 @media(pointer:coarse){.choices button,.filmrow button,.kinwood button,.links button,.observatory button{min-height:44px}}
+
+/* Daylight controls float above the painting, clear of the plant. */
+:root{--paper:#f6f6ed;--ink:#183d32;--green:#174d41;--rule:#d5ddcd;--rust:#a75427}
+body{background:radial-gradient(ellipse at 48% 37%,#fffdf6 0,transparent 70%)}
+header{background:#f9faf4b8}
+.wrap{width:min(1336px,92vw)}
+.mast{height:62px}
+.intro{margin:22px 0 19px}
+.scene{background:linear-gradient(115deg,#143c32,#14372e);box-shadow:0 13px 28px -22px #12302580}
+.badge,.sceneTools button,#pace button{background:#0d291f9e;border:1px solid #fff6df4a;color:#fffcef;backdrop-filter:blur(11px);box-shadow:0 2px 7px #102d1f15}
+#date{letter-spacing:.015em;font-variant-numeric:tabular-nums;font-weight:500}
+#clockMark{background:#12241c75;font-weight:450}
+#pace{position:absolute;display:flex;align-items:center;gap:8px;z-index:2;right:16px;bottom:14px}
+#pace button{font-size:14px;min-height:39px;gap:7px;padding:6px 14px;border-radius:30px;font-weight:550}
+#speed svg:last-child{width:14px}
+#pace #speed:hover,.sceneTools button:hover{background:#10372edb;color:#fff}
+#pace.active #speed{background:#ffe6a9;color:#46301f;border-color:#ffefbb}
+#pace #resume{background:#0a271dd6}
+#pace #resume:hover{background:#123c31}
+#modal .rateIntro{margin:0 0 15px;color:#526354}
+.rates{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:9px}
+.rates button{flex-direction:column;gap:2px;border:1px solid #d4ddce;border-radius:13px;background:#fffef8;padding:10px 4px}
+.rates strong{font-size:19px;font-weight:560;font-variant-numeric:tabular-nums}
+.rates span{font-size:12px;opacity:.87}
+.rates button[aria-pressed=true]{background:var(--green);border-color:var(--green);color:#fffceb}
+.rates button:hover{border-color:var(--green)}
+#limit{margin:18px 0 0;display:flex;align-items:center;justify-content:space-between;gap:15px;font-size:14px}
+#limit select{width:52%;margin:0;padding:8px}
+#confirmPace{width:100%;padding:11px 16px;font-size:15px}
+#rateNote{margin:12px 0 16px;line-height:1.7;min-height:1.7em}
+#playRate{font-weight:650;min-width:40px;background:#fff9;padding:4px 8px;border:1px solid #d7dcc9;border-radius:32px;font-variant-numeric:tabular-nums}
+#preview .line{gap:9px}
+@media(max-width:800px){.wrap{width:94vw}.mast{height:54px}.intro{margin:16px 0 13px;gap:12px}}
+@media(max-width:540px){
+ #pace{right:9px;bottom:9px;gap:5px}#pace button{min-height:35px;font-size:12px;padding:5px 9px;gap:4px}
+ #pace #resume{font-size:11px}#clockMark{bottom:10px;left:9px;font-size:11px}
+ #date{font-size:11px;padding:6px 9px}.rates{grid-template-columns:repeat(2,minmax(0,1fr))}
+ .rates button{padding:7px}.rates strong{font-size:17px}
+ .rates span{font-size:12px}.sceneTools{gap:5px}#preview .line{gap:4px}
+ .intro .eyebrow{font-size:12px}
+ #land{aspect-ratio:1.08}
+}
+@media(max-width:370px){#pace.active~#clockMark{display:none}#date{font-size:10px}#limit{gap:5px;font-size:13px}}
+
+@media(max-width:630px){
+ #land[data-angle="soil"] #pace{right:auto;left:9px;bottom:8px}
+ #land[data-angle="soil"] #clockMark{display:none}
+}
+@media(max-width:430px){
+ #land[data-angle="soil"]{aspect-ratio:1}
+}

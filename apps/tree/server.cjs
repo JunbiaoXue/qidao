@@ -3,6 +3,7 @@ const fs=require('node:fs'),path=require('node:path'),http=require('node:http'),
 const {DatabaseSync}=require('node:sqlite');
 const E=require('./engine.js');
 const kind=process.env.WORLD_KIND,tree=kind==='tree';
+const tempo=tree?require('./web/tempo.js'):null;
 if(!['tree','ants'].includes(kind))throw Error('Unknown world');
 process.umask(0o077);
 const store=path.resolve(process.env.WORLD_DATA||'data'), socket=path.join(store,'app.sock');
@@ -94,7 +95,9 @@ function antNews(v){
  return Array.from(unique.values()).sort((a,b)=>a.hour-b.hour).map(e=>({key:'ant:'+e.id+':'+e.hour+':'+e.type,title:e.title,detail:e.text||v.stage,sim:'模拟第 '+(1+Math.floor(e.hour/24))+' 天',hour:e.hour,ant:e.ant||0,type:e.type}))
 }
 function summary(){
- if(tree){const s=E.summary(world);s.archive=photos.summary();if(timer.tick<24)s.clock='落种 '+timer.tick+' 小时';s.events.reverse();return s}
+ if(tree){const s=E.summary(world);s.archive=photos.summary();if(timer.tick<24)s.clock='落种 '+timer.tick+' 小时';s.events.reverse();
+  if(timer.simulated||timer.speed>1)s.clock+=' · '+timer.speed+'×';
+  return s}
  const v=current(),c=v.counts;
  return {running:timer.running&&!v.ended,clock:'模拟第 '+number(v.day)+' 天 · '+v.season,summary:v.ended?'这一巢已结束，留下了完整的生活记录。':v.stage+'。'+(c.workers?'巢中有 '+number(c.workers)+' 只工蚁，完成了 '+number(v.stats.deliveries)+' 次交付。':c.eggs+c.larvae+c.pupae?'蚁后正在独自照料第一窝。':v.nest.sealed?'巢口已经封上，蚁后独自守在地下。':v.hour?'蚁后正在泥土里开挖第一间巢室。':'一只刚落地的蚁后在草丛间寻找安身处。'),metrics:[{label:'工蚁',value:number(c.workers)+' 只'},{label:'卵 / 幼虫 / 蛹',value:[c.eggs,c.larvae,c.pupae].join(' / ')}],cursor:{tick:v.hour,born:v.stats.born,laid:v.stats.laid},events:antNews(v).filter(e=>v.milestones.some(m=>e.hour===m.hour&&e.type===m.type)||['evac','winter','spring','flight','end','deathQueen'].includes(e.type)).slice(-24)};
 }
@@ -109,13 +112,14 @@ function commit(reason){
    for(const e of antNews(current()))if(e.hour===timer.tick)pinEvent.run(e.key,e.hour,JSON.stringify(e));
   }
   // Keep the current 7 days hourly, a year daily, and monthly checkpoints thereafter.
-  if(timer.tick%24===0){
+  if(timer.tick%24===0||tree){
    trim.run(timer.tick-24*7,24,'auto');
    trim.run(timer.tick-365*24,720,'auto');
   }
-  db.exec('COMMIT')
+  db.exec('COMMIT');pendingTree=false
  }catch(e){db.exec('ROLLBACK');throw e}
 }
+let pendingTree=false;
 if(!existing)commit('start');
 function readWeather(){
  return new Promise(resolve=>{
@@ -151,26 +155,54 @@ function localClimate(target){
 let lastClockSave=timer.stamp;
 function progress(){
  const now=Date.now();
- if(!tree&&!timer.running){timer.stamp=now;return}
+ if(tree){
+  tempo.advance(timer,now,tick=>{
+   const target=timer.createdMs+tick*hour;
+   const sky=timer.simulated?null:localClimate(target);
+   E.advance(world,1,sky);cache=null;pendingTree=true;return world.stage
+  },done=>{
+   // A fast run needs one durable checkpoint per day, not thousands of
+   // full history copies. A restart replays uncommitted hours from its stamp.
+   if(done||timer.speed<1440||E.cal(timer.createdMs+timer.tick*hour).hour===12){
+    commit('auto');lastClockSave=now
+   }
+  });
+  if(now-lastClockSave>=60000){
+   if(pendingTree)commit('auto');else clockSave.run(JSON.stringify(timer));
+   lastClockSave=now
+  }
+  return
+ }
+ if(!timer.running){timer.stamp=now;return}
  const real=Math.max(0,now-timer.stamp);
  timer.stamp=now;
  timer.carry+=real*timer.speed/hour;
- const n=Math.min(tree?24:48,Math.floor(timer.carry));
+ const n=Math.min(48,Math.floor(timer.carry));
  for(let i=0;i<n;i++){
-  const target=timer.createdMs+(timer.tick+1)*hour;
-  const sky=tree?localClimate(target):null;
-  E.advance(world,1,sky);cache=null;timer.tick++;timer.carry-=1;
-  if(!tree&&current().ended)timer.running=false;
+  E.advance(world,1,null);cache=null;timer.tick++;timer.carry-=1;
+  if(current().ended)timer.running=false;
   commit('auto');lastClockSave=now;
   if(!timer.running)break;
  }
  if(now-lastClockSave>60000){clockSave.run(JSON.stringify(timer));lastClockSave=now}
 }
 if(!tree&&existing)timer.stamp=Date.now(); // the simulated season freezes during a power loss
-function state(admin){return {admin,view:current(),weather:tree?freshness():null,createdMs:timer.createdMs,updated:Date.now(),running:timer.running,speed:timer.speed,tick:timer.tick,portion:Math.min(1,timer.carry),preview:false}}
+function state(admin,light=false){
+ const simulated=tree&&(timer.simulated||timer.speed>1);
+ let view=current();
+ if(light){
+  const f=view.frames.find(x=>x.at<=view.at-55*24*hour)||view.frames.at(-1);
+  view={...view,frames:f?[f]:[]}
+ }
+ return {admin,view,weather:tree?(simulated?{...(view.climate?.estimate?view.climate:E.weatherAt(world,view.at)),estimate:true}:freshness()):null,
+  ...(tree?{simulated:!!simulated,run:timer.run||null,reached:timer.reached||null}:{}),createdMs:timer.createdMs,updated:Date.now(),running:timer.running,speed:timer.speed,tick:timer.tick,portion:Math.min(1,timer.carry),preview:false}}
 function apply(action,body){
  progress();
  if(tree){
+  if(action==='speed'){
+   if(timer.carry>=1)throw Error('Catching up');
+   tempo.choose(timer,world.stage,body.value,body.goal);commit('setting');lastClockSave=timer.stamp;return
+  }
   if(action!=='name'||typeof body.name!=='string'||body.name.length>72)throw Error('Bad action');
   const copy=structuredClone(world);
   E.control(copy,action,body);world=copy;
@@ -190,7 +222,10 @@ const app=http.createServer({maxHeaderSize:8192},(req,res)=>{
   const url=new URL(req.url,'http://localhost'),route=url.pathname;
   if(req.method==='GET'){
    if(assets.has(route)){const [mime,b]=assets.get(route);res.writeHead(200,{'Content-Type':mime});return res.end(b)}
-   if(route==='/api/state')return send(state(admin));
+   if(route==='/api/state'){
+    if(tree&&timer.speed>1)progress();
+    return send(state(admin,tree&&url.searchParams.get('light')==='1'))
+   }
    if(route==='/api/summary')return send(summary());
    if(tree){
     if(route==='/api/copy')return send(world);
@@ -237,12 +272,16 @@ function listen(){
 }
 function finish(){
  app.close();
- if(busyToken){progress();clockSave.run(JSON.stringify(timer));db.close();fs.unlinkSync(lock)}
+ if(busyToken){progress();if(tree&&pendingTree)commit('auto');else clockSave.run(JSON.stringify(timer));db.close();fs.unlinkSync(lock)}
  process.exit(0)
 }
 async function start(){
  if(tree)await updateWeather();
- progress();listen();setInterval(progress,3000);if(tree)setInterval(updateWeather,300000);
+ progress();listen();
+ if(tree){
+  const pulse=()=>{progress();setTimeout(pulse,timer.carry>=1?20:timer.speed>=8640?250:timer.speed>=1440?900:3000)};
+  pulse()
+ }else setInterval(progress,3000);if(tree)setInterval(updateWeather,300000);
  process.on('SIGTERM',finish);process.on('SIGINT',finish);
 }
 start().catch(e=>{console.error(e.message);process.exit(1)});
