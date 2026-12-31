@@ -61,3 +61,51 @@ sc.destroy();
 const rr=create(true);rr.at(1198);rr.step(6);rr.at(1199);rr.step(20);
 assert.equal(rr.sc.state().t,0);assert.equal(rr.sc.state().poses.get(5).route.length,0);rr.sc.destroy();
 console.log('PASS pause and reduced motion');
+
+// Care is camera work, not a simulation step. Validate the world-space
+// footfalls and the actual ends of both segmented antennae.
+for(const [tick,stage] of [[233,'egg'],[390,'larva'],[969,'pupa']]){
+ const {sc,at,step}=create();
+ const frame=at(tick),unchanged=JSON.stringify(frame);
+ sc.macro(1);
+ const visited=new Set();
+ let prior=null,stationary=0,sampled=0,focus=0;
+ for(let n=0;n<805;n++){
+  const {cam,poses}=step(),q=poses.get(1),look=q.look;
+  assert.ok(look);assert.equal(q.feet.length,6);
+  if(n===80)focus=cam.k;
+  if(n>80)assert(Math.abs(focus-cam.k)<1e-6,'autofocus should not pump on the brood');
+  assert(q.contacts.filter(f=>f.until).length<=3);
+  if(prior)for(let i=0;i<6;i++){
+   const a=q.feet[i],b=prior[i],d=Math.hypot(a.x-b.x,a.y-b.y);
+   assert(d<1.65,'foot jump at '+n+'/'+i+': '+d);
+   if(a.planted&&b.planted){stationary++;assert(d<1e-6,'slip')}
+   for(const child of poses.values())if(child.a.stage==='egg'){
+    const dx=a.x-child.sx,dy=a.y-child.sy;
+    const x=(dx*Math.cos(child.rot)+dy*Math.sin(child.rot))/(4.38*child.s);
+    const y=(dy*Math.cos(child.rot)-dx*Math.sin(child.rot))/(2.38*child.s);
+    assert(Math.hypot(x,y)>=1,'foot covers egg')
+   }
+  }
+  prior=[...q.feet];
+  if(look.brush<.8)continue;
+  const child=poses.get(look.id);
+  assert.equal(child.a.stage,stage);
+  visited.add(look.id);
+  if(stage==='egg')assert(Math.abs(child.rot-child.angle)>.07);
+  assert.equal(look.tips.length,2);
+  for(const t of look.tips){
+   const dx=t.x-child.sx,dy=t.y-child.sy;
+   const x=(dx*Math.cos(child.rot)+dy*Math.sin(child.rot))/(stage==='egg'?4.38*child.s:look.radius);
+   const y=(dy*Math.cos(child.rot)-dx*Math.sin(child.rot))/(stage==='egg'?2.38*child.s:look.radius);
+   const distance=Math.hypot(x,y);
+   assert(distance>.74&&distance<1.3,'tip lost contact');
+   sampled++
+  }
+ }
+ assert(visited.size>=(stage==='larva'?1:3));assert(sampled>100);assert(stationary>2000);
+ assert.equal(JSON.stringify(frame),unchanged);
+ sc.pause(true);assert.equal(step(4).poses.get(1).look,null);
+ sc.destroy();
+ console.log('PASS first brood',stage,visited.size,'visited',stationary,'planted',sampled,'contact points')
+}
