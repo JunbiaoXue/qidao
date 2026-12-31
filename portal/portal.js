@@ -11,6 +11,11 @@ const files={
  '/':['index.html','text/html'],
  '/portal.css':['portal.css','text/css'],
  '/portal.js':['client.js','text/javascript'],
+ '/film.css':['film.css','text/css'],
+ '/home.css':['home.css','text/css'],
+ '/film.js':['film.js','text/javascript'],
+ '/plates.js':['plates.js','text/javascript'],
+ '/home.js':['home.js','text/javascript'],
  '/favicon.svg':['favicon.svg','image/svg+xml'],
  '/favicon.ico':['favicon.ico','image/x-icon'],
  '/favicon-32.png':['favicon-32.png','image/png'],
@@ -116,6 +121,7 @@ async function run(req,res){
   if(get&&/^\/apps\/[a-z0-9-]+\/?$/.test(r))return redirect('/');
   return reject(401);
  }
+ if(get&&r==='/bay.js')return file('bay.js','text/javascript');
  if(get&&r==='/api/me')return json({name:user.name,admin:user.role==='admin',mode:personal.mode(user.id),...catalog.listing()});
  if(r==='/api/manage'){
   if(user.role!=='admin')return reject();
@@ -133,7 +139,32 @@ async function run(req,res){
   const snap=await island.snapshot(user.id);
   if(auth.user(token)?.id!==user.id)return reject(401);
   const data=catalog.filter(snap);
-  return json({...data,personal:personal.get(user.id,data)})
+  let album=[];
+  if(island.almanac){
+   try{album=island.almanac.overview(data.apps,Date.now()-86400000)}
+   catch{console.warn('Island album unavailable')}
+  }
+  return json({...data,album,personal:personal.get(user.id,data)})
+ }
+ if(r==='/api/island/film'&&get){
+  if(!island?.almanac)return reject(503);
+  const q=url.searchParams,id=q.get('app');
+  if(!catalog.listing().apps.some(a=>a.id===id))return reject(404);
+  const now=Date.now(),end=q.has('to')?Number(q.get('to')):now;
+  const start=q.has('from')?Number(q.get('from')):Math.max(0,end-86400000);
+  const metrics=q.get('metrics')==='1',size=Number(q.get('samples')||(metrics?144:36));
+  if(end>now+60000||!metrics&&size>60)return reject(400);
+  const reel=island.almanac.roll(id,start,end,size,!metrics);
+  if(!reel)return reject(400);
+  const body=Buffer.from(JSON.stringify(reel));
+  res.setHeader('Vary','Accept-Encoding');
+  if(body.length>4096&&/(?:^|,)\s*gzip\s*(?:,|$)/i.test(req.headers['accept-encoding']||'')){
+   const bytes=await require('node:util').promisify(require('node:zlib').gzip)(body,{level:3});
+   if(auth.user(token)?.id!==user.id)return reject(401);
+   if(!catalog.listing().apps.some(a=>a.id===id))return reject(404);
+   res.writeHead(200,{'Content-Type':'application/json; charset=utf-8','Content-Encoding':'gzip'});return res.end(bytes)
+  }
+  res.writeHead(200,{'Content-Type':'application/json; charset=utf-8'});return res.end(body)
  }
  if(r==='/api/island/archive'&&get){
   if(!island)return reject(503)

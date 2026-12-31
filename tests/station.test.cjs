@@ -12,7 +12,7 @@ const { setTimeout: delay } = require('node:timers/promises');
 const launcher = path.resolve(__dirname, '../tools/station.cjs');
 const apps = require('../portal/apps.json');
 
-test('clean install, HTTPS, accounts, eight apps and restart', { timeout: 90000 }, async t => {
+test('clean install, HTTPS, accounts, installed apps, camera permissions and restart', { timeout: 90000 }, async t => {
   const dir = fs.mkdtempSync('/tmp/qidao-');
   let proc;
   async function stop() {
@@ -99,7 +99,37 @@ test('clean install, HTTPS, accounts, eight apps and restart', { timeout: 90000 
   assert.ok(profile.admin);
   assert.deepEqual(profile.apps.map(a => a.id), apps.filter(a => !a.hidden).map(a => a.id));
   const snap = (await request('/api/island', cookie)).data();
-  assert.equal(snap.worlds.length, 6);
+  const visible = apps.filter(a=>!a.hidden).map(a=>a.id);
+  assert.equal(snap.worlds.length, visible.length);
+  const film='/api/island/film?app=';
+  assert.equal((await request(film+'ants')).code,401);
+  for (const asset of ['plates.js','film.js','home.js','film.css','home.css','bay.js']) {
+    const r=await request('/'+asset,cookie);
+    assert.equal(r.code,200,asset);
+    assert.deepEqual(r.bytes,fs.readFileSync(path.join(__dirname,'../portal',asset)));
+  }
+  let strips=snap.album;
+  for(let attempts=0;attempts<25&&strips.length<visible.length;attempts++){
+    await delay(80);strips=(await request('/api/island',cookie)).data().album;
+  }
+  assert.deepEqual(strips.map(s=>s.id),visible);
+  for(const {id,end} of strips){
+    const shot=await request(film+id+'&from='+end+'&to='+end,cookie);
+    assert.equal(shot.code,200,id);
+    const {frames}=shot.data();
+    assert.equal(frames.length,1);
+    assert.equal(frames[0].stamp,end);
+    assert.ok(frames[0].scene);
+    assert.equal(frames[0].scene.admin,undefined);
+    const metrics=await request(film+id+'&metrics=1',cookie);
+    assert.equal(metrics.code,200);
+    assert.equal(metrics.data().frames[0].scene,undefined);
+  }
+  for(const invalid of ['&samples=5000','&from=NaN','&to=-1','&from=4&to=3']){
+    assert.equal((await request(film+'tree'+invalid,cookie)).code,400,invalid);
+  }
+  assert.equal((await request(film+'evo7',cookie)).code,404);
+  assert.equal((await request(film+'unknown',cookie)).code,404);
   for (const w of snap.worlds) assert.notEqual(w.running, null, w.id);
   for (const app of apps) {
     const route = '/apps/' + app.id + '/';
@@ -117,10 +147,18 @@ test('clean install, HTTPS, accounts, eight apps and restart', { timeout: 90000 
   const guest = await request('/auth/register', '', { name: 'guest', code: invite, pw });
   assert.equal(guest.code, 200);
   assert.equal((await request('/api/manage', guest.cookie)).code, 403);
+  for(const who of [cookie,guest.cookie]){
+    const list=(await request('/api/island',who)).data();
+    assert.ok(!list.album.some(w=>w.id==='fungi'));
+    assert.equal((await request(film+'fungi',who)).code,404);
+    assert.equal((await request(film+'tree',who)).code,200);
+  }
   await stop();
   await start();
   const after = (await request('/api/me', cookie)).data();
-  assert.equal(after.apps.length, 5);
+  assert.equal(after.apps.length, visible.length-1);
+  const first=strips.find(s=>s.id==='ants').end;
+  assert.equal((await request(film+'ants&from='+first+'&to='+first,guest.cookie)).data().frames[0].stamp,first);
   assert.ok(!after.apps.some(a => a.id === 'fungi'));
   assert.ok((await request('/apps/fungi/api/state', cookie)).data().tick >= 203);
 });

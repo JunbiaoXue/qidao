@@ -687,7 +687,7 @@ $('manageForm').onsubmit=async e=>{
 const make=(tag,cl='',text)=>{const el=document.createElement(tag);el.className=cl;if(text!=null)el.textContent=text;return el};
 const zone='Asia/Shanghai',dateAt=(ms,options)=>new Intl.DateTimeFormat('zh-CN',{timeZone:zone,...options}).format(ms);
 const hm=ms=>dateAt(ms,{hour:'2-digit',minute:'2-digit',hourCycle:'h23'});
-const when=e=>e.at?dateAt(e.at,{month:'long',day:'numeric'})+' '+hm(e.at):e.sim||'模拟记录';
+const when=e=>e.app==='tree'&&e.sim?e.sim:e.at?dateAt(e.at,{month:'long',day:'numeric'})+' '+hm(e.at):e.sim||'模拟记录';
 const dayAt=t=>dateAt(t,{year:'numeric',month:'numeric',day:'numeric'});
 const count=n=>n.toLocaleString('zh-CN');
 const icons={
@@ -719,6 +719,7 @@ const places={
 };
 let apps=[],names={},revision=-1,isAdmin=false,latest=null,loading=false,ended=false,timer,noticeTimer;
 let prefs={mode:'letter',read:[],following:[],last:null,observed:{}},epoch=0,pending=0,spot='',started=false;
+let leavePage=()=>{};
 let records=[],readSet=new Set(),worlds=new Map(),nextStory=null;
 const findStory=n=>records.find(e=>e.seq===n);
 const same=(a,b)=>a.app===b.app&&a.target===b.target;
@@ -872,7 +873,7 @@ function letter(){
   const note=hatch&&parents?parents[0]+' 迎来了 '+hatch[1]+' 尾幼鱼。':e.detail.split('。')[0];
   $('greeting').textContent=title;
   const tag=!num?'回顾　·　':relevant(e)?'关注中　·　':'';
-  const label=e.at&&dayAt(e.at)===dayAt(latest.stamp)?hm(e.at):when(e);
+  const label=e.app!=='tree'&&e.at&&dayAt(e.at)===dayAt(latest.stamp)?hm(e.at):when(e);
   $('blurb').replaceChildren(make('span','',tag+names[e.app]+'　·　'+label));
   if(note&&note.length<=40)$('blurb').append(make('span','',note));
   const read=route(storyLabel(e),'#story/'+e.seq,'qi-act ink');
@@ -881,6 +882,10 @@ function letter(){
  if(apps.length){
   const more=route(others>0?'另 '+others+' 条未读':'全部见闻',others>0?'#journal/others/'+e.seq:'#journal','qi-act slim');
   more.append(icon('more',14));parts.push(more)
+ }
+ if(latest?.album?.length){
+  const film=route('放映室','#film','qi-act slim fl-open');
+  film.prepend(QiFilm.glyph('film',16));parts.push(film)
  }
  box.replaceChildren(...parts)
 }
@@ -898,6 +903,7 @@ function paintSpot(){
  if(w)meta.append(make('small','lens',[w.clock,...w.metrics.map(m=>m.label+' '+m.value),delta(current)].filter(Boolean).join('　·　')));
  const e=choose(records.filter(v=>v.app===current));
  if(e)actions.append(route(storyLabel(e),'#story/'+e.seq,'qi-act ghost','book'));
+ if(latest?.album?.some(w=>w.id===current))actions.append(route('看留影','#film/'+current,'qi-act ghost','clock'));
  const open=appLink(mainSubject(current),action);open.append(icon('right'));actions.append(open);
  focus.replaceChildren(thumb(current,'qi-photo'),meta,actions)
 }
@@ -923,7 +929,8 @@ function paintHome(){
   a.querySelector('.qi-sum').textContent=concise(id);
   a.title=w?[w.summary,w.clock,...w.metrics.map(m=>m.label+' '+m.value),delta(id)].filter(Boolean).join(' · '):names[id]
  }
- renderResume();weather()
+ renderResume();weather();
+ if(latest)QiHome.paint({data:latest,apps,names,roam,route,notice})
 }
 function folButton(e){
  const b=btn('',async()=>{
@@ -1188,14 +1195,26 @@ function updateBadge(){
 function render(activate=true){
  if(!started||ended)return;
  const [page,p1,p2]=location.hash.slice(1).split('/');
- const inBook=['story','journal','trail'].includes(page),inside=inBook||['following','archive','labs'].includes(page);
+ const inBook=['story','journal','trail'].includes(page),inside=inBook||['following','archive','labs','film','letter'].includes(page);
+ leavePage();leavePage=()=>{};
  nextStory=choose(records);updateBadge();
- for(const [a,current] of [[$('book'),inBook],[$('pins'),page==='following']]){if(current)a.setAttribute('aria-current','page');else a.removeAttribute('aria-current')}
+ for(const [a,current] of [[$('book'),inBook],[$('pins'),page==='following'],[$('films'),page==='film']]){if(current)a.setAttribute('aria-current','page');else a.removeAttribute('aria-current')}
  $('front').hidden=inside;$('shelf').hidden=!inside;
  for(const b of $('view').children)b.setAttribute('aria-pressed',String(!inside&&b.dataset.view===prefs.mode));
  $('shelf').replaceChildren();
  if(!inside){paintHome();return}
  if(!latest){pageHead('正在读取见闻…','');return}
+ const album=latest.album||[];
+ const context={album,stamp:latest.stamp,names,route,appLink,notice,records,apps};
+ if(page==='film'){
+  if(!album.length){
+   pageHead('时光放映室','这里还没有留影。');
+   return
+  }
+  const id=p1||album.find(w=>w.id===nextStory?.app)?.id||album[0].id;
+  leavePage=QiFilm.render($('shelf'),context,id,p2);
+ }
+ if(page==='letter')leavePage=QiHome.open($('shelf'),context,p1);
  if(page==='archive')archivePage(p1,p2);
  if(page==='labs')desksPage();
  if(page==='following')watching();
@@ -1232,8 +1251,9 @@ for(const b of $('view').children)b.onclick=async()=>{
  }
 };
 function paint(d){
- const hold=latest&&d.revision===revision&&location.hash.startsWith('#archive')&&!$('shelf').hidden;
+ const hold=latest&&d.revision===revision&&/^#(archive|film|letter)(\/|$)/.test(location.hash)&&!$('shelf').hidden;
  if(d.revision!==revision)setApps(d);
+ $('films').hidden=!d.album?.length;
  latest=d;records=d.feed;worlds=new Map(d.worlds.map(w=>[w.id,w]));
  prefs=d.personal;readSet=new Set(prefs.read);
  $('stamp').textContent=hm(d.stamp)+' 更新';$('errorFeed').hidden=true;
@@ -1264,7 +1284,7 @@ async function refresh(){
  }finally{loading=false;if(!ended)$('refresh').disabled=false;if(!latest&&initial!==epoch&&!pending&&!ended)setTimeout(refresh,60)}
 }
 function wake(){if(!document.hidden&&!ended)refresh()}
-function stop(){ended=true;clearInterval(timer);document.removeEventListener('visibilitychange',wake)}
+function stop(){ended=true;leavePage();clearInterval(timer);document.removeEventListener('visibilitychange',wake)}
 async function main(){
  try{
   const r=await fetch('/api/me',{cache:'no-store'});

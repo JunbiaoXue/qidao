@@ -16,14 +16,16 @@ function shape(d) {
 }
 window.createScene=function createScene(el,onPick=()=>{},roleColors={},lensChanged=()=>{}) {
   const main=document.createElement('canvas');
-  main.setAttribute('aria-label','蚁巢剖面，拖动平移，滚轮或双指缩放，点选蚂蚁与巢室');
+  if(el){
+   main.setAttribute('aria-label','蚁巢剖面，拖动平移，滚轮或双指缩放，点选蚂蚁与巢室');
   main.style.cssText='display:block;width:100%;height:100%;touch-action:none;cursor:grab;user-select:none;-webkit-user-select:none;';
-  el.replaceChildren(main);
+   el.replaceChildren(main)
+  }
   const screen=main.getContext('2d',{alpha:false});
   let c=screen,view=null,w=1,h=1,dpr=1,right=0,bottom=0,dirty=true,raf=0,stopped=false;
   let t=0,prevFrame=0,mode='normal',selected=null,manual=false,skyTime=14;
   let colony=[], poses=new Map(),land=null,fieldKey='',groundTex=null,frameHits=[],hot=null;
-  const reduced=matchMedia('(prefers-reduced-motion: reduce)').matches;
+  const reduced=!el||matchMedia('(prefers-reduced-motion: reduce)').matches;
   const cam={x:600,y:260,k:1},goal={...cam};
   const save=()=>c.save(),restore=()=>c.restore();
   function tr(x,y,k=1,a=0){save();c.translate(x,y);if(a)c.rotate(a);if(k!==1)c.scale(k,k)}
@@ -1761,6 +1763,37 @@ window.createScene=function createScene(el,onPick=()=>{},roleColors={},lensChang
       if(value<score){score=value;match=hit.id}
     }
     return match
+  }
+  // A detached roll of film has no input handlers, observers or animation loop.
+  // Each shot can be rendered independently, including in a worker.
+  if(!el){
+    paused=true;
+    return {still(next,width,height,angle='nest'){
+      if(w!==width||h!==height){
+        main.width=w=width;main.height=h=height;dpr=1
+      }
+      t=0;view=null;poses.clear();selected=null;hot=null;
+      update(next);
+      const room=next.rooms.find(r=>r.id===next.queen?.room)||next.rooms[0];
+      const queen=next.queen?.alive&&point(next.queen.id);
+      if(angle==='queen'&&queen){
+        cam.x=queen.x;cam.y=queen.y;
+        cam.k=min(w*1.04/queen.size,h*.97/queen.high)
+      }else if(angle==='colony'&&next.rooms.length){
+        const left=min(X(next.nest)-64,...next.rooms.map(r=>X(r)-r.rx*12-24));
+        const right=max(X(next.nest)+64,...next.rooms.map(r=>X(r)+r.rx*12+24));
+        const y=max(...next.rooms.map(r=>Y(r)+r.ry*6.4+27));
+        cam.x=(left+right)/2;cam.y=(y+G-52)*.5;
+        cam.k=min(w/(right-left),h/(y-G+52))
+      }else if(room&&room.progress>.43){
+        cam.x=X(room);cam.y=Y(room);
+        cam.k=min(w/(room.rx*24+40),h/(room.ry*12.8+26))
+      }else if(queen){
+        cam.x=queen.x;cam.y=queen.y;
+        cam.k=min(w/(queen.size*1.66),h/(queen.high*1.31))
+      }else{Object.assign(cam,goal)}
+      bounded(cam);draw();return main
+    }}
   }
   const contacts=new Map();
   const position=e=>{const b=main.getBoundingClientRect();return {x:e.clientX-b.left,y:e.clientY-b.top}};

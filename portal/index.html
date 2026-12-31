@@ -7,7 +7,10 @@
 <link rel="icon" type="image/png" sizes="32x32" href="/favicon-32.png?v=beacon1">
 <link rel="icon" type="image/svg+xml" sizes="any" href="/favicon.svg?v=beacon1">
 <link rel="apple-touch-icon" sizes="180x180" href="/apple-touch-icon.png?v=beacon1">
-<link rel="stylesheet" href="/portal.css"><script defer src="/portal.js"></script>
+<link rel="stylesheet" href="/portal.css">
+<link rel="stylesheet" href="/film.css"><link rel="stylesheet" href="/home.css">
+<script defer src="/plates.js"></script><script defer src="/film.js"></script>
+<script defer src="/home.js"></script><script defer src="/portal.js"></script>
 </head>
 <body>
 <header><div class="wrap nav"><a class="word" href="/" aria-label="栖岛首页"><svg viewBox="0 0 42 42" width="37" height="37" fill="none"><rect x="1" y="1" width="40" height="40" rx="12" fill="#153c39"/><circle cx="28" cy="13" r="3.4" fill="#ffe6a5"/><path d="M5 28 16 12l7 10 4-5 10 11H5Z" fill="#67e3c3"/><path d="M11 31h19" stroke="#79ead0" stroke-width="1.8" stroke-linecap="round"/></svg>栖岛</a><span class="divide"></span><span class="subtitle">自然观察站</span>
@@ -17,6 +20,7 @@
 </nav>
 <div id="session" hidden>
  <nav id="library" aria-label="个人观察">
+  <a id="films" href="#film" hidden>放映室</a>
   <a id="book" href="#journal">见闻录<span id="badge" hidden></span></a>
   <a id="pins" href="#following">我的关注</a>
  </nav>
@@ -99,7 +103,7 @@
    </div>
   </div>
   <section id="shelf" hidden></section>
-  <footer><span>栖岛　/　2.4</span><span id="summary"></span></footer>
+  <footer><span>栖岛　/　3.0</span><span id="summary"></span></footer>
  </div>
 </section>
 <div id="notice" role="status" aria-live="polite" hidden></div>
