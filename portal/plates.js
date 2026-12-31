@@ -100,10 +100,22 @@
     }
     if(id==='fungi'){
       const G=root.Grove,log=G.compute(s.log,s.h),c=out.getContext('2d');
+      if(view==='under'&&m.caps){
+        const rows=root.Gill.catalog(log).filter(f=>f.living),f=root.Gill.preferred(rows,s.h);
+        if(f){
+          const g=root.Gill.anatomy(f,(s.h-f.begin)/f.span);
+          const cam={elevation:-.814,angle:.15,zoom:1,light:.78,wet:.29+.48*G.hash(f.seed+1978),focus:true,t:1.2};
+          const prism=root.Prism.create(),glade=root.Mist.create();
+          try{
+            glade.air(c,g,cam);prism.draw(c,root.Gill.sculpt(g,true),cam,true);glade.glass(c,g,cam,prism);
+            return out
+          }finally{prism.dispose();glade.dispose()}
+        }
+      }
       const cap=G.caps(log).sort((a,b)=>b.scale-a.scale)[0],start=log.nodes[0];
-      const px=Math.max(w/1200,h/720)*(portrait?2.65:wide?1:s.h<32?2.15:1);
-      const x=portrait&&cap?cap.x:s.h<32?start?.x??600:600;
-      const y=portrait&&cap?cap.y-28:!wide&&s.h<32?start?.y??400:345;
+      const px=Math.max(w/1200,h/720)*(portrait?2.65:view==='under'?2.72:wide?1:s.h<32?2.15:1);
+      const x=portrait&&cap?cap.x:s.h<32||view==='under'?start?.x??600:600;
+      const y=portrait&&cap?cap.y-28:!wide&&(s.h<32||view==='under')?start?.y??400:345;
       const box={w:w/px,h:h/px,px,moving:false};
       box.x=Math.min(1200-box.w,Math.max(0,x-box.w/2));
       box.y=Math.min(720-box.h,Math.max(0,y-box.h/2));
@@ -135,7 +147,11 @@
   }
 
   async function paint({id,frame,w,h,view}){
-    return render(id,frame,w,h,view,await load(id));
+    const resources=await load(id);
+    if(id==='fungi'&&view==='under'&&frame.m.caps){
+      await Promise.all(['folds','prism','mist'].map(name=>script('/apps/fungi/'+name+'.js')))
+    }
+    return render(id,frame,w,h,view,resources);
   }
   if(worker){
     root.onmessage=async({data})=>{

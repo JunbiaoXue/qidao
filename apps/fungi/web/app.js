@@ -3,6 +3,12 @@
 const $=id=>document.getElementById(id),root=$('world'),canvas=$('wood'),c=canvas.getContext('2d',{alpha:false}),box=$('panel'),ui=$('content');
 const G=window.Grove,{clamp,names,colors,DURATION}=G,{min,max,hypot,round,floor,abs}=Math;
 const icons={
+ cap:'M2 12c1-4 5-9 10-9s9 5 10 9c-3-3-17-3-20 0zM2 12c2 3 18 3 20 0m-12 2c0 4-3 7-1 7h6c2 0-1-3-1-7m-8-3 4 2m8-2-4 2',
+ next:'m9 5 7 7-7 7',locate:'M12 2v4m0 12v4M2 12h4m12 0h4M5 12a7 7 0 1 1 14 0 7 7 0 0 1-14 0M11 12h2',
+ save:'M12 3v12m-5-5 5 5 5-5M4 15v5h16v-5',link:'m8 16 8-8m-9 3-1 1a4 4 0 0 0 6 6l1-1M11 7l1-1a4 4 0 0 1 6 6l-1 1',
+ rub:'M3 12a9 9 0 1 1 18 0 9 9 0 0 1-18 0M12 3v6m0 6v6M3 12h6m6 0h6M6 6l4 4m4 4 4 4M6 18l4-4m4-4 4-4',
+ sun:'M7 12a5 5 0 1 1 10 0 5 5 0 0 1-10 0M12 2v2m0 16v2M2 12h2m16 0h2M5 5l1.4 1.4m11.2 11.2L19 19M5 19l1.4-1.4M17.6 6.4 19 5',
+ half:'M4 12a8 8 0 1 1 16 0 8 8 0 0 1-16 0M12 4v16m3-15v14m3-12v10',
  back:'M15 5 8 12l7 7',close:'M6 6l12 12M6 18 18 6',photo:'M3 7h4l2-3h6l2 3h4v13H3z M16 13a4 4 0 1 1-8 0 4 4 0 1 1 8 0',
  full:'M9 4H4v5m11-5h5v5M4 15v5h5m11-5v5h-5',help:'M22 12a10 10 0 1 1-20 0 10 10 0 1 1 20 0M9 9a3 3 0 1 1 5 2.25Q12 12.6 12 14m0 3h.01',
  history:'M12 6Q7 3 2 5v14q5-2 10 1 5-3 10-1V5q-5-2-10 1v14',
@@ -72,6 +78,9 @@ function focus(x,y,k=2.28){
  const side=panel&&!mobile()?box.offsetWidth+22:0,low=panel&&mobile()?box.offsetHeight:0;
  goal={x:x+side/(2*fit*k),y:y+(low-58)/(2*fit*k),k};limit(goal);needs=true
 }
+function fraction(){
+ return mode==='live'&&!reduced?clamp(live.portion+(nowMs()-after)/live.step):0
+}
 function draw(moving){
  const k=cam.k*fit;
  const view={x:cam.x-width/(2*k),y:cam.y-height/(2*k),w:width/k,h:height/k,px:k*dpr,moving:moving||playing,split:!!lab,cut:lab?cut:null};
@@ -80,7 +89,7 @@ function draw(moving){
  $('plus').disabled=goal.k>=MAX_ZOOM;
  $('minus').disabled=goal.k<=1;
  c.setTransform(dpr,0,0,dpr,0,0);c.fillStyle='#15271f';c.fillRect(0,0,width,height);
- const opts={t:elapsed,sub:mode==='live'&&!reduced?clamp(live.portion+(nowMs()-after)/live.step):0,scale:k,
+ const opts={t:elapsed,sub:fraction(),scale:k,
   selected:selection,since:reduced?-9:traceStart,fast:playing,layer,view};
  function paint(world,renderer,x,span){
    c.save();c.beginPath();c.rect(x,0,span,height);c.clip();
@@ -98,9 +107,21 @@ function draw(moving){
 }
 function maxHour(log){return log===live.log?live.h:DURATION-1}
 function getHistory(log){return log===live.log?archive:G.compute(log,DURATION-1)}
+const veil=window.Veil.create({icon,reduced,getHistory,latest:()=>live,closed:()=>{needs=true},notice:tip,
+  locate(f,h){
+    past(h,f.log);home(true);
+    const fruit=G.caps(w).find(s=>s.seed===f.seed);
+    if(fruit)detail(fruit.x,fruit.y-14,fruit)
+  }
+});
+function under(f=null,log=w.log){
+ pause();
+ if(lab)finishLab();
+ veil.open({log,at:f||mode==='past'&&log===w.log?w.h:null,seed:f?.seed})
+}
 function frame(ms){
  requestAnimationFrame(frame);
- if(!w||document.hidden)return;
+ if(!w||document.hidden||veil.active())return;
  const moving=cam.x!==goal.x||cam.y!==goal.y||cam.k!==goal.k;
  if(!moving&&!needs&&!playing&&(reduced||ms-last<(lab?66:39)))return;
  const dt=min(.12,max(0,(ms-last)/1000));last=ms;
@@ -188,12 +209,9 @@ function setLayer(k,announce=true){
  legend={flow:'光点沿菌丝汇向生长中的蘑菇或起点，表示相对流量',map:'蜜金与雾青标出各自的领地，亮圈标记合流',rot:'青绿处还留有养分，越偏橙红，木质分解得越多',normal:'点一条菌丝，沿它回到最初的孢子'}[k];
  if(announce)tip(legend);needs=true
 }
-function detail(x,y){
- let best=Infinity,p=null,f=null;
- for(const q of G.caps(w)){
-   const size=q.scale*clamp(.14+q.age*2.13,.14,1);
-   if(abs(x-q.x)<size*60+6&&y<=q.y+5&&y>q.y-size*158){f=q;p=w.nodes[q.source];break}
- }
+function detail(x,y,fruit=null){
+ const f=fruit||window.CapShape.pick(G.caps(w,w.h+fraction()),x,y,elapsed,w.sky.rain,7/(fit*cam.k));
+ let best=Infinity,p=f?w.nodes[f.source]:null;
  if(!f)for(const n of w.nodes){
    const d=hypot(n.x-x,n.y-y);if(d<best){best=d;p=n}
  }
@@ -213,10 +231,11 @@ function detail(x,y){
    const path=art.route(w,p.id);
    let length=0;
    for(let i=1;i<path.length;i++)length+=hypot(path[i].x-path[i-1].x,path[i].y-path[i-1].y);
-   title((f?'子实体':p.parent<0?'起始孢子':'菌丝')+' · '+names[p.k],'朽木 '+pad(w.log)+'    /    '+(f?'林上':'木内'));
+   title((f?'小伞 '+pad(window.Gill.number(w,f)):p.parent<0?'起始孢子':'菌丝')+' · '+names[p.k],'朽木 '+pad(w.log)+'    /    '+(f?'林上':'木内'));
    if(f){
+     button('钻到伞下看一看',()=>under(f),'action main');
      para('从这朵小伞的根部向下，可以找到它与地下菌丝的连接点。');
-     row('此刻',f.age<.26?'初生':f.age<.51?'展伞':f.age<.79?'散落孢子':'衰退');
+     row('此刻',window.Gill.acts(f.age));
      row('探出木面',G.clock(f.h+f.delay))
    }else para(p.parent<0?'这是这一片菌落最早的落点。':'亮线循着这条菌丝的生长顺序，往回指向最初的孢子。');
    row('首次到达',G.clock(p.h));row('沿途分枝点',path.filter(q=>q.parent>=0&&q.children>1).length+' 处');
@@ -241,8 +260,9 @@ function overview(){
    row('分枝点',w.branches+' 处');row('合流',w.links.length+' 处');row('异色接触',w.touch+' 次');
    row('朽木分解',pct(w.decay));row('林下湿润度',pct(w.sky.wet));
    row('眼前的子实体',G.caps(w).length+' 朵');
+   if(w.caps.length||w.log>1)button('走进伞下，翻看孢子印',()=>under(),'action main');
    head('近看');for(const r of w.roots)button('找到'+names[r.k]+'的起始孢子',()=>detail(r.x,r.y));
-   for(const f of G.caps(w).filter(a=>!a.delay))button('观察'+names[f.k]+'的小伞',()=>detail(f.x,f.y-5));
+   for(const f of G.caps(w))button('观察'+names[f.k]+' · 小伞 '+pad(window.Gill.number(w,f)),()=>detail(f.x,f.y-5,f));
    button('查看生长纪事',()=>historyPanel(w.log),'action main')
  })
 }
@@ -257,6 +277,7 @@ function historyPanel(log){
      }
      sel.onchange=()=>historyPanel(+sel.value)
    }
+   if(hist.caps.length)button('朽木 '+pad(log)+' 的伞下记录',()=>under(null,log));
    button('从第一颗孢子看起',()=>{past(0,log);play()},'action main');
    for(const e of hist.events){
      const b=button('',()=>{past(e.h,log);home();if(e.x!=null)focus(e.x,e.y,1.35)},'entry');
@@ -270,6 +291,7 @@ function help(){
  show('help',()=>{
    title('观察手册','栖岛    /    林下观察站');
    head('从哪里看起');para('点一朵菇、一条菌丝，或一块尚未长出菌丝的木头。滚轮或双指可以放大到 30×，拖动画面移动。右下角显示镜头倍率，点倍率回到全景，按 Esc 返回。');
+   head('伞下');para('点小伞或顶部的伞形图标。左右拖动旋转，上下拖动看伞顶和菌褶，双击、滚轮或双指可放大。点一道菌褶试试。散孢后能在棉纸或靛纸上看到对应的印痕。回放只到观察时刻，已退去的小伞也能在纪事里找到。');
    head('四种视角');para('林下能看见落雨、出菇和飘散的孢子。养分用流动的光点表示从木内到子实体或起点的路径。领地按局部优势着色。朽化里越偏橙红，木质分解得越多。');
    head('这块朽木走多快');para('左上角是模拟时间的流速，每 2 分钟走过 1 个模拟小时。首块从落孢预演到第 9 天 11:00，之后按共同的时钟推进。每段记录持续 30 个模拟日，完成后换一块新木，旧记录在「纪事」里。');
    head('你可以改变什么');para('推演会生成独立副本。下雨、少雨和投下新孢子只影响副本，离开推演后即丢弃。');
@@ -341,6 +363,7 @@ function menu(kind,fn){
  if(panel===kind)return close();
  if(lab)finishLab();selection=null;fn()
 }
+$('under').onclick=()=>{if(w){if(lab)finishLab();under()}};
 $('archive').onclick=()=>menu('archive',()=>historyPanel(w.log));
 $('lab').onclick=()=>menu('lab',()=>startLab());
 $('stamp').onclick=$('caption').onclick=()=>menu('overview',overview);
@@ -398,7 +421,7 @@ handle.onpointermove=e=>{if(handle.hasPointerCapture(e.pointerId))divider(e.clie
 handle.onkeydown=e=>{if(e.key==='ArrowLeft'||e.key==='ArrowRight'){e.preventDefault();divider(cut+(e.key==='ArrowRight'?.04:-.04))}};
 addEventListener('resize',()=>{resize();if(lab)divider(cut)});
 addEventListener('keydown',e=>{
- if(!w)return;
+ if(!w||veil.active())return;
  if(!panel&&e.target===document.body){
    if(e.key==='+'||e.key==='=')zoom(1.45);
    if(e.key==='-')zoom(1/1.45);
@@ -434,7 +457,8 @@ async function sync(){
      }else if(q.get('lab')==='1')startLab();
      else if(q.get('archive')==='1')historyPanel(w.log);
      else if(moment!=null)tip('这一刻还没有发生，先看看当前的朽木。');
-     if(q.has('moment')||q.has('lab')||q.has('archive'))history.replaceState(null,'',location.pathname)
+     if(!lab)veil.launch(q,w.log,mode==='past'?w.h:null);
+     if(q.has('moment')||q.has('lab')||q.has('archive')||q.has('cap'))history.replaceState(null,'',location.pathname)
    }
  }catch(err){
    if(!w){$('boot').querySelector('span').textContent=err.message;$('retry').hidden=false}

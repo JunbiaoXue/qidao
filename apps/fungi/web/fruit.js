@@ -27,14 +27,60 @@
     const gill=(.42+spread*(11+random()*6))*(1-.3*old);
     const asym=(random()-.5)*.24,baseSeed=random()*TAU;
     const width=(1.9+young*4.2+1*smooth(0,.14,age))*(1-.18*old);
-    return {pal,random,spread,young,old,stem,bend,lean,tilt,radius,crown,gill,asym,baseSeed,width};
+    const phase=random()*TAU;
+    const center=f=>lean*f+sin(f*PI)*(.5*young*bend)+.8*young*sin(2*PI*f+baseSeed)*sin(PI*f);
+    const thick=f=>width*(.86+.69*(1-f)**5+.33*f**4+.059*sin(6*f+baseSeed));
+    const uneven=a=>.014*sin(5*a+baseSeed)+.01*cos(8*a+phase)+.007*sin(15*a+baseSeed)+.005*cos(29*a)+.004*sin(53*a);
+    const lift=a=>uneven(a)*1.36+.021*sin(4*a+baseSeed)+old*.092*sin(7*a+phase);
+    function rim(a){
+      return [(1+uneven(a))*radius*cos(a),sin(a)*gill+lift(a)*radius]
+    }
+    function profile(v){
+      const f=v+asym*(1-v*v);
+      const shape=pow(max(0,1-v*v),.39+spread*(kind===1?.42:kind===2?.63:.54))*(1+.029*sin(5*v+baseSeed)+.022*cos(8*v-phase));
+      const p=shape+(kind===2?.12:.047)*spread*Math.exp(-35*v*v)+old*.16*sin(v*8)*shape;
+      return [radius*f,-crown*p]
+    }
+    return {pal,random,spread,young,old,stem,bend,lean,tilt,radius,crown,gill,asym,baseSeed,width,
+      center,thick,uneven,lift,rim,profile,phase,segments:97+(seed&15)};
   }
+  const sway=(t,seed,wet)=>(.004+.008*wet)*sin(.9*t+seed)+.003*cos(1.8*t+seed*.39);
+  const phaseOf=age=>age>=.52&&age<.79?.6:Math.round(age*180)/180;
+  // Pick in reverse painter order. Undo both rotations, then use the same
+  // silhouette as the painted stipe, gill fan and cap (including its tilt).
+  function pick(fruits,x,y,t,wet,reach=0){
+    let best=Infinity,near=null;
+    for(const f of fruits.slice().reverse().sort((a,b)=>a.scale-b.scale)){
+      const dx=(x-f.x)/f.scale,dy=(y-f.y)/f.scale;
+      if(abs(dx)>97+reach/f.scale||dy>4+reach/f.scale||dy< -174-reach/f.scale||f.age>.994)continue;
+      const a=-sway(t,f.seed,wet),u=dx*cos(a)-dy*sin(a),v=dx*sin(a)+dy*cos(a);
+      const s=anatomy(f.seed,f.k,phaseOf(f.age)),cx=u-s.lean,cy=v+s.stem;
+      const hx=cx*cos(s.tilt)+cy*sin(s.tilt),hy=cy*cos(s.tilt)-cx*sin(s.tilt);
+      let inside=false,nearest=Infinity;
+      let [px,py]=s.rim(PI);
+      function segment(q){
+        const [qx,qy]=q,vx=qx-px,vy=qy-py;
+        if((py>hy)!==(qy>hy)&&hx<px+vx*(hy-py)/vy)inside=!inside;
+        const r=clamp(((hx-px)*vx+(hy-py)*vy)/(vx*vx+vy*vy||1));
+        nearest=min(nearest,Math.hypot(hx-px-r*vx,hy-py-r*vy));
+        px=qx;py=qy
+      }
+      for(let i=1;i<=90;i++)segment(s.profile(-1+i/45));
+      for(let i=0;i<=122;i++)segment(s.rim(PI*i/122));
+      if(inside)return f;
+      const h=clamp(-v/s.stem),over=abs(u-s.center(h))-s.thick(h),end=max(0,v,-v-s.stem);
+      const d=f.scale*min(nearest,Math.hypot(max(0,over),end));
+      if(d===0)return f;
+      if(d<=reach&&d<best){best=d;near=f}
+    }
+    return near
+  }
+  root.CapShape={anatomy,sway,pick};
   function bake(c,seed,kind,shape,day,wet,density){
     const {pal,random,spread,young,old,stem,bend,lean,tilt,radius,crown,gill,asym,baseSeed,width}=shape;
     const fine=density>6;
     const grain=rng(seed^0x29afefc1);
-    const center=f=>lean*f+sin(f*PI)*(.5*young*bend)+.8*young*sin(2*PI*f+baseSeed)*sin(PI*f);
-    const thick=f=>width*(.86+.69*(1-f)**5+.33*f**4+.059*sin(6*f+baseSeed));
+    const {center,thick,profile,rim,segments}=shape;
     const paint=color=>{c.fillStyle=color;c.fill()};
     function line(col,w){c.strokeStyle=col;c.lineWidth=w;c.stroke()}
     function ellipse(x,y,rx,ry,col,a=0){
@@ -46,13 +92,6 @@
     const path=(x,y)=>{c.beginPath();c.moveTo(x,y)};
     const to=(x,y)=>c.lineTo(x,y);
     function aroundHead(){c.save();c.translate(lean,-stem);c.rotate(tilt)}
-    const randPhase=TAU*random();
-    // Elliptic, scalloped margin of a shallow, tilted bowl.
-    const uneven=a=>.014*sin(5*a+baseSeed)+.01*cos(8*a+randPhase)+.007*sin(15*a+baseSeed)+.005*cos(29*a)+.004*sin(53*a);
-    function rim(a){
-      const r=1+uneven(a);
-      return [r*radius*cos(a),sin(a)*gill+(uneven(a)*1.36+.021*sin(4*a+baseSeed)+old*.092*sin(7*a+randPhase))*radius]
-    }
     function rimPath(){
       const n=fine?900:220;c.beginPath();for(let i=0;i<=n;i++){const [x,y]=rim(i*TAU/n);i?to(x,y):c.moveTo(x,y)}c.closePath()
     }
@@ -74,7 +113,7 @@
     rimPath();paint(linear(radius*.38,-gill,0,gill*1.31,...pal.fold));line(pal.shadow,.69);
     c.save();c.clip();
     ellipse(-.7*radius,2,radius,gill*2,glow(-.7*radius,1,radius,pal.edge+'af',pal.edge+'00'));
-    const segments=97+(seed&15);
+
     for(let j=0;j<segments;j++){
       const a=TAU*(j+random()*.16)/segments;
       const [x,y]=rim(a);
@@ -154,12 +193,6 @@
     c.restore();
     // Thin semitransparent cap. Slope flattens smoothly as the cap opens.
     aroundHead();
-    function profile(v){
-      const f=v+asym*(1-v*v);
-      const shape=pow(max(0,1-v*v),.39+spread*(kind===1?.42:kind===2?.63:.54))*(1+.029*sin(5*v+baseSeed)+.022*cos(8*v-randPhase));
-      const p=shape+(kind===2?.12:.047)*spread*Math.exp(-35*v*v)+old*.16*sin(v*8)*shape;
-      return [radius*f,-crown*p]
-    }
     const slices=fine?360:90,lobes=fine?450:122;
     function bell(){
       path(...rim(PI));
@@ -275,7 +308,7 @@
   }
   function sprite(c,spec,seed,kind,age,day,wet){
     const {view,fruit:f,variant}=spec,key=seed+':'+kind+':'+variant;
-    const stage=age>=.52&&age<.79?.6:Math.round(age*180)/180;
+    const stage=phaseOf(age);
     const light=Math.round(day*14)/14,rain=Math.round(wet*6)/6;
     const stamp=[stage,light,rain].join(',');
     const native=view&&f?view.px*f.scale:0;
@@ -332,7 +365,7 @@
     if(!cell)return;
     c.save();
     c.globalAlpha*=1-smooth(.935,1,age);
-    c.rotate((.004+.008*wet)*sin(.9*t+seed)+.003*cos(1.8*t+seed*.39));
+    c.rotate(sway(t,seed,wet));
     c.drawImage(cell.img,cell.x,cell.y,cell.w,cell.h);
     c.restore()
   };

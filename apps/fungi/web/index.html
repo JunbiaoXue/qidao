@@ -3,7 +3,10 @@
 <title>菌落 · 栖岛</title><meta name="theme-color" content="#112b24">
 <link rel="icon" href="fungi.svg"><link rel="stylesheet" href="style.css">
 <script defer src="grove.js"></script><script defer src="forest.js"></script><script defer src="fruit.js"></script>
-<script defer src="mycelium.js"></script><script defer src="app.js"></script></head>
+<script defer src="mycelium.js"></script>
+<script defer src="folds.js"></script><script defer src="prism.js"></script><script defer src="mist.js"></script>
+<script defer src="imprint.js"></script><script defer src="portrait.js"></script><script defer src="veil.js"></script>
+<script defer src="app.js"></script></head>
 <body>
 <main id="world">
 <canvas id="wood" aria-label="腐木与林下菌丝剖面。点击菌丝、木纹或蘑菇近看，拖动平移，滚轮或双指缩放。"></canvas>
@@ -12,6 +15,7 @@
 <div class="glass mast"><a href="/" data-i="back" aria-label="回到栖岛" title="回到栖岛"></a><img src="fungi.svg" alt=""><span id="name">菌落</span><i></i>
 <button id="stamp" title="查看朽木记录"><small id="log">林下观察</small><b id="time">正在连接…</b></button></div>
 <nav class="glass tools" aria-label="工具">
+<button data-i="cap" id="under" aria-label="伞下"><span>伞下</span></button>
 <button data-i="history" id="archive" aria-label="生长纪事"><span>纪事</span></button>
 <button data-i="lab" id="lab" aria-label="独立推演"><span>推演</span></button>
 <i></i><button data-i="photo" id="photo" title="保存照片" aria-label="保存照片"></button>
@@ -50,4 +54,72 @@
 </footer>
 <div id="tip" class="glass" role="status" hidden></div>
 <div id="boot"><img src="fungi.svg" alt=""><span>正在走进林下…</span><button id="retry" hidden>重新连接</button></div>
+<dialog id="veil" aria-label="伞下观察室">
+<div class="ve-field">
+  <div class="ve-work">
+    <div class="ve-side">
+      <canvas id="ve-view" tabindex="0" aria-label="立体小伞。上下拖动改变视角，左右转动，滚轮缩放，点选一道菌褶。也可以用方向键转动。"></canvas>
+      <div class="ve-focus glass">
+        <button id="ve-bright" aria-label="补光" data-i="sun" title="给小伞补一束光"></button>
+        <button id="ve-in" aria-label="拉近小伞" data-i="plus"></button>
+        <button id="ve-reset" aria-label="重置视角">1×</button>
+        <button id="ve-out" aria-label="拉远小伞" data-i="minus"></button>
+      </div>
+    </div>
+    <div class="ve-sheet">
+      <canvas id="ve-print" tabindex="0" aria-label="孢子印。点选一道印痕，在伞下找它对应的菌褶，左右拖动可旋转。"></canvas>
+      <button id="ve-paper" class="glass" data-i="half">换纸</button>
+    </div>
+  </div>
+  <div class="ve-corner">
+    <button id="ve-exit" class="glass" data-i="back" autofocus>回林下</button>
+    <span id="ve-note" class="glass" aria-live="polite"></span>
+  </div>
+  <div class="ve-tools">
+    <div class="glass ve-angles" role="group" aria-label="小伞视角">
+      <button data-view="below">仰看</button><button data-view="side">侧影</button><button data-view="top">伞顶</button>
+      <i></i><button id="ve-rub" data-i="rub">孢子印</button>
+    </div>
+  </div>
+</div>
+<section class="ve-file">
+  <div class="ve-head">
+    <div><img src="fungi.svg" alt=""><span>伞 下</span></div>
+    <select id="ve-log" aria-label="朽木记录"></select>
+  </div>
+  <div class="ve-mark">
+    <div class="ve-steps">
+      <button id="ve-prev" data-i="back" aria-label="上一朵"></button>
+      <div class="ve-switch">
+        <h2 id="ve-name"></h2><span aria-hidden="true">⌄</span>
+        <select id="ve-flowers" aria-label="选一朵小伞"></select>
+      </div>
+      <button id="ve-next" data-i="next" aria-label="下一朵"></button>
+    </div>
+    <div class="ve-by"><span id="ve-date"></span><span id="ve-status"></span></div>
+  </div>
+  <div class="ve-narrative">
+    <strong id="ve-sub"></strong><p id="ve-story"></p>
+    <button id="ve-here" data-i="locate">在朽木上找到它</button>
+  </div>
+  <div class="ve-hr">
+    <div class="ve-line"><span id="ve-hour"></span><span id="ve-phase"></span></div>
+    <div class="ve-range">
+      <button id="ve-movie" data-i="play" aria-label="从这一朵刚长出时播放"></button>
+      <input id="ve-slide" type="range" min="0" max="1" step="1" aria-label="回看小伞的生长时间">
+    </div>
+    <div class="ve-events" role="group" aria-label="生长阶段"></div>
+  </div>
+  <div class="ve-end">
+    <div class="ve-save">
+      <button id="ve-save" data-i="save">保存图版</button>
+      <button id="ve-solo" aria-label="单独保存孢子印" data-i="rub" title="单独保存孢子印" hidden>存印</button>
+      <button id="ve-place" data-i="locate" aria-label="在朽木上找到它" title="在朽木上找到它"></button>
+      <button id="ve-copy" title="复制此时此刻的链接" aria-label="复制观察链接" data-i="link"></button>
+    </div>
+    <small>栖岛模拟记录　·　形态和色彩为示意</small>
+  </div>
+  <div id="ve-message" class="glass" role="status" hidden></div>
+</section>
+</dialog>
 </main></body></html>
