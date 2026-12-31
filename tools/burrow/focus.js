@@ -1,7 +1,7 @@
 import * as T from 'three';
 import {vec,max,min} from './form.js';
 
-const screen=/* glsl */ `
+export const screen=/* glsl */ `
   varying vec2 v;
   void main(){
     v=uv;
@@ -11,7 +11,7 @@ const screen=/* glsl */ `
 // View-space horizon test. Estimate the normal at a discontinuity with the
 // shorter of each pair of one-pixel vectors. A narrow leg should still cast
 // a soft contact on the crumb under it, without a halo on its far side.
-const develop=/* glsl */ `
+export const develop=/* glsl */ `
   uniform sampler2D image,depth;
   uniform vec2 pixel,pr;
   uniform vec4 scan;

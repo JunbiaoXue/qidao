@@ -1,0 +1,40 @@
+<!doctype html>
+<html lang="zh-CN"><meta charset="utf-8">
+<title>一叶之间 · 岸景取样</title>
+<style>
+ *{box-sizing:border-box}body{margin:0;background:#132623;color:#f3ebcd}
+ main{padding:14px;font:16px system-ui}a{color:#a6f9dd;margin:1em}
+ figure{display:grid;grid-template-columns:repeat(2,1fr);margin:0}canvas{width:100%}
+</style>
+<main>从乌桕岸边看灯塔岬 · 取样中</main>
+<figure></figure>
+<script src="../../portal/headland.js"></script>
+<script>
+'use strict';
+// Bake four camera plates of the existing 3D island into a light probe.
+// Serve the repo root locally and visit tools/bough/shore.html to rebuild.
+const w=1536,h=960,eye=[0,6.5,64],aim=[0,6.5,0];
+const canvas=()=>document.createElement('canvas');
+const windowGlass=canvas(),cape=QiCape.headland(windowGlass);
+cape.resize(w,h);
+const photo=canvas();
+photo.width=w;photo.height=h*4;
+const sheet=photo.getContext('2d');
+let row=0;
+for(const light of ['day','dusk','rain','night']){
+  cape.choose(light);
+  cape.draw(46.39,eye,aim,{force:true,fov:2*Math.atan(.6)*180/Math.PI});
+  sheet.drawImage(windowGlass,0,row++*h);
+  const frame=canvas();
+  frame.width=w;frame.height=h;
+  frame.getContext('2d').drawImage(windowGlass,0,0);
+  document.querySelector('figure').append(frame)
+}
+cape.dispose();
+photo.toBlob(blob=>{
+ const text=document.querySelector('main'),a=document.createElement('a');
+ text.textContent='从乌桕岸边看灯塔岬 · '+w+' × '+4*h;
+ a.href=URL.createObjectURL(blob);
+ a.download='shore.webp';a.textContent='保存岸景';text.append(a)
+},'image/webp',.91)
+</script></html>

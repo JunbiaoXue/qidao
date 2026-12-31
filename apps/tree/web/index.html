@@ -9,7 +9,7 @@
 <script defer src="twig.js"></script><script defer src="leaf-diners.js"></script>
 <script defer src="songbird.js"></script><script defer src="pollinator.js"></script><script defer src="dewdrop.js"></script>
 <script defer src="seedhead.js"></script><script defer src="perch.js"></script><script defer src="resident-art.js"></script><script defer src="resident-record.js"></script><script defer src="branch-plate.js"></script>
-<script defer src="branch-lens.js"></script><script defer src="season-print.js"></script><script defer src="seasons.js"></script><script defer src="app.js"></script>
+<script defer src="branch-lens.js"></script><script defer src="season-print.js"></script><script defer src="seasons.js"></script><script defer src="bough-link.js"></script><script defer src="app.js"></script>
 </head>
 <body>
 <svg xmlns="http://www.w3.org/2000/svg" width="0" height="0" style="position:absolute" aria-hidden="true">
@@ -59,6 +59,7 @@
 <nav class="observatory" aria-label="观察室">
 <button id="daily"><svg><use href="#camera"/></svg><span>每日一影</span><small>回放主树</small></button>
 <button id="lab"><svg viewBox="0 0 24 24"><path d="M12 2c-1 4-7 8-7 13a7 7 0 0 0 14 0c0-5-6-9-7-13Z M9 15q0 3 3 3"/></svg><span>平行春天</span><small>七日雨与主树副本</small></button>
+<button id="leafZoom" aria-haspopup="dialog"><svg viewBox="0 0 24 24"><path d="M3 8V3h5m8 0h5v5M3 16v5h5m8 0h5v-5M8 16Q6 8 16.5 7.5 16 18 8 16Zm-1 1 6-6"/></svg><span>一叶之间</span><small id="leafHint">转动叶片 · 试试滴水</small></button>
 <button id="neighbors"><svg viewBox="0 0 24 24"><path d="M3 20Q7 8 21 4q0 15-16 15m0 0 11-10m-6 6h5M9 15V9"/></svg><span>树上居民</span><small id="guest">回看来访记录</small></button>
 </nav>
 <div class="under">
@@ -98,9 +99,10 @@
    <h3 id="branchCaption"></h3><div id="lensSteps" role="group" aria-label="定格动作"></div>
  </div>
  <p id="branchNote"></p>
- <div class="lensSub"><span>动作示意　·　轻点放大，拖动画面</span><button id="lensLog">来访记录</button></div>
+ <div class="lensSub"><span>动作示意　·　轻点放大，拖动画面</span><button id="lensLeaf" hidden>三维看幼虫 ↗</button><button id="lensLog">来访记录</button></div>
 </div>
 </dialog>
+<dialog id="leafRoom" aria-label="一木 · 一叶之间"></dialog>
 <div id="toast" role="status" hidden></div>
 </body>
 </html>

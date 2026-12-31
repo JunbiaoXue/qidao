@@ -2,7 +2,7 @@
 'use strict';
 const E=window.Yimu,P=window.YimuPaint,$=id=>document.getElementById(id),all=s=>Array.from(document.querySelectorAll(s)),
     put=(id,t)=>$(id).textContent=t,show=(id,on)=>$(id).hidden=!on,DAY=86400000;
-const tempo=window.TreeTempo,seasons=window.YimuSeasons;
+const tempo=window.TreeTempo,seasons=window.YimuSeasons,leafRoom=window.TreeBough;
 const ctx=$('view').getContext('2d'),oldCtx=$('before').getContext('2d'),fx=$('motion').getContext('2d');
 const esc=str=>String(str).replace(/[&<>"']/g,m=>({'&':'&amp;','>':'&gt;','<':'&lt;','"':'&quot;',"'":'&#39;'}[m]));
 const dayText=t=>E.cal(t).date.replaceAll('-','.'),pad=n=>('0'+n).slice(-2),field=(a,b)=>'<div>'+a+'<b>'+esc(b)+'</b></div>';
@@ -53,7 +53,7 @@ $('animate').onclick=()=>{moving=!moving;animButton();if(!moving)fx.clearRect(0,
 animButton();let last=0;
 function animate(t){
   requestAnimationFrame(animate);
-  if((moving||flash>t)&&!document.hidden&&!$('lens').open&&!$('modal').open&&$('before').hidden&&t-last>55){
+  if((moving||flash>t)&&!document.hidden&&!$('lens').open&&!$('modal').open&&!$('leafRoom').open&&$('before').hidden&&t-last>55){
     if(moving&&!painting)marks?.wind?.(t/1000,weather);
     P.motion(fx,marks,t/1000,weather,flash-t);last=t;
     if(!moving&&flash<=t+61)fx.clearRect(0,0,980,410)
@@ -140,6 +140,7 @@ $('speed').onclick=()=>{
 function info(){
   const main=mode==='live',c=E.cal(v.at),condition=weather?.condition||((weather?.rainMM||0)>.1?'下雨':(weather?.cloud||0)>60?'多云':'晴间多云');
   paceInfo();show('rename',main&&response.admin);show('preview',!main);active('[data-mode]',mode,'mode');active('[data-angle]',angle,'angle');
+  put('leafHint',v.leaves?'转动叶片 · 试试滴水':'叶片图鉴 · 试试滴水');
   put('guest',v.visitor?v.visitor+'来访':v.moss>.12?'苔丛手镜':'打开枝头手镜');
   put('title',v.name==='乌桕'?'岸边的乌桕':v.name);
   $('land').dataset.angle=angle;
@@ -170,7 +171,7 @@ function info(){
 async function paint(){
   if(!v||wantSeason)return;info();const uid=++session;painting=true;
   const bg=await P.sky(P.season(v),!daylight()&&P.night(v));if(uid!==session)return;
-  marks=P.draw(ctx,v,angle,selected,weather,bg,null,true);hotspots();painting=false;
+  marks=P.draw(ctx,v,angle,selected,weather,bg,null,true);marks.at=v.at;hotspots();painting=false;
 }
 let wantSeason='',chooseBranch=true;
 function frameTip(){
@@ -306,7 +307,13 @@ $('compare').onclick=async()=>{
   const bg=await P.sky(P.season(f),P.night(f));if(uid!==compareId)return;
   P.draw(oldCtx,f,angle,selected,null,bg,marks?.camera);showCompare(label)
 };
-function branchPanel(i){
+function inspectLeaf({choice,branch,lens,lamp,specimen}={}){
+  halt();
+  const frame=marks?.at===v?.at&&!painting?marks:null;
+  leafRoom.open(leafRoom.capture({view:v,marks:frame,mode,choice,branch,lens,lamp,specimen}))
+}
+$('leafZoom').onclick=()=>inspectLeaf({branch:angle==='close'?selected:0});
+function branchPanel(i,choice=null){
   halt();if(!v)return;
   if(!v.branches.length){
     open('种子档案','<p>乌桕　<i>Triadica sebifera</i></p><div class="pair">'+field('落种日',dayText(v.createdMs))+field('阶段',v.stageLabel)+field('表层存水',v.top+' / 35 mm')+field('种子储备',v.carbon+' 单位')+'</div><p>'+(v.stage==='dead'?'这粒种子的记录已封存。':v.stage==='seed'?'适宜条件已积累约 '+Math.floor(v.phase*100)+'%。湿润的土壤和回暖带来的昼夜温差有助于推进进度。积累比例表示模型进度，并非发芽概率。':'胚根先伸向土中。种子的储备还要支持幼芽破土。')+'</p><button id="rootView" class="primary">看看土里</button>');
@@ -315,6 +322,16 @@ function branchPanel(i){
   const b=v.branches.find(z=>z.i===i)||v.branches[0];selected=b.i;chooseBranch=false;hideCompare();paint();
   const ids=v.branches.filter(z=>z.parent===b.i);
   open('枝条档案','<select id="shoot" aria-label="切换枝条">'+v.branches.map(z=>'<option value="'+z.i+'" '+(z.i===b.i?'selected':'')+'>第 '+z.i+' 号 · '+(z.off?'已折断':z.parent?'从 '+z.parent+' 号枝长出':'主干')+'</option>').join('')+'</select><div class="pair">'+field('长出日期',dayText(b.birth))+field('枝长',b.len.toFixed(1)+' cm')+field('相对受光',Math.round(b.light*100)+'%')+field('枝上叶片',b.n+' 片')+'</div><p>'+(b.off?'这根枝在 '+dayText(b.crack)+' 断裂，保留折断前的枝长。':ids.length?'从这根枝条上长出了 '+ids.length+' 根新枝。':'这是末端的枝梢。')+'</p><div class="links"><button id="near">移到枝头</button><button id="fav"></button></div>');
+  if(!b.off&&b.n>0){
+    const examine=document.createElement('button');
+    examine.type='button';
+    examine.textContent=choice?'近看第 '+(choice.index+1)+' 片叶':'近看叶片';
+    examine.onclick=()=>{
+      close();
+      inspectLeaf({branch:b.i,choice})
+    };
+    $('near').after(examine)
+  }
   const route=[];let ancestor=b;
   while(ancestor&&route.length<=v.branches.length){route.unshift(ancestor);ancestor=v.branches.find(z=>z.i===ancestor.parent)}
   const node=z=>'<button data-reach="'+z.i+'" '+(b===z?'aria-current="step"':'')+'>#'+z.i+(z.off?' · 折':'')+'</button>';
@@ -364,6 +381,8 @@ $('view').onclick=e=>{
   if(YimuPerch.hit(marks.perch,x,y,k)){lens.open();return}
   const cluster=marks.clusters?.findLast(p=>Math.hypot(p.x-x,p.y-y)<p.r+4/k);
   if(cluster){branchPanel(cluster.i);return}
+  const blade=leafRoom.locate(marks.blades,x,y);
+  if(blade){branchPanel(blade.branch,blade);return}
   let points=(marks.hits||marks.points).map(p=>{
     const dx=p.x-p.fromX,dy=p.y-p.fromY;
     const t=Math.max(0,Math.min(1,((x-p.fromX)*dx+(y-p.fromY)*dy)/(dx*dx+dy*dy||1)));
@@ -417,7 +436,7 @@ async function album(){
   })
 }
 $('journal').onclick=$('moments').onclick=album;
-$('about').onclick=$('aboutFoot').onclick=()=>open('观察一棵乌桕','<h3>主树</h3><p>同一粒种子和所有人共享。默认按上海时间生长。每个生长小时结算土壤水分，每天结束后更新根、芽、叶和枝条。管理员可以从画面右下角调整倍速，选定终点后自动恢复 1×，也能随时提前结束。日期不会倒退，快进后的天气按季节估算。等候、落叶、死亡都属于这棵树的经历。</p><h3>试过一年 · 成年四季</h3><p>同一随机种子从一个完整公历年的元旦开始，在假设气候中推演。成年四季显示连续运行约七年后的下一年。拖动月份可以往返看各个阶段。推演与主树分开保存，关闭页面后副本重置。</p><h3>从树下到土里</h3><p>点树梢查看枝条档案。早期种子与幼苗会放大，树下机位随树高调整。土层剖面、细根路径、昆虫与风景为示意。同机位对照使用已存画面。主树落种不足 25 天时，先在左侧展示一年后的推演。拖动滑块比较两边。</p><h3>记录与数据</h3><p>取名会更改整座岛上这棵树的名字，只有管理员可以操作。「每日一影」在生长日的中午自动记录，整座岛共享。主树枝条可经栖岛账户跨设备关注。个人留影、手记和推演标记只保存在当前浏览器，清理网站数据后会消失。</p><p>浦东网格天气来自 <a href="https://open-meteo.com/" target="_blank" rel="noopener">Open-Meteo</a>（<a href="https://creativecommons.org/licenses/by/4.0/" target="_blank" rel="noopener">CC BY 4.0</a>）。断档按季节估算。光照、储备与根系采用简化模型，参数未经当地校准。乌桕形态参考<a href="https://shflora.ibiodiversity.cn/Pages/Triadica_sebifera.html" rel="noopener" target="_blank">上海数字植物志</a>。</p>');
+$('about').onclick=$('aboutFoot').onclick=()=>open('观察一棵乌桕','<h3>主树</h3><p>同一粒种子和所有人共享。默认按上海时间生长。每个生长小时结算土壤水分，每天结束后更新根、芽、叶和枝条。管理员可以从画面右下角调整倍速，选定终点后自动恢复 1×，也能随时提前结束。日期不会倒退，快进后的天气按季节估算。等候、落叶、死亡都属于这棵树的经历。</p><h3>试过一年 · 成年四季</h3><p>同一随机种子从一个完整公历年的元旦开始，在假设气候中推演。成年四季显示连续运行约七年后的下一年。拖动月份可以往返看各个阶段。推演与主树分开保存，关闭页面后副本重置。</p><h3>从树下到土里</h3><p>点树梢查看枝条档案。早期种子与幼苗会放大，树下机位随树高调整。土层剖面、细根路径、昆虫与风景为示意。同机位对照使用已存画面。主树落种不足 25 天时，先在左侧展示一年后的推演。拖动滑块比较两边。</p><h3>一叶之间</h3><p>点叶片进枝条档案，可以近看选中的那片叶。或直接从观察室打开「一叶之间」，在左上角换叶。拖动旋转，点击对焦，双击拉近。雨水、光线和访客动作仅在镜头内推演，图鉴中的访客不会写入主树。</p><h3>记录与数据</h3><p>取名会更改整座岛上这棵树的名字，只有管理员可以操作。「每日一影」在生长日的中午自动记录，整座岛共享。主树枝条可经栖岛账户跨设备关注。个人留影、手记和推演标记只保存在当前浏览器，清理网站数据后会消失。</p><p>浦东网格天气来自 <a href="https://open-meteo.com/" target="_blank" rel="noopener">Open-Meteo</a>（<a href="https://creativecommons.org/licenses/by/4.0/" target="_blank" rel="noopener">CC BY 4.0</a>）。断档按季节估算。光照、储备与根系采用简化模型，参数未经当地校准。乌桕形态参考<a href="https://shflora.ibiodiversity.cn/Pages/Triadica_sebifera.html" rel="noopener" target="_blank">上海数字植物志</a>。</p>');
 $('rename').onclick=()=>{
   if(!response?.admin||mode!=='live')return;
   open('为主树取名','<form id="renameForm"><label for="treeName">栖岛上的所有人都将看见这个名字。</label><input type="text" maxlength="12" id="treeName" required autocomplete="off"><button class="primary" type="submit">保存名字</button><p id="nameWarn"></p></form>');
@@ -455,7 +474,7 @@ async function revisit(stamp){
     if(!r.ok)throw Error();
     const frame=(await r.json()).frames?.[0];
     if(frame?.stamp!==Number(stamp)||!frame.scene?.visitor)throw Error();
-    if(mode==='live'&&!$('modal').open&&!$('lens').open)lens.open(null,frame.scene,'film')
+    if(mode==='live'&&!$('modal').open&&!$('lens').open&&!$('leafRoom').open)lens.open(null,frame.scene,'film')
   }catch{toast('这张留影暂时无法读取。眼前是主树。')}
 }
 let initial=true;
@@ -465,6 +484,7 @@ function route(){
   if(seasons.modeFor(q.get('season'))){
     switchMode(seasons.modeFor(q.get('season')),q.get('season'))
   }
+  else if(q.has('leaf'))inspectLeaf({lens:q.get('leaf'),lamp:q.get('sky'),specimen:q.get('specimen')});
   else if(q.has('treePhoto'))revisit(q.get('treePhoto'));
   else if(q.has('resident'))lens.open(q.get('resident'));
   else if(q.get('lab')==='1')book.laboratory();
