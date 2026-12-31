@@ -129,9 +129,9 @@ window.QiMail=(()=>{
       caption.append(label,clock);
       const switches=node('div','posttimes');
       const buttons=new Map();
-      let token=0;
+      let token=0,chosen=page.focus;
       async function find(f) {
-        const now=++token;
+        const now=++token;chosen=f;keep.disabled=true;
         for(const [x,b] of buttons)b.setAttribute('aria-pressed',String(x===f.stamp));
         const at=f.m.checkpoint||f.stamp;
         label.textContent=F.short(at);
@@ -150,7 +150,7 @@ window.QiMail=(()=>{
           const out=surface(picture.width,picture.height);
           out.getContext('2d').drawImage(picture,0,0);
           out.setAttribute('role','img');out.setAttribute('aria-label',names[page.id]+'，'+F.label(at)+' 的模拟留影');
-          holder.replaceChildren(out);
+          holder.replaceChildren(out);keep.disabled=false;
         } catch {
           if(now!==token||destroyed||current!==page)return;
           const retry=btn('重新显影','reopen',null,()=>find(f));
@@ -177,7 +177,10 @@ window.QiMail=(()=>{
       const live=appLink(subject,page.open,'postturn');live.append(F.glyph('arrow',16));
       const reel=route('看当天留影','#film/'+page.id+'/'+L.iso(page.focus.stamp),'postclip');
       reel.prepend(F.glyph('film',16));
-      choices.append(live,reel);letter.append(head,node('h2','',page.title),lines,stats,choices);
+      const keep=btn('夹进手记','postclip','bookmark',()=>{
+        stop();QiLeaves.compose(env,page.id,chosen.stamp,page.angle)
+      });
+      choices.append(live,reel,keep);letter.append(head,node('h2','',page.title),lines,stats,choices);
       find(page.focus);
     }
     function turn(i,timed=false) {

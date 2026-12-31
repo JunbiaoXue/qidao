@@ -22,7 +22,7 @@ window.QiFilm=(()=>{
     return h+' 小时'+(min%60?' '+min%60+' 分钟':'');
   };
   const icons={
-    mail:'M3 5h18v14H3zM3 6l9 7 9-7',left:'M14 5l-7 7 7 7',right:'M10 5l7 7-7 7',
+    bookmark:'M6 3h12v18l-6-4-6 4ZM9 10h6M12 7v6',mail:'M3 5h18v14H3zM3 6l9 7 9-7',left:'M14 5l-7 7 7 7',right:'M10 5l7 7-7 7',
     play:'M7 4 20 12 7 20Z',pause:'M8 5v14M16 5v14',prev:'M17 6 10 12 17 18M6 6v12',
     next:'M7 6 14 12 7 18M18 6v12',back:'M20 12H4m6-6-6 6 6 6',arrow:'M4 12h15m-6-6 6 6-6 6',
     expand:'M8 4H4v4m12-4h4v4M4 16v4h4m8 0h4v-4',
@@ -322,7 +322,11 @@ window.QiFilm=(()=>{
     const compare=button('前后对照','compare',()=>toggleCompare(),true);
     compare.setAttribute('aria-pressed','false');
     const save=button('存明信片','save',saveFrame,true);
-    corner.append(compare,save,full);topline.append(meta,corner);
+    const insert=button('夹进手记','bookmark',()=>{
+      if(loading||shown<0)return;
+      stop();QiLeaves.compose(context,id,frames[shown],angle)
+    },true);
+    corner.append(compare,insert,save,full);topline.append(meta,corner);
     const status=node('div','fl-status','正在冲洗留影…');status.setAttribute('role','status');
     const meter=node('div','fl-meter'),control=node('div','fl-controls');
     const scrub=node('input','fl-range');scrub.type='range';scrub.min='0';scrub.step='1';
@@ -347,14 +351,14 @@ window.QiFilm=(()=>{
     notes.append(intro,headline,caption,options,chart,metricsWrap,more);
     inner.append(feed,notes);
     const foot=node('div','fl-foot');
-    foot.append(log,route('查看时光档案馆','#archive'));
+    foot.append(log,route('自然手记','#notes'),route('时光档案馆','#archive'));
     page.append(heading,inner,reels,foot);box.append(page);
     const tab=tiles.get(id);
     if(reels.scrollWidth>reels.clientWidth)reels.scrollLeft=tab.offsetLeft-reels.offsetLeft-reels.clientWidth/2+tab.offsetWidth/2;
 
     let frames=[],index=0,shown=-1,angle='main',choice=0,timer=0,speed=0,playing=false,paired=false,loading=false,serial=0,refKey='',pending=false;
     const rates=[1,2,4,.5];
-    const controls=[prev,play,next,scrub,compare,rate,save];controls.forEach(el=>el.disabled=true);
+    const controls=[prev,play,next,scrub,compare,rate,save,insert];controls.forEach(el=>el.disabled=true);
     const lenses=[];
     for(const [k,label] of angles[id]||[]){
       const b=button(label,null,()=>{
@@ -473,7 +477,7 @@ window.QiFilm=(()=>{
       else pending=true;
     }
     async function draw(){
-      loading=true;pending=false;save.disabled=true;
+      loading=true;pending=false;save.disabled=insert.disabled=true;
       const token=serial,i=index;
       const current=()=>!signal.aborted&&token===serial;
       try{
@@ -491,7 +495,7 @@ window.QiFilm=(()=>{
         const f=frames[i];
         image.setAttribute('aria-label',names[id]+'，'+label(f.stamp)+' 的留影。'+headline.textContent);
         if(id==='tide')log.textContent=log.dataset.base+'　鱼群位置取自 '+short(f.scene.at)+' 的存档。';
-        save.disabled=false;
+        save.disabled=insert.disabled=false;
       }catch{
         if(!current())return;
         image.hidden=older.hidden=true;

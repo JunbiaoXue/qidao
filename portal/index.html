@@ -12,6 +12,12 @@
 <script defer src="/plates.js"></script><script defer src="/film.js"></script>
 <link rel="stylesheet" href="/mail.css">
 <script defer src="/letters.js"></script><script defer src="/postage.js"></script><script defer src="/mail.js"></script>
+<link rel="stylesheet" href="/notebook.css">
+<script defer src="/book-art.js"></script>
+<script defer src="/book-ink.js"></script>
+<script defer src="/book-print.js"></script>
+<script defer src="/book-editor.js"></script>
+<script defer src="/notebook.js"></script>
 <script defer src="/atlas.js"></script>
 <script defer src="/home.js"></script><script defer src="/portal.js"></script>
 </head>
@@ -29,7 +35,7 @@
  </nav>
  <details id="profile">
   <summary aria-label="账户菜单" title="账户菜单"><svg viewBox="0 0 24 24"><circle cx="12" cy="8" r="4"/><path d="M4 20a8 7 0 0 1 16 0"/></svg></summary>
-  <div id="userMenu"><span id="name"></span><button id="invite" hidden>邀请注册</button><button id="logout">退出登录</button></div>
+  <div id="userMenu"><span id="name"></span><a href="#notes">自然手记</a><button id="invite" hidden>邀请注册</button><button id="logout">退出登录</button></div>
  </details>
 </div>
 </div></header>
@@ -99,6 +105,7 @@
    <p id="noApps" class="qi-empty" hidden></p>
    <nav class="dd-door" aria-label="观察与记录">
     <a href="#letter" id="maildoor" hidden><svg viewBox="0 0 24 24"><path d="M3 6h18v13H3zM3 7l9 7 9-7"/></svg>岛信</a>
+    <a href="#notes"><svg viewBox="0 0 24 24"><path d="M12 5Q7 3 2 5V20Q7 18 12 20Q17 18 22 20V5Q17 3 12 5V20M6 9h2m-2 4h2"/></svg>自然手记</a>
     <a href="#archive"><svg viewBox="0 0 24 24"><path d="M3 6h18v4H3zM5 10v10h14V10M9 14h6"/></svg>时光档案馆</a>
     <a href="#labs"><svg viewBox="0 0 24 24"><path d="M8 3h8M10 3v7L4 19q-1 2 2 2h12q3 0 2-2l-6-9V3M8 14q4-2 8 0"/></svg>自然实验室</a>
    </nav>
