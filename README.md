@@ -105,13 +105,14 @@ npm start
 
 ## 开发分支
 
-在项目根目录执行 `npm run check`，依次运行门户集成测试和各个世界的模拟测试，并构建菌落、萤汀与灯塔岬的独立离线版。也可单独运行以下命令。
+在项目根目录执行 `npm run check`，依次运行门户集成测试和各个世界的模拟测试，并构建菌落、萤汀、灯塔岬和《三号的五十天》的独立离线版。也可单独运行以下命令。
 
 | 命令 | 检查内容 |
 | --- | --- |
 | `npm test` | 独立实例、HTTPS、图标、账号、首页可见性、重启恢复、留影权限和两岸实验 |
 | `npm run test:worlds` | 蚁群发展、动作与视图切换，菌丝网络、回放、雨水与新孢子的对照，一木倍速与存档 |
 | `npm run offline:fungi` | 将当前菌落的样式、图标、模拟和绘制代码写入 `dist/fungi.html`，可直接用浏览器打开 |
+| `npm run offline:burrow` | 生成含十二幕场景与三维取景工具的 `dist/burrow.html` |
 | `npm run offline:cape` | 生成内嵌图形程序和海声、可断网漫游的 `dist/cape.html` |
 | `npm run offline:firefly` | 生成内含声景的 `dist/firefly.html`，可以离线拍照和做对照实验 |
 
