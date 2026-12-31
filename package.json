@@ -8,14 +8,15 @@
   "scripts": {
     "bootstrap": "node tools/station.cjs bootstrap",
     "start": "node tools/station.cjs start",
-    "test": "node --test tests/station.test.cjs tests/almanac.test.cjs tests/firefly.test.cjs tests/letters.test.cjs tests/nursery.test.cjs tests/branch-lens.test.cjs tests/finder.test.cjs tests/veil.test.cjs tests/notebook.test.cjs tests/headland.test.cjs tests/afterglow.test.cjs tests/burrow.test.cjs tests/screen.test.cjs tests/sapling.test.cjs tests/bough.test.cjs",
+    "test": "node --test tests/station.test.cjs tests/almanac.test.cjs tests/firefly.test.cjs tests/letters.test.cjs tests/nursery.test.cjs tests/branch-lens.test.cjs tests/finder.test.cjs tests/veil.test.cjs tests/notebook.test.cjs tests/headland.test.cjs tests/afterglow.test.cjs tests/burrow.test.cjs tests/screen.test.cjs tests/sapling.test.cjs tests/bough.test.cjs tests/desk.test.cjs",
     "test:worlds": "node tests/ants-engine.cjs && node tests/ants-field.cjs && node tests/motion.cjs && node tests/grove.cjs && node tests/fungi-zoom.cjs && node tests/tree-pace.cjs && node tests/tree-service.cjs",
     "offline:bough": "node tools/offline-bough.cjs",
     "offline:studio": "node tools/offline-burrow-film/studio.cjs",
     "offline:burrow": "node tools/offline-burrow.cjs",
+    "offline:desk": "node tools/offline-desk.cjs",
     "offline:cape": "node tools/offline-cape.cjs",
     "offline:firefly": "node tools/offline-firefly.cjs",
     "offline:fungi": "node tools/offline-fungi.cjs",
-    "check": "npm test && npm run test:worlds && npm run offline:fungi && npm run offline:firefly && npm run offline:cape && npm run offline:burrow && npm run offline:studio && npm run offline:bough"
+    "check": "npm test && npm run test:worlds && npm run offline:fungi && npm run offline:firefly && npm run offline:cape && npm run offline:burrow && npm run offline:studio && npm run offline:bough && npm run offline:desk"
   }
 }

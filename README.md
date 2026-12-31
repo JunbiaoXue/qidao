@@ -117,7 +117,7 @@ npm start
 
 ## 开发分支
 
-在项目根目录执行 `npm run check`，依次运行门户集成测试和各个世界的模拟测试，并构建菌落、萤汀、灯塔岬、一叶之间、《三号的五十天》和逐帧摄影台的独立离线版。也可单独运行以下命令。
+在项目根目录执行 `npm run check`，依次运行门户集成测试和各个世界的模拟测试，并构建菌落、萤汀、灯塔岬、守塔人的书桌、一叶之间、《三号的五十天》和逐帧摄影台的独立离线版。也可单独运行以下命令。
 
 | 命令 | 检查内容 |
 | --- | --- |
@@ -127,7 +127,8 @@ npm start
 | `npm run offline:studio` | 打开[摄影台](tools/offline-burrow-film/)的 `dist/viewfinder.html`，可预演十六个镜头并将所选画格保存为 4K 图片 |
 | `npm run offline:bough` | 生成可离线换叶、巡镜、滴水和拍照的 `dist/bough.html` |
 | `npm run offline:burrow` | 生成含十二幕场景与三维取景工具的 `dist/burrow.html` |
+| `npm run offline:desk` | 生成内含房间、声音、相册与明信片印制工具的 `dist/desk.html` |
 | `npm run offline:cape` | 生成内嵌图形程序和海声、可断网漫游的 `dist/cape.html` |
 | `npm run offline:firefly` | 生成内含声景的 `dist/firefly.html`，可以离线拍照和做对照实验 |
 
-菌落离线版每次打开从第一块朽木的第 9 天 11 时开始，不读取或写回栖岛的数据。游光的独立测试需先在 `apps/tide/` 运行 `npm ci`，再运行 `npm test`。
+菌落离线版每次打开从第一块朽木的第 9 天 11 时开始，不读取或写回栖岛的数据。如需从源文件检查书桌的镜头、光迹和巡游路径，先运行 `npm ci --prefix apps/tide`，再运行 `npm test`。游光的独立测试需先在 `apps/tide/` 运行 `npm ci`，再运行 `npm test`。
