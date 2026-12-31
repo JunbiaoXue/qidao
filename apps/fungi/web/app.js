@@ -24,6 +24,8 @@ const pct=n=>(n*100).toFixed(1)+'%',day=h=>'第 '+(1+floor(h/24))+' 天',pad=n=>
 const nowMs=()=>performance.now();
 let live,w,archive,mode='live',panel='',layer='normal',playing=false,selection=null,traceStart=0,elapsed=0;
 let lab=null,second=null,cut=.49,needs=true,last=0,rate=0,playClock=0,playingAt=0,msgTimer,loading=false,after=0;
+const MAX_ZOOM=30;
+let priorCamera=null;
 let width,height,dpr,fit,cam={x:600,y:360,k:1},goal={...cam},legend='';
 function tip(text,time=3100){
  clearTimeout(msgTimer);$('tip').textContent=text;$('tip').hidden=false;msgTimer=setTimeout(()=>$('tip').hidden=true,time)
@@ -42,7 +44,7 @@ function row(name,v,k){
 }
 function title(name,sub){$('title').textContent=name;$('kicker').textContent=sub}
 function limit(cam){
- cam.k=clamp(cam.k,1,5.5);
+ cam.k=clamp(cam.k,1,MAX_ZOOM);
  const halfX=min(600,width/2/fit/cam.k),halfY=min(360,height/2/fit/cam.k);
  cam.x=clamp(cam.x,halfX,1200-halfX);
  cam.y=clamp(cam.y,halfY,720-halfY)
@@ -53,14 +55,16 @@ function home(immediate=false){
  if(immediate||reduced)cam={...goal};needs=true
 }
 function resize(){
- width=innerWidth;height=lab&&mobile()?innerHeight-box.offsetHeight:innerHeight;dpr=min(devicePixelRatio||1,2,Math.sqrt(3650000/(width*height)));
+ width=innerWidth;height=lab&&mobile()?innerHeight-box.offsetHeight:innerHeight;
+ // Use the display's physical pixels, with a fixed budget regardless of magnification.
+ dpr=min(devicePixelRatio||1,3,4096/max(width,height),Math.sqrt(6300000/(width*height)));
  const cw=round(width*dpr),ch=round(height*dpr);
  if(canvas.width!==cw||canvas.height!==ch){canvas.width=cw;canvas.height=ch}
  canvas.style.height=height+'px';fit=max(width/1200,height/720);
  if(cam.k===1)home(true);limit(goal);limit(cam);needs=true
 }
 function zoom(q,x=width/2,y=height/2){
- const old=goal.k;goal.k=clamp(old*q,1,5.5);
+ const old=goal.k;goal.k=clamp(old*q,1,MAX_ZOOM);
  goal.x+=(x-width*.5)*(1/old-1/goal.k)/fit;goal.y+=(y-height*.5)*(1/old-1/goal.k)/fit;
  limit(goal);needs=true
 }
@@ -68,11 +72,16 @@ function focus(x,y,k=2.28){
  const side=panel&&!mobile()?box.offsetWidth+22:0,low=panel&&mobile()?box.offsetHeight:0;
  goal={x:x+side/(2*fit*k),y:y+(low-58)/(2*fit*k),k};limit(goal);needs=true
 }
-function draw(){
+function draw(moving){
  const k=cam.k*fit;
+ const view={x:cam.x-width/(2*k),y:cam.y-height/(2*k),w:width/k,h:height/k,px:k*dpr,moving:moving||playing,split:!!lab,cut:lab?cut:null};
+ const label=(round(cam.k*10)/10)+'×';
+ if($('mag').textContent!==label)$('mag').textContent=label;
+ $('plus').disabled=goal.k>=MAX_ZOOM;
+ $('minus').disabled=goal.k<=1;
  c.setTransform(dpr,0,0,dpr,0,0);c.fillStyle='#15271f';c.fillRect(0,0,width,height);
  const opts={t:elapsed,sub:mode==='live'&&!reduced?clamp(live.portion+(nowMs()-after)/live.step):0,scale:k,
-  selected:selection,since:reduced?-9:traceStart,fast:playing,layer};
+  selected:selection,since:reduced?-9:traceStart,fast:playing,layer,view};
  function paint(world,renderer,x,span){
    c.save();c.beginPath();c.rect(x,0,span,height);c.clip();
    c.translate(width/2,height/2);c.scale(k,k);c.translate(-cam.x,-cam.y);
@@ -92,7 +101,7 @@ function getHistory(log){return log===live.log?archive:G.compute(log,DURATION-1)
 function frame(ms){
  requestAnimationFrame(frame);
  if(!w||document.hidden)return;
- const moving=abs(cam.x-goal.x)+abs(cam.y-goal.y)+abs(cam.k-goal.k)>.003;
+ const moving=cam.x!==goal.x||cam.y!==goal.y||cam.k!==goal.k;
  if(!moving&&!needs&&!playing&&(reduced||ms-last<(lab?66:39)))return;
  const dt=min(.12,max(0,(ms-last)/1000));last=ms;
  if(!reduced)elapsed+=dt;
@@ -105,16 +114,22 @@ function frame(ms){
      if(w.log===live.log)present();else brief()
    }
  }
- const easing=reduced?1:1-Math.exp(-dt*12);
- if(moving)for(const n of ['x','y','k'])cam[n]=G.mix(cam[n],goal[n],easing);
- limit(cam);draw()
+ const easing=reduced?1:1-Math.exp(-dt*17);
+ if(moving){
+   // Interpolate the visible span so the feature under the pointer stays put.
+   cam.x=G.mix(cam.x,goal.x,easing);cam.y=G.mix(cam.y,goal.y,easing);
+   cam.k=1/G.mix(1/cam.k,1/goal.k,easing);
+   if((abs(cam.x-goal.x)+abs(cam.y-goal.y))*fit*cam.k<.12&&abs(cam.k/goal.k-1)*max(width,height)<.12)cam={...goal}
+ }
+ limit(cam);
+ draw(cam.x!==goal.x||cam.y!==goal.y||cam.k!==goal.k)
 }
 function brief(){
  if(!w)return;
  root.classList.toggle('past',mode==='past');root.classList.toggle('lab',!!lab);
  $('log').textContent='朽木 '+pad(w.log)+' · '+(w.sky.rain>.15?'林雨':w.sky.light<.23?'夜色':'晴林');
  $('time').textContent=G.clock(w.h);
- $('mode').textContent=lab?'独立推演':playing?'生长回放':mode==='past'?'时刻回看':'主世界 · 30×';
+ $('mode').textContent=lab?'独立推演':playing?'生长回放':mode==='past'?'时刻回看':'主世界 · 时间 30 倍速';
  $('now').hidden=mode==='live';
  $('mood').textContent=G.status(w)[0];
  $('numbers').replaceChildren();
@@ -140,7 +155,7 @@ function brief(){
 }
 function pause(){if(playing){playing=false;brief()}}
 function dismiss(){
- panel='';box.hidden=true;root.classList.remove('open');selection=null;needs=true
+ priorCamera=null;panel='';box.hidden=true;root.classList.remove('open');selection=null;needs=true
 }
 function show(kind,content){
  pause();panel=kind;box.hidden=false;root.classList.add('open');
@@ -148,7 +163,8 @@ function show(kind,content){
 }
 function close(){
  if(lab){finishLab();return}
- const reset=panel==='object';dismiss();if(reset)home()
+ const reset=panel==='object',saved=priorCamera;dismiss();
+ if(reset&&saved){goal=saved;limit(goal)}else if(reset)home()
 }
 function present(){
  if(lab)setLayer(lab.layer,false);
@@ -184,6 +200,7 @@ function detail(x,y){
  if(y<225&&!f){close();return}
  const tile=w.cells[G.cell(x,y)];
  if(!f&&best>max(8,16/(fit*cam.k)))p=null;
+ if(panel!=='object')priorCamera=cam.k>1.05?{...cam}:null;
  selection=p?.id??null;traceStart=elapsed;
  show('object',()=>{
    if(!p){
@@ -212,7 +229,9 @@ function detail(x,y){
    button(f?'回到刚出菇时':'回到这条菌丝初生时',()=>{past(f?f.h+f.delay:p.h);focus(p.x,p.y,1.72);selection=p.id;traceStart=elapsed});
    para('色彩用于区分模拟菌落，格是画面距离单位。','muted')
  });
- focus(f?f.x:p?.x??x,f?f.y-37:p?.y??y,f?2.5:2.12)
+ const inspect=f?2.5:2.12;
+ if(cam.k>inspect)focus(x,y,cam.k);
+ else focus(f?f.x:p?.x??x,f?f.y-37:p?.y??y,inspect)
 }
 function overview(){
  selection=null;
@@ -250,9 +269,9 @@ function help(){
  selection=null;
  show('help',()=>{
    title('观察手册','栖岛    /    林下观察站');
-   head('从哪里看起');para('点一朵菇、一条菌丝，或一块尚未长出菌丝的木头。滚轮或双指缩放，拖动画面移动，按 Esc 返回。');
+   head('从哪里看起');para('点一朵菇、一条菌丝，或一块尚未长出菌丝的木头。滚轮或双指可以放大到 30×，拖动画面移动。右下角显示镜头倍率，点倍率回到全景，按 Esc 返回。');
    head('四种视角');para('林下能看见落雨、出菇和飘散的孢子。养分用流动的光点表示从木内到子实体或起点的路径。领地按局部优势着色。朽化里越偏橙红，木质分解得越多。');
-   head('这块朽木走多快');para('每 2 分钟走过 1 个模拟小时。首块从落孢预演到第 9 天 11:00，之后按共同的时钟推进。每段记录持续 30 个模拟日，完成后换一块新木，旧记录在「纪事」里。');
+   head('这块朽木走多快');para('左上角是模拟时间的流速，每 2 分钟走过 1 个模拟小时。首块从落孢预演到第 9 天 11:00，之后按共同的时钟推进。每段记录持续 30 个模拟日，完成后换一块新木，旧记录在「纪事」里。');
    head('你可以改变什么');para('推演会生成独立副本。下雨、少雨和投下新孢子只影响副本，离开推演后即丢弃。');
    head('关于这个模型');para('这是虚构的菌丝生态。形态、颜色、养分、天气与发育时间都经过简化。光点按网络连通关系和木内剩余养分估算，模型省略了真实真菌的配合等环节。不能据此鉴别物种或预测野外生长。','muted');
    button('打开纪事',()=>historyPanel(w.log))
@@ -380,6 +399,11 @@ handle.onkeydown=e=>{if(e.key==='ArrowLeft'||e.key==='ArrowRight'){e.preventDefa
 addEventListener('resize',()=>{resize();if(lab)divider(cut)});
 addEventListener('keydown',e=>{
  if(!w)return;
+ if(!panel&&e.target===document.body){
+   if(e.key==='+'||e.key==='=')zoom(1.45);
+   if(e.key==='-')zoom(1/1.45);
+   if(e.key==='0')home()
+ }
  if(e.key==='Escape'){if(panel)close();else if(playing)pause();else if(mode!=='live')present();else home()}
  if(e.target===document.body&&e.key===' '){e.preventDefault();if(!lab)play()}
 });

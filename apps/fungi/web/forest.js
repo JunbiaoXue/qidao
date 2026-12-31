@@ -4,7 +4,11 @@
 'use strict';
 const {PI,sin,cos,max,min,pow,sqrt,abs,floor}=Math,TAU=PI*2;
 const clamp=x=>min(1,max(0,x)),mix=(a,b,x)=>a+x*(b-a);
-const rand=s=>()=>((s=Math.imul(s,1664525)+1013904223>>>0)/4294967296);
+function rand(s){
+  const next=()=>((s=Math.imul(s,1664525)+1013904223>>>0)/4294967296);
+  next.seed=()=>s;return next
+}
+const outside=(v,x,y,rx,ry=rx)=>v&&(x+rx<v.x||x-rx>v.x+v.w||y+ry<v.y||y-ry>v.y+v.h);
 function sheet(w,h,scale=1){
   const a=document.createElement('canvas');a.width=Math.ceil(w*scale);a.height=Math.ceil(h*scale);
   const c=a.getContext('2d');c.scale(scale,scale);c.lineCap=c.lineJoin='round';return c
@@ -69,6 +73,10 @@ function heartwood(c,k){
     }
   }
   c.putImageData(data,0,0);
+  return r.seed()
+}
+function patina(c,seed,view){
+  const r=rand(seed);
   // Long split fibres, small pores and sunken cracks break the ring pattern.
   for(let i=0;i<7600;i++){
     const x=r()*1225-13,y=r()*480,len=.48+r()**4*22;
@@ -76,9 +84,14 @@ function heartwood(c,k){
     const tone=['#efa86029','#d1914830','#130c09a3','#190d0a75','#f9c57c24'][i%5];
     if(i%4===0){
       const s=.12+r()**3*2.2;
+      if(outside(view,x,y,4))continue;
       oval(c,x-.3,y+.55,s*1.26,s*.56,'#ac693f54',slope*.25);
       oval(c,x,y,s*1.24,s*.64,'#130907a0',slope*.25)
-    }else quad(c,x,y,x+len*.44,y+r()-.5,x+len,y+slope*len*.095,.17+r()*.75,tone)
+    }else{
+      const bend=r()-.5,width=.17+r()*.75;
+      if(!outside(view,x+len*.5,y,len*.5+1,5))
+        quad(c,x,y,x+len*.44,y+bend,x+len,y+slope*len*.095,width,tone)
+    }
   }
   function crack(x,y,length,slope,d,sign){
     const steps=Math.ceil(length/5);let vy=slope;
@@ -88,9 +101,11 @@ function heartwood(c,k){
       vy=vy*.56+(r()-.5)*.53+slope*.48;
       const v=y+vy*5+r()-.5;
       const mx=(x+u)*.5,my=(y+v)*.5+r()*.8;
-      quad(c,x,y+width,mx,my+width,u,v+width,width*.93,'#a15f364d');
-      quad(c,x,y,mx,my,u,v,width*2.7,'#210f094b');
-      quad(c,x,y,mx,my,u,v,width*1.12,'#110806b8');
+      if(!outside(view,x,y,16,24)){
+        quad(c,x,y+width,mx,my+width,u,v+width,width*.93,'#a15f364d');
+        quad(c,x,y,mx,my,u,v,width*2.7,'#210f094b');
+        quad(c,x,y,mx,my,u,v,width*1.12,'#110806b8');
+      }
       if(d&&r()<.062)crack(x,y,length*.34,(r()-.45)*1.7,d-1,sign);
       x=u;y=v
     }
@@ -99,9 +114,11 @@ function heartwood(c,k){
   // Shallow depressions where the outer bark has flaked away.
   for(let i=0;i<107;i++){
     const x=1200*r(),y=10+r()**2*485,s=6+25*r();
-    oval(c,x,y,s,s*.61,glow(c,x,y,s,'#11090592','#12080541','#180b0600'));
+    const skip=outside(view,x,y,s+4);
+    if(!skip)oval(c,x,y,s,s*.61,glow(c,x,y,s,'#11090592','#12080541','#180b0600'));
     for(let j=0;j<17;j++){
       const a=x+(r()-.5)*s*1.4,b=y+(r()-.5)*s*.48,z=.2+r()**2*3.5;
+      if(skip)continue;
       const col=['#281510','#61341d','#21140e','#8a512d','#452314'][j%5];
       poly(c,'#140a08b8',a-z,b,a+z,b+.1,a+z*.6,b+z*.7,a-z*.53,b+z*.53);
       poly(c,col,a-z,b,a+z*.38,b-z*.56,a+z,b,a-z*.51,b+z*.35);
@@ -201,38 +218,53 @@ function frond(c,x,y,height,bend,orient,seed,dark=false){
   c.restore()
 }
 function floorLine(x){return 233+5.1*sin(.03*x)+2.4*sin(.057*x)-5.4*cos(.011*x)}
-function moss(c){
+function moss(c,v){
   const r=rand(943),greens=['#426c34','#3e6428','#7b8d2c','#547925','#917b31','#7a9738','#557b3a','#a0b04f'];
   for(let i=0;i<33;i++){
     const x=1210*r();
-    frond(c,x,floorLine(x),31+r()**1.5*(x<235||x>950?96:33),r()*68,r()>.5?1:-1,i*149+54,true)
+    const height=31+r()**1.5*(x<235||x>950?96:33),bend=r()*68,side=r()>.5?1:-1;
+    if(!outside(v,x,floorLine(x),bend+height*.35+3,height*1.35))
+      frond(c,x,floorLine(x),height,bend,side,i*149+54,true)
   }
   for(let pass=0;pass<2;pass++){
     for(let j=0;j<390;j++){
       const x=-12+1220*r(),y=floorLine(x)-11+pass*18+(r()-.5)*9,size=5+21*r();
-      oval(c,x,y,size,size*.78,grad(c,x,y-size*.79,x,y+size*.62,pass?'#657136':'#47652c','#234025','#101b14','#29170e'),r()*.4-.2)
+      const a=r()*.4-.2;
+      if(outside(v,x,y,size))continue;
+      oval(c,x,y,size,size*.78,grad(c,x,y-size*.79,x,y+size*.62,pass?'#657136':'#47652c','#234025','#101b14','#29170e'),a)
     }
   }
   // The lip is torn along the bark, so the floor never forms a ruler-straight seam.
   const rnd=rand(4440);
   for(let i=0;i<2800;i++){
     const x=1200*rnd(),y=floorLine(x)+rnd()*11-1,z=.45+rnd()**2*3.21;
+    if(outside(v,x,y,z))continue;
     const col=['#45301b','#351a0e','#1a100b','#402116','#29190f'][i%5];
-    poly(c,col,x-z,y,x-z*.54,y-z*.63,x+z*.52,y-z*.78,x+z,y,x+.63*z,y+z*.73,x-z*.2,y+z*.66)
+    const chip=v&&v.px>10?grad(c,x-z,y-z,x+z,y+z,'#724022',col,'#1d0f0a'):col;
+    poly(c,chip,x-z,y,x-z*.54,y-z*.63,x+z*.52,y-z*.78,x+z,y,x+.63*z,y+z*.73,x-z*.2,y+z*.66);
+    if(v&&v.px>12)quad(c,x-z*.81,y-.1*z,x-z*.18,y-.5*z,x+z*.32,y-.45*z,.047,'#f4b87940')
   }
   for(let j=0;j<4700;j++){
     const x=r()*1200,a=r()*.4-.2,s=.4+r()**2*5;
     const y=floorLine(x)+10+19*r()**2+3.5*sin(x*.23),h=s*(.31+r()*.55);
+    if(outside(v,x,y,2*s))continue;
     const color=['#412315','#49301e','#5e3820','#72452c','#1d100e','#130d0b'][j%6];
     oval(c,x,y+h*.54,s*1.2,h,'#1b0b08b0',a);
-    oval(c,x,y,s,h,color,a);
-    if(s>1.8)oval(c,x,y-h*.5,s*.45,h*.17,'#c57f4150',a)
+    const gloss=v&&v.px>10?grad(c,x,y-h,x,y+h,'#784a2f',color,'#1f110c'):color;
+    oval(c,x,y,s,h,gloss,a);
+    if(s>1.8)oval(c,x,y-h*.5,s*.45,h*.17,'#c57f4150',a);
+    if(v&&v.px>12&&s>1.1){
+      quad(c,x-s*.69,y-h*.26,x-s*.46,y-h*.56,x+s*.46,y-h*.33,.054,'#df985243');
+      quad(c,x-s*.42,y+h*.48,x,y+h*.67,x+s*.32,y+h*.4,.048,'#10070585')
+    }
   }
   for(let i=0;i<3450;i++){
     const x=rnd()*1200,y=floorLine(x)-18+4.7*cos(.052*x)+4.3*sin(.136*x)-rnd()*11;
     const ht=1.21+rnd()*4.85,dr=(rnd()-.45)*3.67;
+    const width=.44+rnd()*.72;
+    if(outside(v,x,y,10))continue;
     const col=['#527425','#325124','#456e2d','#314921','#6b882f','#70852f','#40602a'][i%7];
-    quad(c,x,y+7,x+dr,y+3,x+dr*.4,y-ht*.5,.44+rnd()*.72,col);
+    quad(c,x,y+7,x+dr,y+3,x+dr*.4,y-ht*.5,width,col);
     oval(c,x+dr*.4,y-ht*.5,ht*.32,ht*.12,col,dr*.37);
     if(i%3===1)oval(c,x+dr*.4-.41,y-ht*.5-.15,.71,.52,'#c2d16295')
   }
@@ -240,24 +272,35 @@ function moss(c){
     const x=r()*1200,f=r(),y=floorLine(x)+4+5*sin(.12*x)+2.9*cos(x*.053)-20*f+(.5-r())*13;
     const base=greens[floor(r()*8)],u=r()**2,ht=2+u*12,z=ht*(r()-.5)*1.36;
     const tip=x+z,ty=y-ht;
+    if(outside(v,x,y,abs(z)+6,ht+6)){
+      for(let n=0;n<6;n++)r();
+      if(j%9===0)r();
+      continue
+    }
     quad(c,x,y,x+z*.1,y-ht*.6,tip,ty,.49,'#617539');
     for(let n=0;n<6;n++){
       const f=.24+n*.137;
       const py=y-f*ht,px=x+z*f*f,leaf=1.1+r()*1.82;
-      oval(c,px+(n%2?-.55:.55),py,leaf,leaf*.38,n>=3?base:'#23471c',n%2?.84:-.84)
+      const side=n%2?-1:1,green=n>=3?base:'#23471c';
+      if(v&&v.px>6)leaflet(c,px+side*.55,py,leaf,green,-side*.84);
+      else oval(c,px+side*.55,py,leaf,leaf*.38,green,-side*.84)
     }
-    oval(c,tip,ty,1.22,.82,j%3?'#91ad3a':'#d8d867',-.42);
+    const tipColor=j%3?'#91ad3a':'#d8d867';
+    if(v&&v.px>6)leaflet(c,tip,ty,1.22,tipColor,-.42,.82);
+    else oval(c,tip,ty,1.22,.82,tipColor,-.42);
     if(j%9===0)dew(c,tip,ty-1,.36+r()*1.24)
   }
   // Scattered dew catches the light at different depths.
   for(let i=0;i<131;i++){
     const x=1200*rnd(),y=floorLine(x)-6-rnd()*27;
-    dew(c,x,y,.51+rnd()**2*2.1)
+    const size=.51+rnd()**2*2.1;
+    if(!outside(v,x,y,4))dew(c,x,y,size)
   }
   // A slender line of capsule stalks above the carpet of moss.
   for(let j=0;j<83;j++){
     const x=1200*r(),y=floorLine(x)-12+r()*8,ht=12+(x>240&&x<900?31:62)*r()**1.35;
     const dx=(r()-.44)*ht*.62;
+    if(outside(v,x,y,abs(dx)+3,ht+3))continue;
     quad(c,x,y,x+dx*.28,y-ht*.62,x+dx,y-ht,.61,j%2?'#aa8436':'#a49345');
     oval(c,x+dx,y-ht,2.37,1.06,j%3?'#b47932':'#b0a84b',j*.86);
     oval(c,x+dx-.35,y-ht-.61,.97,.32,'#eada76')
@@ -266,40 +309,133 @@ function moss(c){
     let x=1200*r(),y=floorLine(x)+18,z=1.23+r()**2*48;
     for(let n=0;n<4;n++){
       const dx=(r()-.5)*z*.5;
-      quad(c,x,y,x+dx,y+z*.15,x+dx*.48,y+z*.38,.38+n*.13,n%3?'#50301dd1':'#96643db3');
+      if(!outside(v,x,y,z+2))quad(c,x,y,x+dx,y+z*.15,x+dx*.48,y+z*.38,.38+n*.13,n%3?'#50301dd1':'#96643db3');
       x+=dx*.48;y+=z*.38;z*=.79
     }
   }
 }
+// All the small cuts use log coordinates. A cell's shape and lighting do not
+// depend on the direction of travel, the selected layer or the screen size.
+function fibres(c,v,size,opacity){
+  const left=floor(v.x/size)-1,top=floor(v.y/size)-1;
+  const right=floor((v.x+v.w)/size)+1,bottom=floor((v.y+v.h)/size)+1;
+  c.save();c.globalAlpha=opacity;
+  for(let j=max(-1,top);j<=bottom;j++)for(let i=left;i<=right;i++){
+    const r=rand((Math.imul(i,823712327)^Math.imul(j,381564329)^Math.imul(size,65489571))>>>0);
+    const bx=i*size,by=j*size;
+    const axis=.092*sin(bx*.032+by*.081)+.084*cos(bx*.046-by*.063);
+    for(let n=0;n<56;n++){
+      const x=bx+r()*size,y=by+r()*size;
+      const length=(.046+.82*r()**2)*size,d=(axis+.11*(r()-.5))*length;
+      const depth=(.002+.005*r())*size,mid=y+d*.46+length*(r()-.5)*.08;
+      const gold=n%3===1?'#ffc68139':'#e09c5e25';
+      if(n%13===0){
+        const radius=depth*(.74+r()*1.12),w=radius*(2+r()*3.4);
+        if(outside(v,x,y,w*1.4))continue;
+        oval(c,x,y+radius*.51,w*1.04,radius*1.04,'#dc955c4e',axis);
+        oval(c,x,y,w,radius,'#1a0808b0',axis);
+        if(size<20)oval(c,x,y-radius*.12,w*.67,radius*.63,'#0903027d',axis)
+      }else{
+        if(outside(v,x+length*.5,y,length*.54,abs(d)+depth*3+length*.08))continue;
+        c.beginPath();c.moveTo(x,y);c.quadraticCurveTo(x+length*.41,mid,x+length,y+d);
+        c.quadraticCurveTo(x+length*.39,mid+depth*2,x,y);
+        fill(c,n%2?'#10080377':gold);
+        if(n%4===1)quad(c,x,y+depth,x+length*.41,mid+depth*1.6,x+length,y+d,depth*.46,gold)
+      }
+    }
+  }
+  c.restore()
+}
+function leaflet(c,x,y,len,color,angle,width=len*.38){
+  c.save();c.translate(x,y);c.rotate(angle);
+  c.beginPath();c.moveTo(-len,0);
+  c.bezierCurveTo(-len*.32,-width*1.52,len*.33,-width*1.13,len,-width*.12);
+  c.bezierCurveTo(len*.34,width*1.33,-len*.54,width*1.12,-len,0);
+  fill(c,grad(c,0,-width,0,width,color,color,'#203715'));
+  quad(c,-len,0,-len*.1,-width*.19,len,-width*.12,.044,'#d7e97883');
+  if(len>1.4)for(let j=-2;j<2;j++){
+    const u=j*.29;
+    quad(c,u*len,-width*.11,(u+.08)*len,-width*.47,(u+.29)*len,-width*.63,.023,'#dfee7f61');
+    quad(c,u*len,-width*.11,(u+.06)*len,width*.3,(u+.25)*len,width*.48,.023,'#e2ea842f')
+  }
+  c.restore()
+}
+// Cache just the visible foreground with a small pan margin. During gestures
+// the same sheet follows the camera until a redraw is actually necessary.
+function detail(prev,layers,v){
+  const moving=!!v.moving;
+  if(prev&&prev.x<=v.x&&prev.y<=v.y&&prev.x+prev.w>=v.x+v.w&&prev.y+prev.h>=v.y+v.h
+     &&(moving?prev.px>v.px*.31:Math.abs(prev.px/v.px-1)<.003))return prev;
+  const px=moving?max(v.px*.32,min(v.px*.66,sqrt(970000/(v.w*v.h)))):v.px;
+  const pad=88;
+  const width=Math.ceil(v.w*px)+pad*2,height=Math.ceil(v.h*px)+pad*2;
+  const ctx=prev?prev.image.getContext('2d'):sheet(width,height);
+  const image=ctx.canvas;
+  if(image.width!==width)image.width=width;
+  if(image.height!==height)image.height=height;
+  ctx.setTransform(1,0,0,1,0,0);ctx.clearRect(0,0,width,height);
+  const bx=floor(v.x*px)-pad,by=floor(v.y*px)-pad;
+  const area={image,x:bx/px,y:by/px,w:width/px,h:height/px,px};
+  ctx.setTransform(px,0,0,px,-bx,-by);
+  ctx.lineCap=ctx.lineJoin='round';
+  if(area.y+area.h>231){
+    ctx.save();ctx.translate(0,231);
+    const box={...area,y:area.y-231};
+    ctx.beginPath();ctx.rect(0,0,1200,489);ctx.clip();
+    patina(ctx,layers.grainSeed,box);
+    fibres(ctx,box,36,clamp((px-2.8)*.36)*.74);
+    if(px>7)fibres(ctx,box,13,clamp((px-7)*.12)*.8);
+    if(px>18)fibres(ctx,box,5,clamp((px-18)*.072)*.92);
+    if(px>44)fibres(ctx,box,2,clamp((px-44)*.06));
+    ctx.restore()
+  }
+  if(area.y<354)moss(ctx,area);
+  return area
+}
+
 function bake(){
   const K=2,wood=sheet(1200,489,K),forest=sheet(1200,354,K);
-  heartwood(wood,K);
+  const grainSeed=heartwood(wood,K);
+  // The out-of-focus forest and broad pigment washes stay small at any zoom.
+  const wash=sheet(1200,720,1.5);
+  wash.drawImage(wood.canvas,0,231,1200,489);patina(wood,grainSeed);
   forest.save();
   forest.beginPath();forest.moveTo(0,0);
   for(let x=0;x<=1200;x++)forest.lineTo(x,floorLine(x)+2);
   forest.lineTo(1200,0);forest.clip();forest.drawImage(backdrop(),0,0,1200,264);forest.restore();
-  moss(forest);
+  wash.drawImage(forest.canvas,0,0,1200,354);moss(forest);
   const moving=[];
   for(const [x,ht,dx,side,n] of [[-11,153,114,1,54],[139,108,79,1,36],[1211,167,168,-1,41],[1024,94,114,1,12],[1079,62,67,-1,72],[221,51,56,1,366]]){
     const c=sheet(260,206,K),off=side===1?(dx<0?155:48):207;
-    frond(c,off,194,ht,dx,side,n);moving.push({img:c.canvas,x,y:floorLine(x)+3,off,seed:n})
+    frond(c,off,194,ht,dx,side,n);moving.push({img:c.canvas,x,y:floorLine(x)+3,ht,dx,side,off,seed:n})
   }
-  return {wood:wood.canvas,forest:forest.canvas,moving}
+  return {wood:wood.canvas,forest:forest.canvas,moving,wash:wash.canvas,grainSeed}
 }
 root.makeForest=function(){
-  let layers;
+  let layers,region;
   return {
-    draw(c,{light=1,rain=0,t=0,decay=0}={}){
+    draw(c,{light=1,rain=0,t=0,decay=0,view}={}){
       if(!layers)layers=bake();
-      c.save();c.drawImage(layers.wood,0,231,1200,489);
+      c.save();
+      const near=view&&view.px>3.2;
+      if(near){
+        c.drawImage(layers.wash,0,0,1200,720);
+        if(view.y+view.h>77){
+          region=detail(region,layers,view);
+          c.drawImage(region.image,region.x,region.y,region.w,region.h)
+        }
+      }else c.drawImage(layers.wood,0,231,1200,489);
       if(decay>.05||light<.98){
         c.globalAlpha=clamp(.18*decay+.135*(1-light));
-        rect(c,0,234,1200,486,'#0c0b0d');c.globalAlpha=1
+        rect(c,0,234,1200,486,near?grad(c,0,234,0,268,'#0c0b0d00','#0c0b0d'):'#0c0b0d');c.globalAlpha=1
       }
-      c.drawImage(layers.forest,0,0,1200,354);
+      if(!near)c.drawImage(layers.forest,0,0,1200,354);
       for(const f of layers.moving){
-        c.save();c.translate(f.x,f.y);c.rotate((.013+.014*rain)*sin(.79*t+f.seed)+.007*cos(.37*t+f.seed*.79));
-        c.drawImage(f.img,-f.off,-194,260,206);c.restore()
+        if(outside(view,f.x,f.y,abs(f.dx)+f.ht*.4+3,f.ht*1.4))continue;
+        c.save();c.lineCap=c.lineJoin='round';c.translate(f.x,f.y);c.rotate((.013+.014*rain)*sin(.79*t+f.seed)+.007*cos(.37*t+f.seed*.79));
+        if(near)frond(c,0,0,f.ht,f.dx,f.side,f.seed);
+        else c.drawImage(f.img,-f.off,-194,260,206);
+        c.restore()
       }
       const dim=clamp(1-light);
       if(dim>.02||rain>.02){
@@ -309,7 +445,7 @@ root.makeForest=function(){
       }
       c.restore()
     },
-    dispose(){layers=null}
+    dispose(){layers=region=null}
   }
 };
 })(window);
