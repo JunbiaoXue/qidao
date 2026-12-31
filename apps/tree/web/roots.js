@@ -328,5 +328,6 @@
       c.fillStyle='#ffe6a9';c.font='600 13px system-ui';c.fillText(Number(D.toFixed(2))+' cm',axis+8,end)
     }
     c.restore()
-  }
+  };
+  window.YimuRoots.clear=()=>{plate=null}
 })();

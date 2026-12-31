@@ -6,7 +6,18 @@
   const greens=['#14342c','#1c4631','#27552e','#32652f','#45782e','#5a8932','#75a138','#97b341','#b9cb50','#d7da6a','#e0e989'];
   const reds=['#501625','#701828','#861d22','#a4281f','#b32916','#cb3918','#df4916','#e76518','#ef8a20','#f5a927','#ffcb44'];
   const atlas=new Map();
-  let vignette;
+  let vignette,beyond;
+  // A branch that merely crosses the line of sight sits behind the focal
+  // plane. Downsampling keeps this separation even on canvases without filter.
+  function background(c,through){
+    if(!beyond){
+      beyond=document.createElement('canvas');beyond.width=392;beyond.height=164
+    }
+    const b=beyond.getContext('2d');
+    b.save();b.filter='blur('+(through?2.45:1.69)+'px)';
+    b.drawImage(c.canvas,-4,-2,400,168);b.restore();
+    c.save();c.globalAlpha=.998;c.drawImage(beyond,4,2,384,160,0,0,980,410);c.restore()
+  }
   // Outside the focal plane the soft image fades in continuously along the
   // same limbs. This also avoids a visible cut at a branch junction.
   function depthOfField(c){
@@ -80,9 +91,13 @@
     const wide=min(seedScale,292/max(.01,v.height),young?Infinity:301/spread);
     const magnified=young?max(12,395/max(.01,v.height)):clamp(235/max(4,chosen.len),5,28);
     const scale=reference?.scale||(young&&v.height===0?(close?26:7.6):close?magnified:wide);
-    const dx=reference?.dx??(close?425-(young?chosen.x:chosen.x*.71+chosen.x0*.29)*scale:425);
-    const dy=reference?.dy??(close?max(453,young?127+chosen.y*scale:198+(chosen.y*.71+chosen.y0*.29)*scale):352);
-    const inFocus=b=>close&&(b.i===chosen.i||b.parent===chosen.i||b.i===chosen.parent||b.parent===chosen.parent);
+    const visit=close&&v.visitor&&chosen.i===v.perch;
+    const bird=visit&&(v.visitor==='白头鹎'||v.visitor==='乌鸫');
+    const larval=v.visitor==='食叶幼虫'&&v.perch;
+    const flank=chosen.angle<0?-1:1;
+    const dx=reference?.dx??(visit?(bird?343:v.visitor==='访花蜂'?456:425-86*flank)-chosen.x*scale:close?425-(young?chosen.x:chosen.x*.71+chosen.x0*.29)*scale:425);
+    const dy=reference?.dy??(visit?(bird?190:v.visitor==='访花蜂'?246:243)+chosen.y*scale:close?max(453,young?127+chosen.y*scale:198+(chosen.y*.71+chosen.y0*.29)*scale):352);
+    const inFocus=b=>close&&(b.i===chosen.i||b.parent===chosen.i||!visit&&(b.i===chosen.parent||b.parent===chosen.parent));
     const xy=(x,y)=>[dx+x*scale,dy-y*scale];
     out.camera={scale,dx,dy};
     const mass=new Float32Array(bs.length+1).fill(1),depth=new Float32Array(bs.length+1);
@@ -92,6 +107,7 @@
     const wood=young&&s<2?['#392f20','#51421c','#7a7829','#b6bc47','#e2d58c']:['#271e1c','#412e28','#5a4438','#8a6d55','#bfa073'];
     const twigs=[],leaves=[],segments=[];
     const hits=out.hits=[],clusters=out.clusters=[];
+    let diner;
     function hit(i,fromX,fromY,x,y){
       if(max(x,fromX)>=0&&min(x,fromX)<=980&&max(y,fromY)>=0&&min(y,fromY)<=410)
         hits.push({i,x,y,fromX,fromY})
@@ -113,10 +129,31 @@
       }
       shadow(dx-2,dy+1,min(width*.65,65),6,.94)
     }
-    function drawLeaf(x,y,angle,len,warm,tone,shape,aspect){
-      c.save();c.translate(x,y);c.rotate(angle);
-      const width=len*aspect;
-      c.drawImage(blade(warm,tone,shape),-.4722*width,-1.035*len,width*.9444,len*1.111);
+    function drawLeaf(x,y,angle,len,warm,tone,shape,aspect,cut=false,id=0){
+      if(!window.YimuLeaves){
+        c.save();c.translate(x,y);c.rotate(angle);
+        const width=len*aspect;
+        c.drawImage(blade(warm,tone,shape),-.4722*width,-1.035*len,width*.9444,len*1.111);
+        c.restore();return
+      }
+      const art=YimuLeaves.blade(shape,tone,warm,cut,len>58&&(id===chosen.i||cut));
+      const side=sin(angle)<0?-1:1,q=Math.atan2(-cos(angle),abs(sin(angle))),k=len/100;
+      c.save();c.translate(x,y);c.scale(side,1);c.rotate(q);c.scale(k,k);
+      c.save();c.scale(1,aspect);c.drawImage(art.image,-4,-51,110,102);
+      if(len>43)YimuLeaves.glands(c,warm);
+      c.restore();
+      if(cut){
+        const local=(a,b)=>({x:x+k*side*(a*cos(q)-b*sin(q)),y:y+k*(a*sin(q)+b*cos(q))});
+        const pose=t=>{
+          c.save();c.translate(x,y);c.scale(side,1);c.rotate(q);c.scale(k,k);
+          const larva=YimuLeaves.diner(c,art,t,aspect);
+          out.perch={...local(larva.x,larva.y),radius:27*k,i:id,head:local(...larva.head)};
+          c.restore()
+        };
+        const extent=k*104+2;
+        diner={pose,bounds:[x-extent,y-extent,x+extent,y+extent]};
+        out.diner=true;out.visitorBranch=id
+      }
       c.restore()
     }
     for(const b of bs){
@@ -154,7 +191,7 @@
         }
       }
       // Leaf positions stay attached to the same shoot during comparisons.
-      const count=b.n,span=clamp(scale*8.7,close?35:18.8,close?90:46);
+      const count=b.n,span=clamp(scale*9.2,close?41:16.7,close?94:46);
       const flip=R()<.5?-1:1;
       for(let i=0;i<count;i++){
         const base=emerging?.47:.14;
@@ -168,7 +205,17 @@
         const angle=a+sign*(.32+R()*.84-.46*t);
         const spot=R(),warm=spot<v.red,light=clamp(.55*b.light+.24*(1-Y/360)+.23*nx-.23+.12*sign+.26*t);
         const tone=clamp(floor(1.3+4.4*light+2.1*perspective+(close&&b.i===chosen.i?.78:0)+4*(R()-.5)+(s===0?1.6:0)),0,9);
-        const shape=floor(R()*4),aspect=.45+.68*sqrt(R());
+        const shape=floor(R()*4),aspect=.26+.85*sqrt(R());
+        const dinner=b.i===larval&&i===count-1;
+        // A damaged blade belongs to the same end node at every magnification.
+        // Open its visible side towards the reader, leaving its base on the stem.
+        if(dinner){
+          const side=b.angle<0?-1:1,long=close?137:l*1.09;
+          leaves.push({px,py,xp:px+long*.38*side,yp:py-long*.32,
+            angle:side*(1.49-.12*spot),l:long,warm,tone:max(6,tone),shape,
+            aspect:.86,front:1.6,i:b.i,dinner:true});
+          continue
+        }
         if(xp<-l||xp>980+l||yp<-l||yp>410+l)continue;
         leaves.push({px,py,xp,yp,angle,l,warm,tone,shape,aspect,front,i:b.i});
         if(xp>274&&xp<567&&yp>84&&yp<298&&(!out.honey||spot<.015))out.honey={x:xp,y:yp};
@@ -277,18 +324,21 @@
         else curve(xx,yy,xx-1,yy-3,xx+(R()-.5)*5,yy-k*3,s===1?'#64843e':'#988142',.75)
       }
     }
+    // A visiting larva belongs to one recorded branch. Never relocate it to
+    // another leaf when a visitor zooms in on an unrelated shoot.
+    const hostLeaf=window.YimuLeaves&&leaves.find(l=>l.dinner);
     // Place far leaves behind supporting wood, then bring the near side
     // forward in two passes so the trunk remains visible through openings.
-    function leafLayer(lo,hi){
-      for(const l of leaves){
-        if(l.front<lo||l.front>=hi)continue;
+    function leafLayer(lo,hi,guest=false){
+      for(const l of guest?[hostLeaf]:leaves){
+        if(!guest&&(l.front<lo||l.front>=hi||l===hostLeaf))continue;
         const {px,py,xp,yp,angle,l:len,warm,tone,shape,aspect}=l;
         const w=max(.4,.022*len);
         if(close||len>20){
           hit(l.i,px,py,xp,yp);hit(l.i,xp,yp,xp+sin(angle)*len,yp-cos(angle)*len)
         }
         curve(px,py,(px+xp)*.5,(py+yp)*.5-len*.14,xp,yp,warm?'#9c401d':'#717233',w);
-        drawLeaf(xp,yp,angle,len,warm,tone,shape,aspect)
+        drawLeaf(xp,yp,angle,len,warm,tone,shape,aspect,guest,l.i)
       }
     }
     leafLayer(-2,-.27);
@@ -296,6 +346,7 @@
     if(twigs.length)collar(twigs[0]);
     leafLayer(-.27,.20);leafLayer(.20,.65);
     if(close){
+      if(!young)background(c,visit);
       for(const t of twigs)if(inFocus(t.b))woodwork(t);
       leafLayer(.65,2)
     }
@@ -312,44 +363,7 @@
       }
     }
     const tips=bs.filter(b=>b.children===0&&!b.off&&b.len>1);
-    const count=v.flowers||v.fruit||Math.ceil(v.seeds/3);
-    if(tips.length&&count){
-      const unit=clamp(scale*.72,1,close?6.8:3.3);
-      for(let i=0;i<min(count,180);i++){
-        const b=tips[(i*37+1)%tips.length],[x,y]=xy(b.x,b.y);
-        if(x<-80||x>1060||y<-80||y>490)continue;
-        const R=rng(v.seed+i*897+3);
-        const tilt=(R()-.5)*1.13;
-        const record=(u,q,rad)=>clusters.push({i:b.i,x:x+unit*(u*cos(tilt)-q*sin(tilt)),
-          y:y+unit*(u*sin(tilt)+q*cos(tilt)),r:unit*rad});
-        c.save();c.translate(x,y);c.rotate(tilt);c.scale(unit,unit);
-        if(v.flowers){
-          curve(0,0,1.8,-8,0,-16,'#6d7732',.79);
-          for(let j=0;j<17;j++){
-            const X=sin(j*2.43)*(2-.07*j),Y=-2-.83*j,k=.91-.024*j;
-            record(X,Y,1.4*k);dot(X,Y,k*1.26,k,'#927521');
-            dot(X+.08,Y-.11,k,k,j%2?'#efc63e':'#fff184');
-            if(unit>1.4)for(let f=0;f<5;f++){
-              const a=f*PI*.4+j*2,dx=sin(a)*k,dy=cos(a)*k;
-              line(X,Y,X+dx,Y+dy,'#fff6b3',k*.22);
-              dot(X+dx,Y+dy,k*.32,k*.31,f%2?'#f2ba25':'#fff9c5')
-            }
-            dot(X+.25,Y-.35,k*.38,k*.39,'#fffddd')
-          }
-        }else{
-          curve(0,0,2,-1,3,5,'#46381c',.7);
-          dot(3,5,3.4,2.36,v.fruit?'#3e541d':'#321e17');
-          for(let j=0;j<(v.fruit?3:min(3,v.seeds-3*i));j++){
-            const X=3+(j-1)*1.87,Y=j===1?6.94:5.25;
-            record(X,Y,1.83);const g=c.createRadialGradient(X+.51,Y-.78,.1,X,Y,1.92);
-            g.addColorStop(0,v.fruit?'#d6d47e':'#fffef6');
-            g.addColorStop(.59,v.fruit?'#859442':'#fcf3d7');
-            g.addColorStop(1,v.fruit?'#425528':'#ae9475');dot(X,Y,1.58,1.8,g)
-          }
-        }
-        c.restore()
-      }
-    }
+    window.YimuSeedhead?.paint(c,v,clusters,tips,xy,segments,close,scale,chosen);
     if(v.red>0&&!close){
       const R=rng(v.seed+77);
       for(let i=0;i<min(84,12+bs.length)*(1-v.leaf);i++){
@@ -360,6 +374,8 @@
       }
     }
     if(close&&!young)depthOfField(c);
-    return {bs,chosen,scale,xy}
-  }
+    if(hostLeaf)leafLayer(0,0,true);
+    return {bs,chosen,scale,xy,segments,diner}
+  };
+  window.YimuCrown.clear=()=>{vignette=beyond=null;atlas.clear()}
 })();

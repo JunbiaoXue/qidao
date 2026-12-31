@@ -5,11 +5,11 @@
 <meta name="theme-color" content="#f6f4e9"><title>一木 · 栖岛</title>
 <link rel="icon" href="leaf.svg"><link rel="stylesheet" href="style.css">
 <link rel="stylesheet" href="branch-lens.css">
-<script defer src="engine.js"></script><script defer src="sky.js"></script><script defer src="tempo.js"></script><script defer src="shore.js"></script><script defer src="crown.js"></script><script defer src="roots.js"></script><script defer src="paint.js"></script><script defer src="twins.js"></script><script defer src="notebook.js"></script><script defer src="visits.js"></script>
+<script defer src="engine.js"></script><script defer src="sky.js"></script><script defer src="tempo.js"></script><script defer src="coat.js"></script><script defer src="moss.js"></script><script defer src="shore.js"></script><script defer src="leaves.js"></script><script defer src="shoot.js"></script><script defer src="crown.js"></script><script defer src="roots.js"></script><script defer src="paint.js"></script><script defer src="twins.js"></script><script defer src="notebook.js"></script><script defer src="visits.js"></script>
 <script defer src="twig.js"></script><script defer src="leaf-diners.js"></script>
 <script defer src="songbird.js"></script><script defer src="pollinator.js"></script><script defer src="dewdrop.js"></script>
-<script defer src="resident-art.js"></script><script defer src="resident-record.js"></script><script defer src="branch-plate.js"></script>
-<script defer src="branch-lens.js"></script><script defer src="app.js"></script>
+<script defer src="seedhead.js"></script><script defer src="perch.js"></script><script defer src="resident-art.js"></script><script defer src="resident-record.js"></script><script defer src="branch-plate.js"></script>
+<script defer src="branch-lens.js"></script><script defer src="season-print.js"></script><script defer src="seasons.js"></script><script defer src="app.js"></script>
 </head>
 <body>
 <svg xmlns="http://www.w3.org/2000/svg" width="0" height="0" style="position:absolute" aria-hidden="true">
@@ -53,7 +53,8 @@
 <div class="line"><span class="label" id="simLabel">独立推演</span><span id="simDate"></span><button id="playRate" title="切换推演播放速度" aria-label="切换推演播放速度">1×</button><button id="play">▶ 播放</button></div>
 <input id="month" type="range" aria-label="推演日期" min="0" max="364" value="158">
 <div id="months"></div>
-<p>这里用估算气候推演，播放速度只影响当前副本。主树按自己的倍速继续生长。</p>
+<nav id="momentsInYear" aria-label="直接跳到推演中的一天" hidden></nav>
+<div class="yearPrint"><p>推演使用估算气候，播放速度只影响副本。主树按原来的倍速生长。</p><button id="saveYear" hidden><svg><use href="#book"/></svg>生成四季图版</button></div>
 </section>
 <nav class="observatory" aria-label="观察室">
 <button id="daily"><svg><use href="#camera"/></svg><span>每日一影</span><small>回放主树</small></button>

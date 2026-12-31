@@ -2,7 +2,7 @@
 'use strict';
 const E=window.Yimu,P=window.YimuPaint,$=id=>document.getElementById(id),all=s=>Array.from(document.querySelectorAll(s)),
     put=(id,t)=>$(id).textContent=t,show=(id,on)=>$(id).hidden=!on,DAY=86400000;
-const tempo=window.TreeTempo;
+const tempo=window.TreeTempo,seasons=window.YimuSeasons;
 const ctx=$('view').getContext('2d'),oldCtx=$('before').getContext('2d'),fx=$('motion').getContext('2d');
 const esc=str=>String(str).replace(/[&<>"']/g,m=>({'&':'&amp;','>':'&gt;','<':'&lt;','"':'&quot;',"'":'&#39;'}[m]));
 const dayText=t=>E.cal(t).date.replaceAll('-','.'),pad=n=>('0'+n).slice(-2),field=(a,b)=>'<div>'+a+'<b>'+esc(b)+'</b></div>';
@@ -30,7 +30,7 @@ function hotspots(){
   if(v?.visitor)put('hereName','近看'+v.visitor);
   const {k,dx,dy,box}=mapping(),tower=$('tower'),h=$('honey'),tip=marks.honey;
   const x=dx+819*k;
-  show('tower',!marks.soil&&!marks.close&&x<box.width-10);
+  show('tower',!marks.soil&&!marks.close&&x<box.width-10&&$('before').hidden);
   tower.style.left=x-22+'px';tower.style.width='45px';tower.style.top=dy+177*k+'px';tower.style.height=70*k+'px';
   show('honey',!!tip&&mode==='canopy'&&!marks.soil&&v.leaf>.62&&v.red<.5&&$('before').hidden);
   if(tip){h.style.left=dx+tip.x*k+'px';h.style.top=dy+tip.y*k+'px'}
@@ -53,7 +53,8 @@ $('animate').onclick=()=>{moving=!moving;animButton();if(!moving)fx.clearRect(0,
 animButton();let last=0;
 function animate(t){
   requestAnimationFrame(animate);
-  if((moving||flash>t)&&!document.hidden&&!$('lens').open&&t-last>55){
+  if((moving||flash>t)&&!document.hidden&&!$('lens').open&&!$('modal').open&&$('before').hidden&&t-last>55){
+    if(moving&&!painting)marks?.wind?.(t/1000,weather);
     P.motion(fx,marks,t/1000,weather,flash-t);last=t;
     if(!moving&&flash<=t+61)fx.clearRect(0,0,980,410)
   }
@@ -167,9 +168,77 @@ function info(){
   if(!main){put('simLabel',mode==='year'?'试过一年':'成年四季');put('simDate',c.m+' 月 '+c.day+' 日');all('#months button').forEach((b,i)=>b.classList.toggle('now',c.m===i+1))}
 }
 async function paint(){
-  if(!v)return;info();const uid=++session;painting=true;
+  if(!v||wantSeason)return;info();const uid=++session;painting=true;
   const bg=await P.sky(P.season(v),!daylight()&&P.night(v));if(uid!==session)return;
-  marks=P.draw(ctx,v,angle,selected,weather,bg);hotspots();painting=false;
+  marks=P.draw(ctx,v,angle,selected,weather,bg,null,true);hotspots();painting=false;
+}
+let wantSeason='',chooseBranch=true;
+function frameTip(){
+  if(!v.branches.length)return 0;
+  const tips=v.branches.filter(b=>!b.children&&!b.off&&b.len>1);
+  const withFruit=(v.flowers||v.seeds||v.fruit)&&tips.length?tips[1%tips.length]:null;
+  return (v.branches.find(b=>v.visitor&&b.i===v.perch&&!b.off)||withFruit||v.branches.findLast(x=>!x.off))?.i||0
+}
+function revealScene(){
+  const panel=$('scene');
+  if(panel.getBoundingClientRect().top<-10)panel.scrollIntoView({block:'start',behavior:moving?'smooth':'instant'})
+}
+function setDate(row){
+  halt();hideCompare();angle=row.angle;selected=row.branch;chooseBranch=true;
+  $('month').value=row.day;seek();revealScene()
+}
+function setMarkers(){
+  for(const el of all('#momentsInYear [data-moment]')){
+    if(+el.dataset.moment===+$('month').value)el.setAttribute('aria-current','date');
+    else el.removeAttribute('aria-current')
+  }
+}
+function collectMarkers(first,days){
+  const bar=$('momentsInYear');
+  bar.hidden=true;bar.replaceChildren();show('saveYear',false);
+  seasons.collect(first,mode,days,rows=>{
+    if(mode==='live'||previewFirst!==first)return;
+    for(const row of rows){
+      const el=document.createElement('button'),date=document.createElement('time');
+      el.textContent=row.title;el.dataset.key=row.key;el.dataset.moment=row.day;
+      el.setAttribute('aria-label',row.title+'，'+row.label);
+      date.textContent=row.label;date.dateTime=row.date;el.append(date);
+      el.onclick=()=>setDate(row);bar.append(el)
+    }
+    bar.hidden=!rows.length;show('saveYear',!!rows.length);
+    $('saveYear').onclick=()=>printYear(first,mode,rows);
+    if(wantSeason){
+      const chosen=rows.find(row=>row.key===wantSeason);wantSeason='';
+      if(chosen)setDate(chosen);
+      else{seek();toast('这棵乌桕的推演里没有出现这一幕。可以选另一天。')}
+    }
+    setMarkers()
+  })
+}
+async function printYear(first,mode,rows){
+  const heading=YimuPrint.names[mode];
+  open(heading,'<p id="printMsg" role="status">正在绘制四季图版…</p><progress id="printProgress" max="'+rows.length+'"></progress>');
+  const bar=$('printProgress'),active=()=>$('modal').open&&bar.isConnected;
+  try{
+    const job=await YimuPrint.sheet(first,mode,rows,async(i,n)=>{
+      if(!active())return false;
+      bar.value=i;put('printMsg','正在绘制第 '+(i+1)+' 幅，共 '+n+' 幅。');
+      await new Promise(go=>setTimeout(go,20));return active()
+    });
+    if(!job||!active())return;
+    bar.value=rows.length;put('printMsg','正在装裱图版…');
+    const blob=await new Promise(go=>job.image.toBlob(go,'image/jpeg',.96));
+    if(!active())return;
+    if(!blob)throw Error();
+    const url=URL.createObjectURL(blob),filename=job.name+'.jpg';
+    open(heading,'<img id="printPreview" alt="乌桕的独立推演四季图版"><a class="primary" id="printDownload">保存图版 · '+job.image.width+' × '+job.image.height+'</a>');
+    const reader=new FileReader(),img=$('printPreview');
+    reader.onload=()=>{if(img.isConnected)img.src=reader.result};
+    reader.readAsDataURL(blob);
+    $('printDownload').href=url;$('printDownload').download=filename;
+    job.image.width=job.image.height=1;
+    $('modal').addEventListener('close',()=>setTimeout(()=>URL.revokeObjectURL(url),2000),{once:true})
+  }catch{if(active())open(heading,'<p>这次未能画完，请关闭后重试。也可以点「留影」单独保存这一天。</p>')}
 }
 function makePreview(chosenYear){
   let year=E.cal(response.createdMs).y;
@@ -181,15 +250,17 @@ function makePreview(chosenYear){
   const days=E.cal(Date.UTC(start,11,31,4)).doy;
   $('month').max=days-1;
   $('months').innerHTML=Array.from({length:12},(_,m)=>'<button data-day="'+(E.cal(Date.UTC(start,m,m===11?21:15,4)).doy-1)+'">'+(m+1)+'月</button>').join('');
-  all('#months button').forEach(b=>b.onclick=()=>{halt();$('month').value=b.dataset.day;seek()});
+  all('#months button').forEach(b=>b.onclick=()=>{halt();$('month').value=b.dataset.day;seek();revealScene()});
+  collectMarkers(previewFirst,days);
 }
 function seek(){
-  hideCompare();
+  wantSeason='';setMarkers();hideCompare();
   let target=previewFirst.tick+Number($('month').value)*24;
   if(target<preview.tick)preview=structuredClone(previewFirst);
   E.advance(preview,target-preview.tick,null);
   v=E.view(preview);weather=v.climate||E.weatherAt(preview,v.at);
-  if(!v.branches.find(b=>b.i===selected&&!b.off))selected=0;
+  if(!v.branches.find(b=>b.i===selected&&!b.off)){selected=0;chooseBranch=true}
+  if(chooseBranch)selected=angle==='close'?frameTip():0;
   paint()
 }
 $('month').oninput=()=>{halt();seek()};
@@ -201,20 +272,27 @@ $('play').onclick=()=>{
   put('play','Ⅱ 暂停');
   timer=setInterval(()=>{if(document.hidden)return;$('month').value=+$('month').value+2*playRate;seek();if(+$('month').value>=+$('month').max)halt()},330)
 };
-function switchMode(next){
-  if(!response)return;halt();hideCompare();mode=next;schedule(300);selected=0;angle='tree';
+function switchMode(next,season=''){
+  if(!response)return;halt();hideCompare();seasons.stop();wantSeason=season;chooseBranch=true;
+  mode=next;schedule(300);selected=0;angle='tree';
   if(mode==='live'){v=response.view;weather=skyAt(response);preview=previewFirst=null;paint();if(!updating)load()}
-  else{makePreview();$('month').value=mode==='year'?158:313;seek()}
+  else{
+    $('month').value=mode==='year'?158:313;
+    if(season){put('date','正在查找这一天…');active('[data-mode]',mode,'mode')}
+    makePreview();if(!season)seek()
+  }
 }
 all('[data-mode]').forEach(b=>b.onclick=()=>switchMode(b.dataset.mode));
-all('[data-angle]').forEach(b=>b.onclick=()=>{if(!v)return;hideCompare();angle=b.dataset.angle;if(angle==='close'&&v.branches.length&&!selected){
-  const tips=v.branches.filter(b=>!b.children&&!b.off&&b.len>1);
-  const withFruit=(v.flowers||v.seeds||v.fruit)&&tips.length?tips[1%tips.length]:null;
-  selected=(withFruit||v.branches.findLast(x=>!x.off))?.i||0
- }paint()});
+all('[data-angle]').forEach(b=>b.onclick=()=>{
+  if(!v)return;wantSeason='';hideCompare();angle=b.dataset.angle;
+  if(angle==='close'&&(!selected||chooseBranch))selected=frameTip();
+  else if(chooseBranch)selected=0;
+  paint()
+});
 $('split').oninput=()=>{$('before').style.clipPath='inset(0 '+(100-+$('split').value)+'% 0 0)';$('divide').style.left=$('split').value+'%'};
 function showCompare(lbl){
-  show('before',true);show('sliding',true);show('divide',true);show('honey',false);show('lensHere',false);put('earlier',lbl);
+  show('before',true);show('sliding',true);show('divide',true);show('honey',false);show('lensHere',false);show('tower',false);put('earlier',lbl);
+  fx.save();fx.resetTransform();fx.clearRect(0,0,fx.canvas.width,fx.canvas.height);fx.restore();
   put('compare','收起对照');$('split').value=49;$('split').oninput()
 }
 $('compare').onclick=async()=>{
@@ -234,7 +312,7 @@ function branchPanel(i){
     open('种子档案','<p>乌桕　<i>Triadica sebifera</i></p><div class="pair">'+field('落种日',dayText(v.createdMs))+field('阶段',v.stageLabel)+field('表层存水',v.top+' / 35 mm')+field('种子储备',v.carbon+' 单位')+'</div><p>'+(v.stage==='dead'?'这粒种子的记录已封存。':v.stage==='seed'?'适宜条件已积累约 '+Math.floor(v.phase*100)+'%。湿润的土壤和回暖带来的昼夜温差有助于推进进度。积累比例表示模型进度，并非发芽概率。':'胚根先伸向土中。种子的储备还要支持幼芽破土。')+'</p><button id="rootView" class="primary">看看土里</button>');
     $('rootView').onclick=()=>{close();document.querySelector('[data-angle="soil"]').click()};return
   }
-  const b=v.branches.find(z=>z.i===i)||v.branches[0];selected=b.i;hideCompare();paint();
+  const b=v.branches.find(z=>z.i===i)||v.branches[0];selected=b.i;chooseBranch=false;hideCompare();paint();
   const ids=v.branches.filter(z=>z.parent===b.i);
   open('枝条档案','<select id="shoot" aria-label="切换枝条">'+v.branches.map(z=>'<option value="'+z.i+'" '+(z.i===b.i?'selected':'')+'>第 '+z.i+' 号 · '+(z.off?'已折断':z.parent?'从 '+z.parent+' 号枝长出':'主干')+'</option>').join('')+'</select><div class="pair">'+field('长出日期',dayText(b.birth))+field('枝长',b.len.toFixed(1)+' cm')+field('相对受光',Math.round(b.light*100)+'%')+field('枝上叶片',b.n+' 片')+'</div><p>'+(b.off?'这根枝在 '+dayText(b.crack)+' 断裂，保留折断前的枝长。':ids.length?'从这根枝条上长出了 '+ids.length+' 根新枝。':'这是末端的枝梢。')+'</p><div class="links"><button id="near">移到枝头</button><button id="fav"></button></div>');
   const route=[];let ancestor=b;
@@ -278,11 +356,12 @@ async function cloudPin(b,key){
 }
 $('follow').onclick=()=>{let i=selected;try{i=i||Number(localStorage.getItem('onewood-pin-'+response.createdMs+'-'+mode))}catch{}branchPanel(i)};
 $('view').onclick=e=>{
-  if(!marks||!v)return;const {box,dx,dy,k}=mapping(),x=(e.clientX-box.left-dx)/k,y=(e.clientY-box.top-dy)/k;
-  if(marks.soil){visits.soil();return}
-  if(marks.perch&&Math.hypot(x-marks.perch.x,y-marks.perch.y+14)<Math.max(16,18/k)){
-    lens.open();return
+  if(!marks||!v||painting)return;const {box,dx,dy,k}=mapping(),x=(e.clientX-box.left-dx)/k,y=(e.clientY-box.top-dy)/k;
+  if(!$('before').hidden&&e.clientX-box.left<box.width*Number($('split').value)*.01){
+    toast('左侧是旧照。请点右侧画面查看现在的记录。');return
   }
+  if(marks.soil){visits.soil();return}
+  if(YimuPerch.hit(marks.perch,x,y,k)){lens.open();return}
   const cluster=marks.clusters?.findLast(p=>Math.hypot(p.x-x,p.y-y)<p.r+4/k);
   if(cluster){branchPanel(cluster.i);return}
   let points=(marks.hits||marks.points).map(p=>{
@@ -383,7 +462,10 @@ let initial=true;
 function route(){
   if(!initial)return;initial=false;
   const q=new URLSearchParams(location.search);
-  if(q.has('treePhoto'))revisit(q.get('treePhoto'));
+  if(seasons.modeFor(q.get('season'))){
+    switchMode(seasons.modeFor(q.get('season')),q.get('season'))
+  }
+  else if(q.has('treePhoto'))revisit(q.get('treePhoto'));
   else if(q.has('resident'))lens.open(q.get('resident'));
   else if(q.get('lab')==='1')book.laboratory();
   else if(q.get('archive')==='1'){
@@ -415,6 +497,7 @@ async function load(){
   response=data;syncedAt=performance.now();show('error',false);
   if(mode==='live'){
    v=data.view;weather=skyAt(data);
+   if(initial&&seasons.modeFor(new URLSearchParams(location.search).get('season'))){route();return}
    if(previous&&previous.speed!==data.speed&&data.reached&&previous.speed>1)toast(goals[data.reached.goal]+'，已恢复 1×。');
    if(!previous||previous.tick!==data.tick||previous.speed!==data.speed||previous.admin!==data.admin||previous.view.name!==v.name||previous.weather?.observed!==data.weather?.observed){
     if(!$('before').hidden&&previous?.view.stage!==v.stage)hideCompare();
