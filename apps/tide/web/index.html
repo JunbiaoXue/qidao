@@ -1,0 +1,181 @@
+<!doctype html>
+<html lang="zh-CN"><head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#064765"><title>潮汐 Tide · 珊瑚浅湾</title><link rel="icon" href="tide.svg"><link rel="stylesheet" href="style.css?v=102">
+</head><body>
+<main id="tank"><canvas id="view" aria-label="珊瑚浅湾，点击生物跟随，滚轮或双指缩放，拖动画面移动"></canvas></main>
+<div id="loader"><img src="tide.svg" alt=""><span>潮汐　T I D E</span></div>
+<header class="hud">
+ <a id="brand" href="/" aria-label="返回栖岛" title="返回栖岛"><img src="tide.svg" alt=""><b>潮汐</b><span>TIDE</span></a>
+ <nav>
+ <button id="tune" aria-label="光影与画质" aria-expanded="false" title="光影与画质"><svg viewBox="0 0 24 24"><defs>
+ <g id="sunIcon"><circle cx="12" cy="12" r="4"/><path d="M12 1.5V4m0 16v2.5M1.5 12H4m16 0h2.5M4.5 4.5l2 2m11 11 2 2m-15 0 2-2m11-11 2-2"/></g>
+ <g id="moonIcon"><path d="M20.5 14A9 9 0 0 1 10 3.5 9 9 0 1 0 20.5 14Z"/><path d="M17 3v5m-2.5-2.5h5"/></g>
+ <g id="cloudIcon"><path d="M7 18.5a4.8 4.8 0 0 1-.6-9.5 6.2 6.2 0 0 1 12.1 1.7A4 4 0 0 1 18 18.5Z"/></g>
+ <g id="rainIcon"><path d="M5 15a4 4 0 0 1 1-8 6.4 6.4 0 0 1 12 1.4 3.6 3.6 0 0 1 .7 7M9 14l-2 5m6-4-2 6m6-7-2 5"/></g>
+ </defs><use id="skyIcon" href="#sunIcon"/></svg><span id="dayName">晴昼</span></button>
+ <button id="habitat" aria-label="浅湾生态" aria-expanded="false" title="浅湾生态"><svg viewBox="0 0 24 24"><path d="M4 18C1 6 14 7 20 3c1 13-6 18-13 15m8-9L3 21m7-7v-3m2 1h4"/></svg><span>生态</span></button>
+ <button id="album" aria-label="生物图鉴" title="生物图鉴"><svg viewBox="0 0 24 24"><path d="M12 6Q8 3 2 5v14q6-2 10 1 4-3 10-1V5q-6-2-10 1v14"/></svg><span>图鉴</span></button>
+ <button id="snapshot" title="保存无界面照片" aria-label="拍照"><svg viewBox="0 0 24 24"><path d="M3 6.8h4.2L9.1 4h5.8l1.9 2.8H21a1 1 0 0 1 1 1V19a1 1 0 0 1-1 1H3a1 1 0 0 1-1-1V7.8a1 1 0 0 1 1-1Z"/><circle cx="12" cy="13" r="4"/></svg></button>
+ <button id="screen" aria-label="切换全屏" title="全屏 F"><svg viewBox="0 0 24 24"><path d="M4 9V4h5m6 0h5v5M4 15v5h5m6 0h5v-5"/></svg></button>
+ </nav>
+</header>
+<footer class="hud">
+ <div class="status"><i></i><span>珊瑚浅湾</span><small id="count"></small></div>
+ <nav id="tools">
+ <button id="feed" aria-pressed="false" hidden><svg viewBox="0 0 24 24"><path d="M2 17q2-2 5 0t5 0 5 0 5 0M3 21q2-2 5 0t5 0 5 0 4 0"/><circle cx="11" cy="4" r="1.45"/><circle cx="6" cy="10" r="1.4"/><circle cx="15" cy="12" r="1.25"/><circle cx="19" cy="6" r="1"/></svg>投喂<small id="foodLeft" aria-label="剩余鱼食颗数" hidden></small></button>
+ <button id="wave" aria-pressed="false" hidden><svg viewBox="0 0 24 24"><path d="M5 13 4 8q0-2.5 2.3-1.4L8.2 12 7 4.7q.1-2.1 2.4-1.4l2 8-.3-8.5q1.2-2.1 2.6 0l.9 8.4 1-6q1.2-1.7 2.5.3l-.4 8.4 1.7-2.2q2.6-1.4 2.1 1.3L18 19q-1.7 3-6 3-6 0-7-9ZM3 20l-1.5-3M21 5l-1-2"/></svg>招手</button>
+ <button id="tap" aria-pressed="false" hidden><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="2"/><path d="M8 8a5.66 5.66 0 0 0 0 8m8-8a5.66 5.66 0 0 1 0 8M5 5a9.9 9.9 0 0 0 0 14M19 5a9.9 9.9 0 0 1 0 14"/></svg>轻敲</button>
+ <button id="tour" aria-pressed="false"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9.4"/><path d="m16.5 7.5-2.9 6.1-6.1 2.9 2.9-6.1Z"/></svg>巡游</button>
+ </nav>
+ <nav class="zoom"><button id="out" aria-label="缩小"><svg viewBox="0 0 24 24"><path d="M5 12h14"/></svg></button><button id="home" aria-label="返回全景" title="回到全景">1×</button><button id="in" aria-label="放大"><svg viewBox="0 0 24 24"><path d="M5 12h14M12 5v14"/></svg></button></nav>
+</footer>
+<aside id="settings" hidden>
+ <section id="wxPanel">
+ <div class="line"><span id="city">上海 · 浦东</span><time id="localTime"></time></div>
+ <div id="wx">正在同步天气</div>
+ <div id="meteo"></div>
+ <div class="sunPath"><span>日出 <b id="dawn"></b></span><svg viewBox="0 0 86 20"><path d="M2 18Q43-14 84 18" fill="none" stroke="currentColor" stroke-dasharray="2 3"/><path d="M0 18h86" stroke="currentColor" opacity=".4"/><circle cx="43" cy="3.5" r="3.2" fill="#ffe5af"/></svg><span>日落 <b id="dusk"></b></span></div>
+ </section>
+ <div class="line"><strong>光影</strong><button id="auto" aria-pressed="true">同步浦东</button></div>
+ <div id="palette"><button data-sky="3"><i></i>晨曦</button><button data-sky="0"><i></i>晴昼</button><button data-sky="1"><i></i>落日</button><button data-sky="2"><i></i>月夜</button></div>
+ <div class="line"><strong>画质</strong><small id="budget"></small></div>
+ <div id="quality"><button data-quality="0">省电</button><button data-quality="1">均衡</button><button data-quality="2">细腻</button></div>
+ <div class="line"><strong>帧率上限</strong><small>帧/秒 · 各档独立保存</small></div>
+ <div id="rates" role="group" aria-label="帧率上限"><button data-fps="20">20</button><button data-fps="30">30</button><button data-fps="45">45</button><button data-fps="60">60</button></div>
+ <div class="line audio"><div>自动调节分辨率<small id="perf">正在测量帧率…</small></div><button id="adaptive" role="switch" aria-label="自动调节分辨率" aria-checked="true"><i></i></button></div>
+ <details id="linkStats">
+  <summary><span>流畅度诊断</span><span id="linkBrief">连接中</span></summary>
+  <dl>
+   <div><dt>栖岛往返</dt><dd id="linkRtt">测量中</dd></div>
+   <div><dt>播放缓冲</dt><dd id="linkBuffer">—</dd></div>
+   <div><dt>最长到达间隔</dt><dd id="linkMax">—</dd></div>
+   <div><dt>数据延迟</dt><dd id="linkGaps">—</dd></div>
+   <div><dt>预测游动</dt><dd id="linkCoast">—</dd></div>
+   <div><dt>鱼群停顿</dt><dd id="linkStops">—</dd></div>
+  </dl>
+  <div class="drawLine">画面慢帧 <b id="linkDraw">—</b></div>
+  <p>本次连接累计。收包间隔超过 150 毫秒计为延迟，鱼群停止推进 100 毫秒计为停顿。60 帧档下，绘制间隔超过 50 毫秒计为慢帧。</p>
+ </details>
+ <div class="line audio"><span>巡游字幕</span><button id="titles" role="switch" aria-label="巡游字幕" aria-checked="true"><i></i></button></div>
+ <div id="hoverOption" class="line audio" hidden><span>鼠标停留时吸引小鱼</span><button id="curious" role="switch" aria-label="鼠标停留时吸引小鱼" aria-checked="false"><i></i></button></div>
+ <div class="line audio"><span>敲击音效</span><button id="knock" role="switch" aria-label="敲击音效" aria-checked="true"><i></i></button></div>
+ <div class="line audio"><span>水下环境音</span><button id="sound" role="switch" aria-label="水下环境音" aria-checked="false"><i></i></button></div>
+ <div class="source">天气数据由 <a href="https://open-meteo.com/" target="_blank" rel="noopener noreferrer">Open-Meteo</a> 提供 · <a href="https://creativecommons.org/licenses/by/4.0/" target="_blank" rel="noopener noreferrer">CC BY 4.0</a></div>
+</aside>
+<aside id="ecoPanel" aria-label="浅湾生态概览" hidden>
+ <div class="top">
+  <div><small>REEF OBSERVATORY</small><h2>浅湾生态</h2></div>
+  <button id="closeEco" aria-label="关闭生态面板">×</button>
+ </div>
+ <div id="ecoTabs"><button id="waterTab" aria-pressed="true">水体</button><button id="gardenTab" aria-pressed="false">海底花园</button><button id="lifeTab" aria-pressed="false">繁育日记<i hidden></i></button><button id="familyTab" aria-pressed="false">家族相册</button></div>
+ <div id="ecoBody">
+  <div id="gardenBody" hidden>
+   <div class="reefRow"><button id="seeHunter">蓝背金尾猎鱼</button><button id="testWater">平行浅湾</button></div>
+   <div class="subhead"><strong>浅湾近景</strong><span id="flowLabel"></span></div>
+   <div id="vistas">
+    <button id="coralView"><span>海扇礁</span><small>看珊瑚迎流舒展</small></button>
+    <button id="grassView"><span>海草湾</span><small>沿草叶寻找气泡</small></button>
+   </div>
+   <div class="subhead"><strong>生长记录</strong><span id="gardenClock"></span></div>
+   <div id="gardenMeters"></div>
+   <p id="gardenText"></p>
+   <div class="subhead"><strong>礁间食物网</strong><span id="balanceText"></span></div>
+   <section id="cyclePanel">
+    <button id="huntView"><svg viewBox="0 0 52 32" aria-hidden="true"><path d="M9 18Q21 4 40 17Q22 30 9 18L3 22V13Z"/><circle cx="33" cy="16" r="1.1"/><path d="M27 5q8-6 19 0-11 6-19 0m-8 23q6-5 14 0-8 5-14 0"/></svg><span>跟随银鳞鱼群<small id="catchName"></small></span><b>›</b></button>
+    <div id="foodFlux"></div>
+    <p id="webHint"></p>
+    <details id="webExplain"><summary>食物怎样循环</summary>
+     <p>浮游植物利用阳光和营养盐生长。小型饵鱼摄取浮游生物，也会被猎鱼捕获。分解者把残饵和碎屑转回营养盐。</p>
+     <div id="energyFlux"></div>
+    </details>
+   </section>
+   <p class="disclaimer">捕食数由模拟种群折算。画面会重现最近的捕食，常驻鱼和育幼区不参与捕食。</p>
+  </div>
+  <div id="familyBody" hidden>
+   <div class="reefRow"><button id="openPedigree">跨窝族谱</button><button id="openPhotos">水下留影</button></div>
+   <div class="subhead"><strong>浅湾家谱</strong><span id="albumCount"></span></div>
+   <div id="clutches"></div>
+   <div id="portrait"></div>
+   <section id="generationPanel">
+    <div class="subhead"><strong id="generation"></strong><span id="ageStats"></span></div>
+    <div id="reefStats"></div>
+    <details><summary id="turnovers"></summary><div id="successionLog"></div></details>
+   </section>
+   <p class="disclaimer">保留最近 12 窝迁出记录和 32 次世代更替。相册影像按每窝的生长数据重现。</p>
+  </div>
+  <div id="lifeBody" hidden>
+   <div class="subhead"><strong>浅湾育幼区</strong><span id="nurseryCount"></span></div>
+   <div id="nests"></div>
+   <div id="youngHead" class="subhead"><strong>在缸子代</strong><span>点击跟随</span></div>
+   <div id="children"></div>
+   <div class="subhead"><strong>生命足迹</strong><span id="historyCount"></span></div>
+   <ol id="lifeEvents"></ol>
+   <p class="disclaimer">按上海时间生长。最多同时保育 12 尾子代，成年后陆续迁往外礁。成年子代有机会回游，成为新一代亲鱼。</p>
+  </div>
+  <div id="waterBody">
+  <div id="ecoStamp"><i></i><span id="ecoTime"></span><span id="ecoDay"></span></div>
+  <details id="stability">
+   <summary><strong id="healthTitle">水体监测</strong><span>平衡 <b id="equilibrium"></b></span><span id="serverPulse"></span></summary>
+   <p id="reefStatus"></p><small id="serverMeta"></small>
+  </details>
+  <section id="waterInfo">
+   <div class="healthLine"><div><small id="statName">水质指数</small><strong id="statVal"></strong></div><span id="statText"></span></div>
+   <div id="trendBox"><svg id="trend" viewBox="0 0 300 58" preserveAspectRatio="none" aria-label="生态指标趋势图">
+    <defs><linearGradient id="waterTint" x1="0" x2="0" y1="0" y2="1"><stop stop-color="#69edd5" stop-opacity=".25"/><stop offset="1" stop-color="#69edd5" stop-opacity=".01"/></linearGradient></defs>
+    <path d="M0 8h300M0 30h300M0 52h300" stroke="#cde7ff33" stroke-dasharray="3 4" fill="none"/>
+    <path id="area" fill="url(#waterTint)"/><path id="curve" stroke="#98ffdc" fill="none" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/>
+    <circle id="latest" fill="#95ffda" stroke="#61ffd34f" stroke-width="5" r="2.75"/>
+   </svg><span id="noTrend">每 15 分钟记录一次</span></div>
+   <div id="timeAxis"><span id="timeStart"></span><span id="timeEnd">现在</span></div>
+   <div id="statPick"><button data-stat="1" aria-pressed="true">水质</button><button data-stat="2">溶氧</button><button data-stat="3">废物</button><button data-stat="4">藻类</button></div>
+  </section>
+  <div class="subhead"><strong>食物与养分</strong><span>相对丰度</span></div>
+  <section id="foodWeb"></section>
+  <div class="subhead"><strong>投喂记录</strong><span>全缸累计 · 饱食按当前画质统计</span></div>
+  <div class="ration"><span>吃下 <b id="totalEaten"></b> 粒</span><span>残饵 <b id="totalWaste"></b> 粒</span><span>饱食 <b id="fullFish"></b></span></div>
+  <p id="tip"></p>
+  <div class="subhead"><strong>此刻的浅湾</strong><span>点击跟随</span></div>
+  <div id="highlights"></div>
+  <p class="disclaimer">48 个常住生物 · 模拟指标 · 近 24 小时趋势</p>
+  </div>
+ </div>
+</aside>
+<div id="tourCaption" hidden><span>潮 汐　 /　珊 瑚 浅 湾</span><strong id="tourTitle"></strong><small id="tourDesc"></small></div>
+<div id="notice" role="status" hidden></div>
+<aside id="catalog" hidden><div class="top"><div><small>REEF FIELD GUIDE</small><h2>浅湾生物图鉴</h2></div><button id="dismiss" aria-label="关闭图鉴">×</button></div><div id="list"></div><p>选择一种生物，跟随它游过珊瑚礁。</p></aside>
+<section id="cinema" hidden aria-label="孵化影像">
+ <div class="filmTop">
+  <div><div id="filmType"></div><h2 id="filmTitle"></h2></div>
+  <button id="exitFilm" aria-label="退出影像">×</button>
+ </div>
+ <div class="filmControls">
+  <div class="filmCaption"><strong id="filmPhase"></strong><span id="filmDate"></span></div>
+  <div class="filmRow">
+   <button id="play" aria-label="暂停"><svg viewBox="0 0 24 24"><path id="playIcon" d="M8 5v14m8-14v14"/></svg></button>
+   <input id="seek" type="range" aria-label="影像进度" min="0" step=".01" value="0">
+   <time id="filmLength"></time>
+   <button id="photo" aria-label="拍摄影像画面"></button>
+  </div>
+  <div class="filmFoot"><span id="filmHint"></span><button id="backLive">回到浅湾 ↗</button></div>
+ </div>
+</section>
+<section id="card" hidden>
+ <div class="bioTop"><div><b id="name"></b><em id="latin"></em></div><span id="mood"></span></div>
+ <div id="shoalInfo"></div>
+ <div id="vitals"></div>
+ <div id="socialBar" hidden><span id="rapport"></span><button id="bestFriend" hidden></button></div>
+ <details id="bioDetails"><summary id="bioLine">个体记录</summary>
+  <p id="lifeLine"></p><p id="traitsLine" hidden></p><p id="socialLine" hidden></p><p id="memoryLine"></p><p id="desc"></p><p id="personality"></p><p id="mealLog"></p>
+ </details>
+ <form id="renameForm" hidden>
+  <input type="text" id="nick" aria-label="个体昵称" maxlength="12" autocomplete="off" placeholder="取个名字，留空可清除">
+  <button id="submitName" type="submit">保存</button><button id="cancelName" type="button">取消</button>
+ </form>
+ <div class="row"><span id="which"></span><button id="switchShoal"></button><button id="lineButton" hidden>族谱</button><button id="rename" hidden>取名</button><button id="familyBack" hidden>繁育日记</button><button id="next">换一只</button><button id="stop">退出跟随</button></div>
+</section>
+<dialog id="soundings" aria-labelledby="brTitle"><div class="top"><div><small>REEF OBSERVATORY</small><h2 id="brTitle"></h2></div><button id="brExit" aria-label="关闭">×</button></div><div id="brBody"></div></dialog>
+<div id="greeting" aria-hidden="true" hidden></div>
+<div id="warning" role="status" hidden></div>
+<script defer src="app.js?v=102"></script>
+</body></html>

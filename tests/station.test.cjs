@@ -1,0 +1,126 @@
+'use strict';
+const test = require('node:test');
+const assert = require('node:assert/strict');
+const { spawn, execFileSync } = require('node:child_process');
+const { once } = require('node:events');
+const fs = require('node:fs');
+const https = require('node:https');
+const net = require('node:net');
+const path = require('node:path');
+const crypto = require('node:crypto');
+const { setTimeout: delay } = require('node:timers/promises');
+const launcher = path.resolve(__dirname, '../tools/station.cjs');
+const apps = require('../portal/apps.json');
+
+test('clean install, HTTPS, accounts, eight apps and restart', { timeout: 90000 }, async t => {
+  const dir = fs.mkdtempSync('/tmp/qidao-');
+  let proc;
+  async function stop() {
+    if (proc && proc.exitCode === null && proc.signalCode === null) {
+      const done = once(proc, 'exit');
+      proc.kill('SIGTERM');
+      const [result] = await done;
+      assert.equal(result, 0);
+    }
+  }
+  t.after(async () => {
+    try { await stop(); } finally { fs.rmSync(dir, { recursive: true, force: true }); }
+  });
+  const probe = net.createServer().listen(0, '127.0.0.1');
+  await once(probe, 'listening');
+  const port = probe.address().port;
+  await new Promise(res => probe.close(res));
+  const tls = path.join(dir, 'tls');
+  fs.mkdirSync(tls);
+  fs.writeFileSync(path.join(tls, 'test.cnf'), [
+    '[req]', 'distinguished_name=dn', 'x509_extensions=ext', 'prompt=no',
+    '[dn]', 'CN=127.0.0.1', '[ext]', 'subjectAltName=IP:127.0.0.1',
+    'basicConstraints=critical,CA:FALSE','extendedKeyUsage=serverAuth'
+  ].join('\n'));
+  execFileSync('openssl', ['req', '-x509', '-newkey', 'rsa:2048', '-nodes', '-days', '1',
+    '-config', 'test.cnf', '-out', 'portal.crt', '-keyout', 'portal.key'], { cwd: tls, stdio: 'ignore' });
+  const ca = fs.readFileSync(path.join(tls, 'portal.crt'));
+  const offline = path.join(dir, 'offline.cjs');
+  fs.writeFileSync(offline, "globalThis.fetch=async()=>{throw Error('Offline weather test')};");
+  const env = {
+    PATH: process.env.PATH, HOME: dir, QIDAO_HOME: dir, QIDAO_ADMIN: 'observer',
+    PORT: String(port), BIND: '127.0.0.1', NODE_OPTIONS: '--require=' + offline
+  };
+  const origin = 'https://127.0.0.1:' + port;
+  const code = execFileSync(process.execPath, [launcher, 'bootstrap'], { env, encoding: 'utf8' })
+    .trim().split('\n').at(-1);
+  assert.match(code, /^[a-f0-9]{24}$/);
+  function request(route, cookie = '', body) {
+    const headers = { cookie };
+    if (body) Object.assign(headers, { origin, 'content-type': 'application/json', 'x-portal': '1' });
+    return new Promise((resolve, reject) => {
+      const req = https.request(origin + route, { ca, method: body ? 'POST' : 'GET',
+        headers, timeout: 6000, agent: false }, res => {
+        const chunks = [];
+        res.on('data', b => chunks.push(b));
+        res.on('error', reject);
+        res.on('end', () => {
+          const bytes = Buffer.concat(chunks);
+          resolve({ code: res.statusCode, data: () => JSON.parse(bytes), bytes,
+            cookie: res.headers['set-cookie']?.[0]?.split(';')[0] });
+        });
+      });
+      req.on('timeout', () => req.destroy(new Error('Timeout: ' + route)));
+      req.on('error', reject);
+      req.end(body ? JSON.stringify(body) : undefined);
+    });
+  }
+  async function start() {
+    proc = spawn(process.execPath, [launcher, 'start'], { env, stdio: ['ignore', 'ignore', 'pipe'] });
+    let messages = '';
+    proc.stderr.on('data', s => { messages += s; });
+    for (let n = 0; n < 300; n++) {
+      if (proc.exitCode !== null) throw Error(messages);
+      try { if ((await request('/')).code === 200) return; }
+      catch (e) { if (e.code !== 'ECONNREFUSED') throw e; }
+      await delay(100);
+    }
+    throw Error('Startup timed out ' + messages);
+  }
+  await start();
+  for (const asset of ['favicon.ico', 'favicon.svg', 'favicon-32.png', 'apple-touch-icon.png']) {
+    const r = await request('/' + asset + '?v=beacon1');
+    assert.equal(r.code, 200);
+    assert.deepEqual(r.bytes, fs.readFileSync(path.join(__dirname, '../portal', asset)));
+  }
+  assert.equal((await request('/api/me')).code, 401);
+  assert.equal((await request('/apps/fungi/api/state')).code, 401);
+  const pw = crypto.randomBytes(22).toString('hex');
+  const registered = await request('/auth/register', '', { name: 'observer', code, pw });
+  assert.equal(registered.code, 200);
+  const cookie = registered.cookie;
+  assert.ok(cookie);
+  const profile = (await request('/api/me', cookie)).data();
+  assert.ok(profile.admin);
+  assert.deepEqual(profile.apps.map(a => a.id), apps.filter(a => !a.hidden).map(a => a.id));
+  const snap = (await request('/api/island', cookie)).data();
+  assert.equal(snap.worlds.length, 6);
+  for (const w of snap.worlds) assert.notEqual(w.running, null, w.id);
+  for (const app of apps) {
+    const route = '/apps/' + app.id + '/';
+    const r = await request(route, cookie);
+    assert.equal(r.code, 200, route);
+    assert.ok(r.bytes.toString().includes(app.name), app.id);
+    for (const file of ['_thumb', '_cover']) assert.equal((await request(route + file, cookie)).code, 200);
+  }
+  assert.equal((await request('/apps/genesis/api/state', cookie)).data().ready, false);
+  const settings = (await request('/api/manage', cookie)).data();
+  const fungi = settings.apps.find(a => a.id === 'fungi');
+  fungi.hidden = true;
+  assert.equal((await request('/api/manage', cookie, settings)).code, 200);
+  const invite = (await request('/auth/invite', cookie, {})).data().code;
+  const guest = await request('/auth/register', '', { name: 'guest', code: invite, pw });
+  assert.equal(guest.code, 200);
+  assert.equal((await request('/api/manage', guest.cookie)).code, 403);
+  await stop();
+  await start();
+  const after = (await request('/api/me', cookie)).data();
+  assert.equal(after.apps.length, 5);
+  assert.ok(!after.apps.some(a => a.id === 'fungi'));
+  assert.ok((await request('/apps/fungi/api/state', cookie)).data().tick >= 203);
+});

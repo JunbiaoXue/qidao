@@ -1,0 +1,53 @@
+<!doctype html>
+<html lang="zh-CN"><head><meta charset="UTF-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>菌落 · 栖岛</title><meta name="theme-color" content="#112b24">
+<link rel="icon" href="fungi.svg"><link rel="stylesheet" href="style.css">
+<script defer src="grove.js"></script><script defer src="forest.js"></script><script defer src="fruit.js"></script>
+<script defer src="mycelium.js"></script><script defer src="app.js"></script></head>
+<body>
+<main id="world">
+<canvas id="wood" aria-label="腐木与林下菌丝剖面。点击菌丝、木纹或蘑菇近看，拖动平移，滚轮或双指缩放。"></canvas>
+<div id="vignette"></div>
+<header>
+<div class="glass mast"><a href="/" data-i="back" aria-label="回到栖岛" title="回到栖岛"></a><img src="fungi.svg" alt=""><span id="name">菌落</span><i></i>
+<button id="stamp" title="查看朽木记录"><small id="log">林下观察</small><b id="time">正在连接…</b></button></div>
+<nav class="glass tools" aria-label="工具">
+<button data-i="history" id="archive" aria-label="生长纪事"><span>纪事</span></button>
+<button data-i="lab" id="lab" aria-label="独立推演"><span>推演</span></button>
+<i></i><button data-i="photo" id="photo" title="保存照片" aria-label="保存照片"></button>
+<button data-i="full" id="full" title="全屏" aria-label="全屏"></button>
+<button data-i="help" id="help" title="观察手册" aria-label="观察手册"></button>
+</nav>
+</header>
+<div id="sub"><button class="glass" id="state"><em></em><span id="mode">林下</span></button>
+<button id="now" hidden>回到现在</button></div>
+<section id="split" hidden>
+<div id="spine"></div><button id="divide" data-i="divide" aria-label="拖动比较两侧" title="左右拖动"></button>
+<div class="glass tag" id="tagL">原来</div><div class="glass tag" id="tagR">副本</div>
+</section>
+<aside id="panel" class="glass" aria-labelledby="title" hidden>
+<div class="handle"><div><small id="kicker"></small><h1 id="title"></h1></div>
+<button data-i="close" id="close" aria-label="关闭面板"></button></div>
+<div id="content"></div>
+</aside>
+<div class="glass" id="zoom">
+<button data-i="plus" id="plus" aria-label="放大"></button><button data-i="home" id="home" aria-label="回到全景"></button>
+<button data-i="minus" id="minus" aria-label="缩小"></button>
+</div>
+<button id="caption" class="glass" aria-label="菌落概览"><small id="mood"></small><span id="numbers"></span></button>
+<footer>
+<div class="glass" id="layers" role="group" aria-label="观察图层">
+<button data-i="forest" data-mode="normal" aria-pressed="true">林下</button>
+<button data-i="flow" data-mode="flow" aria-pressed="false">养分</button>
+<button data-i="map" data-mode="map" aria-pressed="false">领地</button>
+<button data-i="decay" data-mode="rot" aria-pressed="false">朽化</button>
+</div>
+<div id="rail" class="glass">
+<button id="play" data-i="play" aria-label="从落孢看起"><span>从落孢看起</span></button>
+<div class="track"><input type="range" id="seek" min="0" max="1" step="1" value="1" aria-label="回看生长时间"><div id="ticks"></div></div>
+<span id="when">今天</span>
+</div>
+</footer>
+<div id="tip" class="glass" role="status" hidden></div>
+<div id="boot"><img src="fungi.svg" alt=""><span>正在走进林下…</span><button id="retry" hidden>重新连接</button></div>
+</main></body></html>

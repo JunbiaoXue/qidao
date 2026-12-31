@@ -1,0 +1,337 @@
+<!DOCTYPE html>
+<html lang="zh-CN" data-mode="qidao">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#0a1018">
+<title>果蝇 · FlyBrain 3.1 | 栖岛</title>
+<link rel="stylesheet" href="style.css?v=31">
+<script defer src="life.js?v=31"></script>
+<script defer src="mind.js?v=31"></script>
+<link rel="stylesheet" href="neuro.css?v=31">
+<script defer src="neuro.js?v=31"></script>
+<script defer src="lab.js?v=31"></script>
+<script defer src="hand.js?v=31"></script>
+<script defer src="hand-ui.js?v=31"></script>
+<script defer src="scene.js?v=31"></script>
+<script defer src="app.js?v=31"></script>
+<link rel="stylesheet" href="field.css?v=1">
+<script defer src="field.js?v=1"></script>
+</head>
+<body data-app="flybrain" data-pane="control">
+<main><header id="top">
+<div class="identity"><a id="home" href="/" aria-label="返回栖岛" title="返回栖岛"><svg aria-hidden="true" class="qd-ico" viewBox="0 0 24 24"><path d="M18 12H5m6-6-6 6 6 6"/></svg><span>栖岛</span></a><span class="species"><svg aria-hidden="true" class="qd-ico" viewBox="0 0 24 24"><path d="M10 8a2.5 2.5 0 1 1 4 0M10 10C3 2-3 14 6 14l4-2M14 10c7-8 13 4 4 4l-4-2M10 9Q8 17 12 21q4-4 2-12M10 14h4M10 17h4M8 14l-3 5m11-5 3 5M9 5 7 3m8 2 2-2"/></svg></span><h1>果蝇</h1><span id="sub">FlyBrain · 果园</span></div>
+<div id="worlds">
+<div class="wl-switch"><button id="wl-M" aria-pressed="true">主世界</button><button id="wl-A" disabled>副本 A</button><button id="wl-B" disabled>副本 B</button></div><select id="qd-slot" aria-label="观察世界"><option value="M">主世界</option><option disabled value="A">副本 A</option><option disabled value="B">副本 B</option></select></div>
+<div class="actions"><button id="help" aria-label="操作说明" title="操作说明"><svg aria-hidden="true" class="qd-ico" viewBox="0 0 24 24"><path d="M9 9a3 3 0 1 1 4.4 2.7c-1 .5-1.4.9-1.4 2.3M12 17h.01 M22 12a10 10 0 1 1-20 0 10 10 0 0 1 20 0"/></svg></button><button id="run" class="primary" disabled>暂停</button></div>
+</header>
+<div class="workspace">
+<div class="scene" id="qd-live" aria-label="实时生态画面">
+<div class="scene-head">
+<div class="qd-place"><span class="onair" id="qd-world">主世界</span><span class="status" id="status">连接中</span><span id="clock">00:00:00</span>
+<div class="sky" id="sky"></div></div>
+<div class="view-buttons"><button id="trail" aria-pressed="true">轨迹</button><button id="lens" aria-pressed="false">跟随放大</button><button type="button" id="qd-zoom" aria-label="放大实时画面" aria-pressed="false" title="专注画面"><svg aria-hidden="true" class="qd-ico" viewBox="0 0 24 24"><path d="M4 10V4h6m4 0h6v6M4 14v6h6m4 0h6v-6"/></svg><svg aria-hidden="true" class="qd-ico" viewBox="0 0 24 24"><path d="M4 10h6V4m4 0v6h6M4 14h6v6m4 0v-6h6"/></svg></button></div></div>
+<div class="viewport" id="qd-viewport"><canvas id="garden" width="1000" height="620" aria-label="果园，先在操控台选取工具再点击果园进行互动"></canvas></div>
+<div class="scene-footer">
+<div class="live-note"><b id="mode">果园</b><span id="why">正在同步小主机上的果蝇…</span><span class="rate" id="rate"></span></div>
+<div class="message-row">
+<div id="warn" role="alert" hidden></div>
+<div id="notice" role="status" hidden></div>
+<div id="hand-alert" hidden><span id="hand-live"></span><button id="hand-stop">平息灾害</button></div></div>
+<div id="qd-metrics" aria-label="实时状态" title="最近 48 次同步的读数，每条曲线独立缩放"><div><span>饥饿</span><strong id="qd-v0">—</strong><svg class="qd-trace" viewBox="0 0 100 22" preserveAspectRatio="none" aria-hidden="true"><polyline id="qd-p0" points=""/></svg></div><div><span>口渴</span><strong id="qd-v1">—</strong><svg class="qd-trace" viewBox="0 0 100 22" preserveAspectRatio="none" aria-hidden="true"><polyline id="qd-p1" points=""/></svg></div><div><span>疲劳</span><strong id="qd-v2">—</strong><svg class="qd-trace" viewBox="0 0 100 22" preserveAspectRatio="none" aria-hidden="true"><polyline id="qd-p2" points=""/></svg></div><div><span>应激</span><strong id="qd-v3">—</strong><svg class="qd-trace" viewBox="0 0 100 22" preserveAspectRatio="none" aria-hidden="true"><polyline id="qd-p3" points=""/></svg></div></div>
+<div id="qd-interact"><button id="qd-tool" aria-label="切换到操控台"><svg aria-hidden="true" class="qd-ico" viewBox="0 0 24 24"><path d="M3 7h3m4 0h11M3 17h11m4 0h3 M6 7a2 2 0 1 0 4 0 2 2 0 0 0-4 0M14 17a2 2 0 1 0 4 0 2 2 0 0 0-4 0"/></svg><span id="qd-current">选择工具</span></button><span id="qd-flag" role="status">实时画面</span>
+<button hidden id="qd-back-live">返回实时</button><div id="qd-direct" hidden><button id="nv-food">投食</button><button id="nv-touch">轻触</button></div></div></div></div>
+<div id="worldbar" hidden><nav class="dock-tabs" aria-label="观察面板"><button id="qd-controls" aria-expanded="true" aria-controls="qd-base"><svg aria-hidden="true" class="qd-ico" viewBox="0 0 24 24"><path d="M3 7h3m4 0h11M3 17h11m4 0h3 M6 7a2 2 0 1 0 4 0 2 2 0 0 0-4 0M14 17a2 2 0 1 0 4 0 2 2 0 0 0-4 0"/></svg><span>操控台</span></button><button id="nv-open" aria-expanded="false" aria-controls="nv-scope"><svg aria-hidden="true" class="qd-ico" viewBox="0 0 24 24"><path d="M9 8l-2 6m9-5-6 6m-1-9 6 1M8 17l7 1m3-8-1 5M5 6a2 2 0 1 0 4 0 2 2 0 0 0-4 0M15 7a2.5 2.5 0 1 0 5 0 2.5 2.5 0 0 0-5 0M4 16a2.5 2.5 0 1 0 5 0 2.5 2.5 0 0 0-5 0M15 18a2 2 0 1 0 4 0 2 2 0 0 0-4 0"/></svg><span>神经网络</span></button><button id="wl-bio" aria-expanded="false" aria-controls="wl-life"><svg aria-hidden="true" class="qd-ico" viewBox="0 0 24 24"><path d="M3 12h4l3-8 4 16 3-8h4"/></svg><span>生命记忆</span></button><button id="wl-open" aria-expanded="false" aria-controls="wl-board"><svg aria-hidden="true" class="qd-ico" viewBox="0 0 24 24"><path d="M8 3h8m-6 1v6l-6 9q-.9 2 1.5 2h13q2.4 0 1.5-2l-6-9V4M8 14h8"/></svg><span>对照实验</span></button>
+<button id="fd-open" aria-haspopup="dialog" aria-controls="fd-sheet"><span>第七下</span></button></nav><p id="wl-message" role="status" hidden></p>
+<div id="qd-panels">
+<div id="qd-base">
+<section class="card stimuli">
+<div id="action">
+<div class="fly-tabs"><button id="standard-tab" aria-pressed="true">施加刺激</button><button id="hand-tab" aria-pressed="false" disabled>上帝之手</button></div>
+<div id="hand-panel" hidden>
+  
+<div class="hand-grid">
+    <button id="ht-take" aria-pressed="true"><svg viewBox="0 0 24 24"><path d="M3 14h4l5 2h5c4-1 4-4 1-4h-4l-3-2H7l-4 1M4 18l10 3 7-3M14 9V2m-3 3 3-3 3 3" /></svg>拿走</button>
+    <button id="ht-put"><svg viewBox="0 0 24 24"><path d="M12 2v13m-5-5 5 5 5-5M4 15v5h16v-5" /></svg>放下</button>
+    <button id="ht-vortex"><svg viewBox="0 0 24 24"><path d="M3 5Q2 1 14 2q12 1 4 6T5 8m15-2q-1 5-10 7t2 4l-4 5" /></svg>龙卷风</button>
+    <button id="ht-climate"><svg viewBox="0 0 24 24"><path d="M6 21c-5-8 4-9 0-17M12 21c-5-8 4-9 0-17M18 21c-5-8 4-9 0-17" /></svg>热浪</button>
+  </div>
+  
+<div class="new-palms"><button id="ht-move">抓取移动</button><button id="ht-block">设置木桩</button><button id="ht-erase">移除障碍</button></div>
+<div class="hand-tray"><span id="hand-cargo">暂存盘为空</span><button id="ht-back">原位放回</button></div>
+  
+<div class="hand-settings">
+    <div><span>范围与强度</span><button id="hl1">弱</button><button id="hl2" aria-pressed="true">中</button><button id="hl3">强</button></div>
+    <div><span>模拟时长</span><button id="hs8">8 秒</button><button id="hs15" aria-pressed="true">15 秒</button><button id="hs30">30 秒</button></div>
+  </div>
+  <p id="hand-guide"></p>
+  
+<div class="hand-row"><button id="ht-scarcity">停止补给</button><button id="ht-stop">平息全部灾害</button></div>
+</div>
+
+<div id="regular">
+   
+<div class="picks" id="picks">
+    <button data-act="banana" aria-pressed="true"><svg viewBox="0 0 28 28"><circle cx="14" cy="14" r="10" fill="#fbe49a" stroke="#d3a34f" stroke-width="2" /><path d="m14 14-5-4 5 4 5-3m-5 3-1 6" stroke="#a87c37" /></svg>香蕉</button>
+    <button data-act="berry"><svg viewBox="0 0 28 28"><path d="M14 9Q11 3 5 4q4 6 9 5 4-7 9-4-4 6-9 4" fill="#a0c989" stroke="none" /><g fill="#e76071" stroke="#8e4247"><circle cx="10" cy="12" r="4" /><circle cx="18" cy="12" r="4" /><circle cx="9" cy="18" r="4" /><circle cx="18" cy="18" r="4" /><circle cx="14" cy="21" r="4" /><circle cx="14" cy="15" r="4.5" fill="#fa9080" /></g></svg>莓果</button>
+    <button data-act="water"><svg viewBox="0 0 28 28"><path d="M14 3Q6 14 6 17a8 8 0 0 0 16 0Q22 14 14 3Z" fill="#74bedb" stroke="#b1e3f5" /><path d="M10 17q0 3 3 4" /></svg>水滴</button>
+    <button data-act="touch"><svg viewBox="0 0 28 28"><path d="M10 12a6 6 0 1 1 8 0m-7 5V8a2 2 0 0 1 4 0v6l4-1q5 1 3 7l-2 5h-9L5 17q-1-4 3-2l3 2" stroke="#f0ccad" /></svg>轻触</button>
+    <button data-act="wind"><svg viewBox="0 0 28 28"><path d="M4 10h12a3 3 0 1 0-3-3m-10 7h18a3 3 0 1 0-2-5M6 18h9a3 3 0 1 1-3 3" stroke="#b8dcd4" /></svg>吹风</button>
+    <button data-act="lamp"><svg viewBox="0 0 28 28"><circle cx="14" cy="14" r="5" stroke="#ffe4a2" fill="#f7cf7191" /><path d="M14 3v3m0 16v3M3 14h3m16 0h3M6 6l2 2m12 12 2 2M6 22l2-2M20 8l2-2" stroke="#ffe4a2" /></svg>光斑</button>
+    <button data-act="danger"><svg viewBox="0 0 28 28"><path d="M4 19q4-6 10-2t10-2M4 13q4-6 10-2t10-2M4 7q4-6 10-2" stroke="#e996ae" /><circle cx="16" cy="23" r="1" stroke="#e996ae" /></svg>驱避</button>
+   </div>
+   
+<div class="note"><span id="guide">点击果园，投放香蕉片</span><button id="tap">轻触它</button><button id="clear">清除投放</button></div></div>
+ </div>
+</section>
+<section class="box state">
+ 
+<div class="heading"><h2>个体状态</h2><small id="meals"></small></div>
+ 
+<div class="gauges" id="gauges"></div>
+ 
+<div class="heading learn"><h2>经验记忆</h2><small>简化学习模型</small></div>
+ 
+<div id="memory"></div>
+
+</section>
+<section class="box neural">
+ 
+<div class="heading"><h2>放电概览</h2><button id="qd-brain">查看网络 ↗</button><button id="rotate" aria-pressed="false">旋转</button></div>
+ 
+<div class="numbers"><b id="count">—</b><span>个神经元在本步放电</span></div>
+ <canvas id="brain" width="720" height="340" aria-label="投影神经元位置与本步放电抽样，左右拖动旋转"></canvas>
+ 
+<div class="legend"><span>视觉</span><span>嗅味</span><span>触温</span><span>中枢</span><span>下行</span></div>
+ 
+<div class="firing"><canvas id="wave" width="720" height="90" aria-label="最近九秒放电趋势"></canvas></div>
+ 
+<div class="sub"><span>放电点抽样 · 可拖动</span><span>最近 9 秒</span></div>
+
+</section>
+<section class="box" id="env">
+ 
+<div class="heading"><h2>果园环境</h2><small>昼夜周期 20 分钟</small></div>
+ 
+<div class="envrow"><span>光照</span>
+<div id="light"><button data-light="auto">循环</button><button data-light="day">白昼</button><button data-light="dusk">暮色</button><button data-light="dark">夜间</button></div></div>
+ 
+<div class="envrow"><label for="temp">温度</label><span class="muted">16°</span><input type="range" id="temp" min="16" max="32" value="24"><span class="muted">32°</span><b id="degree">24 °C</b></div>
+
+</section>
+<section class="box diary">
+ 
+<div class="heading"><h2>观察记录</h2><small>模拟时间</small></div>
+ <ol id="log"></ol>
+
+</section><footer><span>FlyWire FAFB v783 · 139,255 个神经元 · 2,698,236 条连接</span><span id="save">正在读取存档</span></footer></div>
+<section id="nv-scope" data-page="0" aria-label="神经观察室" hidden>
+<div class="ns-bar ns-toolbar">
+<div id="qd-nTabs" aria-label="神经观察内容"><button id="qd-n0" aria-pressed="true">网络图</button><button id="qd-n1" aria-pressed="false">决策</button><button id="qd-n2" aria-pressed="false">读数</button><button id="qd-n3" aria-pressed="false">回放</button></div>
+<div class="ns-line"><button id="nv-live" aria-pressed="true">实时</button><button id="nv-pair" aria-pressed="false">A / B</button><button id="nv-close" aria-label="收起神经网络" title="收起神经网络">×</button></div></div>
+<div class="ns-id"><span id="nv-status" role="status">正在连接</span><span id="qd-when"></span><b id="nv-caption"></b></div><p id="nv-alert" role="status" hidden></p>
+<div id="nv-content" hidden>
+<div class="ns-bar ns-sub">
+<div class="ns-line">
+<div id="nv-mapViews" class="ns-line"><button aria-pressed="true">空间分布</button><button>群间连接</button></div>
+<div id="nv-rotTools" class="ns-line"><button id="nv-home">正视</button></div></div></div>
+<div class="ns-grid" id="nv-solo">
+      
+<div class="ns-map">
+        
+        
+<div class="ns-line ns-total"><span id="nv-fFocus"></span><b id="nv-fN"></b><span id="nv-fTotal"></span><small>拖动旋转 · 点选连接</small></div>
+        <canvas id="nv-atlas" width="760" height="326" aria-label="全脑放电分布"></canvas>
+        
+<div class="ns-keys" id="nv-fLegend"></div>
+        
+<div class="ns-call" id="nv-fDetail"></div>
+        
+<div id="nv-systems"></div>
+        
+        
+      </div>
+      <aside class="ns-info">
+        
+<div class="ns-bar"><b id="nv-action"></b><small id="nv-tick"></small></div>
+        <p id="nv-reason"></p>
+        
+<div class="ns-head"><b id="nv-activity"></b><small id="nv-context"></small></div>
+        
+<div id="nv-input" class="ns-stats"></div>
+        
+        <p id="nv-explain"></p>
+        
+<div class="ns-head"><b>记忆变化</b><small id="nv-ref"></small></div>
+        
+<div class="ns-stats" id="nv-memory"></div>
+        <p id="nv-learning"></p>
+      </aside>
+    </div>
+<div id="nv-both" hidden>
+      
+<div class="ns-duo">
+        
+<div class="ns-map">
+<div class="ns-bar ns-total"><b id="nv-nameA"></b><small id="nv-atA"></small></div>
+        <canvas id="nv-viewA" width="630" height="315" aria-label="副本 A 的神经活动"></canvas>
+        
+<div class="ns-call" id="nv-descA"></div>
+        
+<div class="ns-stats" id="nv-memA"></div></div>
+<div class="ns-map">
+<div class="ns-bar ns-total"><b id="nv-nameB"></b><small id="nv-atB"></small></div>
+        <canvas id="nv-viewB" width="630" height="315" aria-label="副本 B 的神经活动"></canvas>
+        
+<div class="ns-call" id="nv-descB"></div>
+        
+<div class="ns-stats" id="nv-memB"></div></div>
+      </div>
+      <p id="nv-alignment"></p>
+    </div>
+<section id="nv-mind" aria-label="决策与反馈">
+      
+<div class="md-split">
+        
+<div class="md-card">
+          
+<div class="ns-bar"><b>它为什么这样做</b><small id="nv-mdStatus"></small></div>
+          
+<div id="nv-mdPick"></div>
+          
+<div id="nv-mdList"></div>
+          <p id="nv-mdNext"></p>
+        </div>
+        
+<div class="md-card">
+          
+<div class="ns-bar"><b>上次行动的结果</b><small id="nv-mdTick"></small></div>
+          
+<div id="nv-mdReward"></div>
+          <p id="nv-mdChange"></p>
+          
+<div id="nv-mdDrives"></div>
+          <p id="nv-mdLearn"></p>
+        </div>
+      </div>
+      <details id="nv-mdArchive">
+        <summary>成长档案与动作权重</summary>
+        
+<div id="nv-mdProfile"></div>
+        
+<div class="ns-bar"><p id="nv-mdSpan"></p><select id="nv-mdPeriod" aria-label="档案时间尺度"><option value="minute">按模拟分钟</option><option value="day">按模拟日</option></select></div>
+        
+<div id="nv-mdTimeline" role="img" aria-label="近期行为倾向曲线"></div>
+        
+<div class="md-split">
+          <div><h4>最近经历</h4>
+<div id="nv-mdLog"></div></div>
+          <div><h4>动作价值网络</h4>
+<div id="nv-mdNet"></div><p id="nv-mdInfo"></p></div>
+        </div>
+        <p>探索、谨慎、坚持是模拟策略中的三个参数，随经历缓慢调整。模型分数不代表概率。热图每行对应一种动作，绿色为正，橙色为负。点按任一行查看权重。</p>
+      
+</details>
+    
+</section>
+<div id="qd-rewind"><select id="nv-clips" aria-label="已保存的刺激片段"><option value="">刺激回放</option></select>
+<div id="nv-playback">
+      
+<div class="ns-bar">
+<div class="ns-line"><select id="nv-plot" aria-label="切换观察指标"><option value="current">随视图</option></select><b id="nv-series"></b></div><span id="nv-event"></span></div>
+      
+<div class="ns-track"><canvas id="nv-chart" width="1000" height="82" aria-label="带有刺激时间标记的活动曲线"></canvas><input id="nv-time" type="range" min="0" max="1" value="1" aria-label="回放时间轴"></div>
+      
+<div class="ns-bar">
+        
+<div class="ns-line"><button id="nv-play">定格网络</button><button id="nv-prev">前一帧</button><button id="nv-next">后一帧</button>
+        <select id="nv-speed" aria-label="回放速度"><option value=".25">0.25 倍</option><option value=".5" selected>0.5 倍</option><option value="1">1 倍</option></select>
+        <button id="nv-jump">最近刺激</button></div>
+        <span id="nv-record"></span>
+      </div>
+    </div></div>
+<div id="nv-quick" class="ns-line" hidden>
+      <b id="nv-target"></b><button id="nv-take">拿走食物</button><button id="nv-storm">制造旋风</button><button id="nv-stop">平息灾害</button>
+      <button id="nv-train">环后投食</button><button id="nv-bad">环后刺激</button><button id="nv-only">只发光环</button><button id="nv-zone">蓝环后定点阵风</button><button id="nv-freeze">冻结学习</button>
+    </div>
+<div id="nv-msg" role="status"></div><details><summary>怎么看这张图</summary>
+    <p>决策表把生理需求、已有经验、短期预测、风险与探索倾向合并为总分。经验值是学到的动作价值。两步预测用过去动作后的身体变化和四路局部信号变化来估计收益，风险百分比表示归一化的信号强度。未训练的读出从零开始。反馈由前后两次身体状态计算，可回溯最近约 3 秒内做过的动作。定格网络后仍可逐帧查看当时的选择与反馈。</p>
+    <p>「冻结学习」保留并使用已有权重，暂停更新动作价值、信号联想、行为倾向和空间记忆。原有紧急反射、短时感觉和身体状态继续运行。要恢复学习，可以点「继续学习」。</p>
+    <p>打开网络图会先读取最新一步，切换到「回放」才载入最近 30 个模拟秒。拖动曲线或点「定格网络」只暂停回放，生命仍按原设定运行。「实时」回到最新一步。操作生效的时间用金线标记。最近刺激从干预前约 3 秒开始播放，零点按操作所在的模拟步计算。</p>
+    <p>从上帝之手、快捷按钮和原有工具发出的刺激都会自动记录，记录至刺激后约 8 个模拟秒。连续操作会合并，最长延至首个刺激后 16 秒。每个世界保留最近 6 段。存档回溯会重新开始实时曲线，之前的片段仍可单独打开。旧版本没有记录的连接无法补回。</p>
+    <p>每个点对应一个模型神经元，亮点来自全量放电集合。连线表示上一模拟步放电在本步传出的权重，每个发出组抽取至多 32 条。绿线为正，橙线为负，弯曲路径仅连接参考位置。编号为模型分组后的索引。群间图按行发出、按列接收，色深表示传递次数，包含组内传递。计数使用全量传递。触碰可直接触发惊跳，警报读出影响反应强度。视觉组的两路模拟输入区分环色。偏好、联想和动作读出可更新，解剖连接表固定。选「蓝环后定点阵风」，2 秒后只有仍在环附近的个体会受到强风。每步 0.1 模拟秒。</p>
+    
+    <p>记忆表中的变化量与最近一次刺激前的记录比较，窗口内没有刺激时与起始帧比较。对照模式只读，展示各副本最新一帧，分别标出步数。神经读出和动作规则共同决定行为。模型时间和数值仅供模拟观察。</p>
+    
+</details></div>
+</section>
+<div id="wl-life" hidden>
+   
+<div class="wl-half">
+    
+<div class="wl-line"><h2>空间记忆</h2><span id="wl-state"></span><button id="wl-freeze" hidden>冻结学习</button><button id="wl-use">冻结空间记忆</button></div>
+    <canvas id="wl-memory" width="600" height="296" aria-label="奖励和风险记忆的空间分布"></canvas>
+    
+<div class="wl-line"><span>绿色 · 食物　橙色 · 危险　白点 · 当前位置</span><span id="wl-count"></span></div>
+   </div>
+   
+<div class="wl-half">
+     <h2>生理节律与条件学习</h2>
+     
+<div id="wl-values"></div>
+     
+<div id="wl-controls">
+<div class="wl-inline"><label>降水</label><button id="wl-rain0">无雨</button><button id="wl-rain1">小雨</button><button id="wl-rain2">大雨</button></div>
+<div class="wl-inline"><label>条件刺激</label><button id="wl-cue0">蓝环</button><button id="wl-cue1">金环</button></div>
+<div class="wl-inline"><label>配对</label><button id="wl-food">环后投食</button><button id="wl-alarm">环后惊吓</button><button id="wl-zone">环后定点阵风</button><button id="wl-alone">仅发信号</button></div><p id="wl-signal"></p><p>重复配对后只发信号，观察它是否靠近或远离。实际进食或受惊才构成强化。雨水加快果实变质，棕色斑点代表腐败。黑暗且疲劳时入睡，强光或惊跳可唤醒。衰老降低消化与移动速度，未设置寿命上限。</p></div>
+   </div>
+ </div>
+<div id="wl-board" hidden>
+  
+<div class="wl-half">
+   
+<div id="wl-admin">
+    <h2>时间快照</h2>
+    
+<div class="wl-inline"><input id="wl-name" placeholder="快照名称（可选）" maxlength="32" aria-label="快照名称"><button id="wl-save">保存当前</button></div>
+    
+<div class="wl-inline"><select id="wl-point" aria-label="起点或回溯目标"><option value="">此刻的世界</option></select><button id="wl-restore">回溯</button><button id="wl-drop">删除</button></div>
+    <p>回溯到所选快照后暂停。保留 16 个手动快照及最近 20 个自动快照。</p>
+    
+<div class="wl-inline"><button id="wl-fork">从起点复制 A / B</button><button class="wl-bright" id="wl-learn">学习 vs 冻结</button><button id="wl-reverse">信号反转</button><button id="wl-trial">差异训练</button></div>
+    <p>以上方选中的快照或当前个体为起点。新建前会自动保存已有副本。主世界照常运行。</p>
+   </div>
+   <details id="wl-method"><summary>实验方法与指标</summary>
+    <h2>对照方案</h2>
+    <p id="wl-kind"></p><p>每次对照 90 模拟秒。前 60 秒「学习 vs 冻结」向 A、B 重复施加相同类型的光环与不利刺激。A 继续学习，B 保留原有记忆。选「信号反转」时，前 24 秒配食物，之后换成不利刺激。</p><p>「差异训练」保留原方案，A 有食物，B 经历断供与灾害，两边都学。后 30 秒三套方案都冻结学习，在同样的新场景只发光环。提前远离距离为亮环后 0.8 秒内距环心的平均变化，正值表示远离。数值为各自场景单位。</p>
+    <p>统一身体状态、环境、快变神经状态和随机种子。训练终点另存。测验结束后副本暂停并保留冻结状态，可在「生命记忆」恢复学习。每次仅比较一对个体。</p>
+   
+</details></div>
+<div class="wl-half">
+<div class="wl-line"><h2 id="wl-phase">还没有副本</h2><button id="wl-pause">暂停对照</button><button id="wl-halt">结束对照</button></div>
+   
+<div id="wl-empty">复制一对可自由操作的世界，或运行自动对照。副本分别保存，互不影响。</div>
+   
+<div id="wl-comparison" hidden>
+    
+<div class="wl-mini"><div><label id="wl-label-A">A</label><canvas id="wl-path-A" width="480" height="200"></canvas></div><div><label id="wl-label-B">B</label><canvas id="wl-path-B" width="480" height="200"></canvas></div></div>
+    
+<div id="wl-stats"></div>
+    <p>覆盖范围按经过的 96 个分区统计。回避比例按处于回避动作的步数计算。轨迹只显示最近一段。</p>
+   </div>
+  </div>
+ </div></div>
+<div class="dock-foot"><b><svg aria-hidden="true" class="qd-ico" viewBox="0 0 24 24"><path d="M2 12Q12 -3 22 12 12 27 2 12Zm7 0a3 3 0 1 0 6 0 3 3 0 0 0-6 0"/></svg>果蝇 · V3.1</b><small id="wl-now"></small><span>神经观察室</span></div></div></div></main>
+<dialog id="about">
+<div class="heading"><h2>果蝇观察室</h2><button id="close">关闭</button></div><p id="qd-help">打开「神经网络」可同时观察个体与网络。画面右上角的放大按钮可放大画面，再点一次恢复双视图。回放只改变网络时间，个体仍显示当前世界。点「实时」可返回。</p>
+<h3>只有一只 F-01</h3>
+<p>小主机持续运行，所有设备观察同一个体。只有栖岛管理员能操作。暂停会冻结模拟时间，暂停期间放置的刺激会在继续后生效。每 90 秒及操作后保存，停机期间时间不前进。</p>
+<h3>上帝之手</h3><p>点击一块水果或一滴水可拿走。自然补给会继续，可在面板暂停自动补给。龙卷风会卷起食物并影响运动，热浪加快水滴蒸发。</p><p>暂存盘可放 8 份，后拿先放。选择「放下」再点新位置，或直接原位放回。灾害按模拟秒计时，暂停时冻结。同类重新定位，两种局部灾害可叠加。平息会停止施加影响，已发生的移动和消耗会保留。</p><h3>一个可以试的实验</h3>
+<p>在果蝇附近各放一份香蕉和莓果。在它接触某种果香时反复轻触，再观察同等距离、饥饿状态下的选择。经验值会影响下次的气味吸引力，随时间衰减。连续触碰会暂时缩短惊跳反应。</p>
+<h3>如何读图</h3>
+<p>底图来自神经元参考位置，亮点是当步放电神经元的抽样。图上方是全量计数。曲线每 0.1 秒采样，纵轴随窗口内的峰值调整。数据分组和输入映射沿用或改编自 FlyBrain。</p>
+<h3>模型边界</h3>
+<p>这是基于 FlyBrain 的独立模拟。神经网络用泄漏积分发放模型；气味梯度、运动、短程起飞、饥渴和偏好使用简化规则。模型刻意不设死亡或繁殖。模拟步长不对应真实神经生理时间。没有复现 Eon 的全身关节仿真。</p>
+<p><a href="https://github.com/snedea/flybrain" rel="noopener noreferrer" target="_blank">FlyBrain 源码</a> · <a href="license" target="_blank" rel="noopener">MIT 许可</a> · <a href="https://doi.org/10.1038/s41586-024-07558-y" target="_blank" rel="noopener noreferrer">FlyWire 数据与论文</a></p>
+</dialog>
+</body></html>

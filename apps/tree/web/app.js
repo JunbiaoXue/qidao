@@ -1,0 +1,294 @@
+(()=>{
+'use strict';
+const E=window.Yimu,P=window.YimuPaint,$=id=>document.getElementById(id),all=s=>Array.from(document.querySelectorAll(s)),
+    put=(id,t)=>$(id).textContent=t,show=(id,on)=>$(id).hidden=!on,DAY=86400000;
+const ctx=$('view').getContext('2d'),oldCtx=$('before').getContext('2d'),fx=$('motion').getContext('2d');
+const esc=str=>String(str).replace(/[&<>"']/g,m=>({'&':'&amp;','>':'&gt;','<':'&lt;','"':'&quot;',"'":'&#39;'}[m]));
+const dayText=t=>E.cal(t).date.replaceAll('-','.'),pad=n=>('0'+n).slice(-2),field=(a,b)=>'<div>'+a+'<b>'+esc(b)+'</b></div>';
+let response=null,mode='live',angle='tree',v=null,selected=0,marks=null,weather=null,moving=!matchMedia('(prefers-reduced-motion: reduce)').matches,
+    flash=0,session=0,compareId=0,timer=null,toastTimer=0,preview=null,previewFirst=null,painting=false,lastRequest=0;
+function toast(msg){clearTimeout(toastTimer);put('toast',msg);show('toast',true);toastTimer=setTimeout(()=>show('toast',false),4100)}
+function halt(){clearInterval(timer);timer=null;put('play','▶ 播放')}
+function open(title,html){
+  halt();put('modalTitle',title);$('content').innerHTML=html;
+  if(!$('modal').open)$('modal').showModal();
+  $('modal').scrollTop=0;
+}
+function close(){$('modal').close()}
+$('dismiss').onclick=close;$('modal').onclick=e=>{if(e.target===$('modal')){const q=$('modal').getBoundingClientRect();if(e.clientX<q.left||e.clientX>q.right||e.clientY<q.top||e.clientY>q.bottom)close()}};
+function active(selector,val,attr){all(selector).forEach(b=>b.setAttribute('aria-pressed',String(b.dataset[attr]===val)))}
+function hideCompare(){compareId++;show('before',false);show('divide',false);show('sliding',false);put('compare','同机位对照');hotspots()}
+$('closeCompare').onclick=hideCompare;
+function mapping(){
+  const box=$('land').getBoundingClientRect(),k=Math.max(box.width/980,box.height/410);
+  return {k,dx:(box.width-980*k)*.43,dy:(box.height-410*k)/2,box}
+}
+function hotspots(){
+  if(!marks)return;
+  const {k,dx,dy,box}=mapping(),tower=$('tower'),h=$('honey'),tip=marks.honey;
+  const x=dx+819*k;
+  show('tower',!marks.soil&&!marks.close&&x<box.width-10);
+  tower.style.left=x-22+'px';tower.style.width='45px';tower.style.top=dy+177*k+'px';tower.style.height=70*k+'px';
+  show('honey',!!tip&&mode==='canopy'&&!marks.soil&&v.leaf>.62&&v.red<.5&&$('before').hidden);
+  if(tip){h.style.left=dx+tip.x*k+'px';h.style.top=dy+tip.y*k+'px'}
+}
+new ResizeObserver(hotspots).observe($('land'));
+function animButton(){put('animate',moving?'Ⅱ':'▶');let a=moving?'暂停风景':'播放风景';$('animate').title=a;$('animate').setAttribute('aria-label',a)}
+$('animate').onclick=()=>{moving=!moving;animButton();if(!moving)fx.clearRect(0,0,980,410)};
+animButton();let last=0;
+function animate(t){
+  requestAnimationFrame(animate);
+  if((moving||flash>t)&&!document.hidden&&t-last>55){
+    P.motion(fx,marks,t/1000,weather,flash-t);last=t;
+    if(!moving&&flash<=t+61)fx.clearRect(0,0,980,410)
+  }
+}
+requestAnimationFrame(animate);
+$('tower').onclick=()=>{flash=performance.now()+5200;toast(marks.night?'远处的灯扫过水面，像是回了一封信。':'那边的守塔人看见你了。')};
+$('honey').onclick=()=>open('叶柄旁的一滴蜜','<p>一只小虫啃过嫩叶，叶柄旁的花外蜜腺可能分泌糖液。树下的工蚁要走多远才能找到它？</p><p>「树下」是独立推演，观察两种生物相遇的可能，不写入主树和主巢。</p><a class="primary" href="../ants/?grove=1">沿蜜滴去树下 ↗</a>');
+$('fullscreen').onclick=async()=>{try{if(document.fullscreenElement)await document.exitFullscreen();else if($('scene').requestFullscreen)await $('scene').requestFullscreen();else throw Error()}catch{$('scene').classList.toggle('wide')}};
+function birthClock(x){
+  const n=Math.floor((x.at-x.createdMs)/3600000);
+  return n<24?'落种 '+Math.max(0,n)+' 小时':'落种 '+Math.floor(n/24)+' 天'
+}
+function info(){
+  const main=mode==='live',c=E.cal(v.at),condition=weather?.condition||((weather?.rainMM||0)>.1?'下雨':(weather?.cloud||0)>60?'多云':'晴间多云');
+  show('rename',main&&response.admin);show('preview',!main);active('[data-mode]',mode,'mode');active('[data-angle]',angle,'angle');
+  put('guest',v.visitor?v.visitor+'来访':v.moss>.12?'树干有了苔色':'回看来访记录');
+  put('title',v.name==='乌桕'?'岸边的乌桕':v.name);
+  put('date',main?dayText(v.at)+'　'+v.stageLabel:'推演　'+c.m+' 月 '+c.day+' 日　'+v.stageLabel);
+  put('era','乌桕　/　Triadica sebifera');
+  put('macro',v.branches.length?'枝头':'种皮');put('follow',v.branches.length?'枝条档案':'查看种子');
+  const tag=main?'上海时间　·　'+birthClock(v):mode==='year'?'种子的第一年　·　模拟第 '+(c.doy)+' 天':'成年推演　·　第 '+v.seasons+' 个生长季';
+  put('label',tag);show('clockMark',angle!=='tree'||!v.branches.length);
+  put('clockMark',angle==='soil'?'土层剖面 · 示意':angle==='close'?(v.branches.length?'枝头近景':'种皮近景'):v.stage==='seed'?'种子放大观察':'胚根放大观察');
+  let h=v.stageLabel,text=v.caption;
+  if(v.stage==='seed'){h=c.m===12||c.m<3?'在泥土里等一个春天':'等待种皮开裂';text='一粒乌桕种子落在水边。土壤湿度、回暖积温和昼夜温差都会改变它破土的时机。'+(main?'想先看看它可能长成的样子，可以试过一年。':'这条时间线使用假设气候，适宜的日子会逐渐积累。')}
+  if(v.stage==='root'){h='胚根先醒了';text='种皮已经裂开，长约 '+v.root.toFixed(1)+' 厘米的胚根在寻找水分。幼芽还没有见到阳光。'}
+  if(v.stage==='tree'){h=v.visitor?v.visitor+'来访':v.seeds?'枝头的白籽':v.flowers?'一串细小的花':v.fruit?'树梢结了青果':v.leaf<.05?'叶落之后':v.red>.15?'叶子开始变色':v.seasons===1?'幼苗迎着光长大':'新叶在枝头铺开';
+    text=v.visitor==='食叶幼虫'?'第 '+v.perch+' 号枝条上少了一片叶。食叶幼虫在这里留下一处缺口。':v.visitor&&v.visitor!=='访花蜂'?'一只'+v.visitor+'带走了一粒乌桕籽。枝头还剩 '+v.seeds+' 粒，种子飞向了视野之外。':v.seeds?'黑色蒴果裂开后，枝头留下 '+v.seeds+' 粒包着白色蜡层的种子。':v.flowers?'枝头有 '+v.flowers+' 串花序。访花昆虫、雨水和树的储备都会影响结果。':v.fruit?'有 '+v.fruit+' 枚果实在枝梢继续生长。':v.caption;
+    text+=(mode==='canopy'&&v.leaf>.62&&v.red<.5&&angle!=='soil'?' 叶柄旁亮着一滴蜜，试着碰一下。':' 点一下树枝，可以查看它从哪里长出来。');
+  }
+  if(angle==='soil'){h='雨水去了哪里';text='表层存水 '+v.top+' 毫米，深层存水 '+v.lower+' 毫米。'+(v.root>0?'根系向下延伸约 '+v.root.toFixed(1)+' 厘米。':'种皮还没裂开，水分会影响胚根出现的时机。')+' 点剖面查看水的去向，细根形状为示意。'}
+  put('headline',h);put('caption',text);
+  put('meteo',weather?'上海 · 浦东　'+Number(weather.temp).toFixed(1)+' °C　'+condition:'上海 · 浦东　等候天气更新');
+  const arr=[['表层含水',v.water,'%'],v.branches.length?['树高',v.height>=100?(v.height/100).toFixed(2):v.height,v.height>=100?'m':'cm']:['胚根',v.root.toFixed(1),'cm'],v.branches.length?['叶片',v.leaves,'片']:['种子储备',v.carbon.toFixed(1),'单位']];
+  $('stats').innerHTML=arr.map(a=>'<div><dt>'+a[0]+'</dt><dd>'+a[1]+' <small>'+a[2]+'</small></dd></div>').join('');
+  put('source',main?(weather&&!weather.estimate?'Open-Meteo · 浦东网格天气':'暂无实时天气 · 断档按季节估算')+'　每小时结算'+(v.estimated?' · 累计估算 '+v.estimated+' 小时':''):'季节气候估算 · 独立副本不写入主树');
+  if(!main){put('simLabel',mode==='year'?'试过一年':'成年四季');put('simDate',c.m+' 月 '+c.day+' 日');all('#months button').forEach((b,i)=>b.classList.toggle('now',c.m===i+1))}
+}
+async function paint(){
+  if(!v)return;info();const uid=++session;painting=true;
+  const bg=await P.sky(P.season(v));if(uid!==session)return;
+  marks=P.draw(ctx,v,angle,selected,weather,bg);hotspots();painting=false;
+}
+function makePreview(chosenYear){
+  let year=E.cal(response.createdMs).y;
+  while(E.cal(Date.UTC(year,11,31,4)).doy!==365)year++;
+  const start=chosenYear||(mode==='year'?year:year+7);
+  let w=E.create(response.view.seed,Date.UTC(year,0,1,4));
+  if(start!==year)E.advance(w,(Date.UTC(start,0,1,4)-w.createdMs)/DAY*24,null);
+  w.name=response.view.name;previewFirst=structuredClone(w);preview=w;
+  const days=E.cal(Date.UTC(start,11,31,4)).doy;
+  $('month').max=days-1;
+  $('months').innerHTML=Array.from({length:12},(_,m)=>'<button data-day="'+(E.cal(Date.UTC(start,m,m===11?21:15,4)).doy-1)+'">'+(m+1)+'月</button>').join('');
+  all('#months button').forEach(b=>b.onclick=()=>{halt();$('month').value=b.dataset.day;seek()});
+}
+function seek(){
+  hideCompare();
+  let target=previewFirst.tick+Number($('month').value)*24;
+  if(target<preview.tick)preview=structuredClone(previewFirst);
+  E.advance(preview,target-preview.tick,null);
+  v=E.view(preview);weather=v.climate||E.weatherAt(preview,v.at);
+  if(!v.branches.find(b=>b.i===selected&&!b.off))selected=0;
+  paint()
+}
+$('month').oninput=()=>{halt();seek()};
+$('play').onclick=()=>{
+  if(timer){halt();return}
+  if(+$('month').value>=+$('month').max){$('month').value=0;seek()}
+  put('play','Ⅱ 暂停');
+  timer=setInterval(()=>{if(document.hidden)return;$('month').value=+$('month').value+2;seek();if(+$('month').value>=+$('month').max)halt()},330)
+};
+function switchMode(next){
+  if(!response)return;halt();hideCompare();mode=next;selected=0;angle='tree';
+  if(mode==='live'){v=response.view;weather=response.weather||(v.climate?{...v.climate,estimate:true}:null);preview=previewFirst=null;paint()}
+  else{makePreview();$('month').value=mode==='year'?158:313;seek()}
+}
+all('[data-mode]').forEach(b=>b.onclick=()=>switchMode(b.dataset.mode));
+all('[data-angle]').forEach(b=>b.onclick=()=>{if(!v)return;hideCompare();angle=b.dataset.angle;if(angle==='close'&&v.branches.length&&!selected)selected=v.branches.findLast(x=>!x.off)?.i||0;paint()});
+$('split').oninput=()=>{$('before').style.clipPath='inset(0 '+(100-+$('split').value)+'% 0 0)';$('divide').style.left=$('split').value+'%'};
+function showCompare(lbl){
+  show('before',true);show('sliding',true);show('divide',true);show('honey',false);put('earlier',lbl);
+  put('compare','收起对照');$('split').value=49;$('split').oninput()
+}
+$('compare').onclick=async()=>{
+  if(!v)return;halt();
+  if(!$('before').hidden){hideCompare();hotspots();return}
+  const uid=++compareId;
+  let f=v.frames.find(x=>x.at<=v.at-55*DAY)||v.frames.at(-1),label='左 · '+dayText(f.at);
+  if(mode==='live'&&v.tick<24*25){
+    const w=E.create(v.seed,v.createdMs);E.advance(w,24*365,null);f=E.frame(w);label='左 · 一年后推演'
+  }else if(mode!=='live')label='左 · '+E.cal(f.at).m+' 月 '+E.cal(f.at).day+' 日';
+  const bg=await P.sky(P.season(f));if(uid!==compareId)return;
+  P.draw(oldCtx,f,angle,selected,null,bg,marks?.camera);showCompare(label)
+};
+function branchPanel(i){
+  halt();if(!v)return;
+  if(!v.branches.length){
+    open('种子档案','<p>乌桕　<i>Triadica sebifera</i></p><div class="pair">'+field('落种日',dayText(v.createdMs))+field('阶段',v.stageLabel)+field('表层存水',v.top+' / 35 mm')+field('种子储备',v.carbon+' 单位')+'</div><p>'+(v.stage==='dead'?'这粒种子的记录已封存。':v.stage==='seed'?'适宜条件已积累约 '+Math.floor(v.phase*100)+'%。湿润的土壤和回暖带来的昼夜温差有助于推进进度。积累比例表示模型进度，并非发芽概率。':'胚根先伸向土中。种子的储备还要支持幼芽破土。')+'</p><button id="rootView" class="primary">看看土里</button>');
+    $('rootView').onclick=()=>{close();document.querySelector('[data-angle="soil"]').click()};return
+  }
+  const b=v.branches.find(z=>z.i===i)||v.branches[0];selected=b.i;hideCompare();paint();
+  const ids=v.branches.filter(z=>z.parent===b.i);
+  open('枝条档案','<select id="shoot" aria-label="切换枝条">'+v.branches.map(z=>'<option value="'+z.i+'" '+(z.i===b.i?'selected':'')+'>第 '+z.i+' 号 · '+(z.off?'已折断':z.parent?'从 '+z.parent+' 号枝长出':'主干')+'</option>').join('')+'</select><div class="pair">'+field('长出日期',dayText(b.birth))+field('枝长',b.len.toFixed(1)+' cm')+field('相对受光',Math.round(b.light*100)+'%')+field('枝上叶片',b.n+' 片')+'</div><p>'+(b.off?'这根枝在 '+dayText(b.crack)+' 断裂，保留折断前的枝长。':ids.length?'从这根枝条上长出了 '+ids.length+' 根新枝。':'这是末端的枝梢。')+'</p><div class="links"><button id="near">移到枝头</button><button id="fav"></button></div>');
+  const route=[];let ancestor=b;
+  while(ancestor&&route.length<=v.branches.length){route.unshift(ancestor);ancestor=v.branches.find(z=>z.i===ancestor.parent)}
+  const node=z=>'<button data-reach="'+z.i+'" '+(b===z?'aria-current="step"':'')+'>#'+z.i+(z.off?' · 折':'')+'</button>';
+  $('shoot').insertAdjacentHTML('afterend','<div class="eyebrow">从主干到这根枝</div><div class="kinwood">'+route.map(node).join('<span>›</span>')+'</div>'+
+    (ids.length?'<div class="eyebrow">子枝</div><div class="kinwood">'+ids.map(node).join('')+'</div>':'')+
+    (b.bites?'<p>曾有幼虫在这根枝上取食 '+b.bites+' 次。</p>':''));
+  for(const el of all('[data-reach]'))el.onclick=()=>branchPanel(+el.dataset.reach);
+  $('shoot').onchange=()=>branchPanel(+$('shoot').value);
+  $('near').onclick=()=>{angle='close';close();paint()};
+  const key='onewood-pin-'+response.createdMs+'-'+mode;
+  if(mode==='live'){cloudPin(b,key);return}
+  const label=()=>{try{put('fav',+localStorage.getItem(key)===b.i?'取消本机标记':'在本机标记')}catch{put('fav','在本机标记')}};label();
+  $('fav').onclick=()=>{try{if(+localStorage.getItem(key)===b.i)localStorage.removeItem(key);else localStorage.setItem(key,String(b.i));label()}catch{put('fav','浏览器未开放储存')}}
+}
+async function cloudPin(b,key){
+  const btn=$('fav'),target='branch:'+b.i;
+  btn.disabled=true;btn.textContent='同步中…';
+  try{
+    const r=await fetch('/api/island',{cache:'no-store',signal:AbortSignal.timeout(8000)});
+    if(!r.ok)throw Error();
+    let on=(await r.json()).personal.following.some(f=>f.app==='tree'&&f.target===target);
+    if(!btn.isConnected)return;
+    const mark=()=>{btn.textContent=on?'取消栖岛关注':'在栖岛关注';btn.setAttribute('aria-pressed',String(on));btn.disabled=false};
+    mark();
+    btn.onclick=async()=>{
+      btn.disabled=true;
+      try{
+        const res=await fetch('/api/island/personal',{method:'POST',headers:{'Content-Type':'application/json','X-Portal':'1'},
+          body:JSON.stringify({op:'follow',app:'tree',target,on:!on}),signal:AbortSignal.timeout(12000)});
+        if(!res.ok)throw Error();
+        on=!on;mark();
+        try{if(!on&&+localStorage.getItem(key)===b.i)localStorage.removeItem(key)}catch{}
+      }catch{btn.textContent='同步失败，重试';btn.disabled=false}
+    }
+  }catch{btn.textContent='重新同步关注';btn.disabled=false;btn.onclick=()=>cloudPin(b,key)}
+}
+$('follow').onclick=()=>{let i=selected;try{i=i||Number(localStorage.getItem('onewood-pin-'+response.createdMs+'-'+mode))}catch{}branchPanel(i)};
+$('view').onclick=e=>{
+  if(!marks||!v)return;const {box,dx,dy,k}=mapping(),x=(e.clientX-box.left-dx)/k,y=(e.clientY-box.top-dy)/k;
+  if(marks.soil){visits.soil();return}
+  let points=marks.points.map(p=>{
+    const dx=p.x-p.fromX,dy=p.y-p.fromY;
+    const t=Math.max(0,Math.min(1,((x-p.fromX)*dx+(y-p.fromY)*dy)/(dx*dx+dy*dy||1)));
+    return {i:p.i,d:Math.hypot(p.fromX+t*dx-x,p.fromY+t*dy-y)}
+  }).sort((a,b)=>a.d-b.d);
+  if(marks.perch&&Math.hypot(x-marks.perch.x,y-marks.perch.y+14)<37){visits.visitors();return}
+  if(!points.length||points[0].d<38/k)branchPanel(points[0]?.i);
+  else if(x>652&&y>258&&y<323)toast('风从江面吹来。');
+};
+function log(){
+  if(!v)return;
+  open('生长记录','<p class="small">'+(mode==='live'?'主树 · 上海时间':'独立推演 · 假设气候')+'　最近 31 天</p><div class="pair">'+field('表层存水',v.top+' / 35 mm')+field('深层存水',v.lower+' / 120 mm')+field('相对储备',v.carbon+' 单位')+field('根系深度',v.root.toFixed(1)+' cm')+'</div>'+
+    (v.log.length?'<table><thead><tr><th>日期</th><th>均温</th><th>降水</th><th>表层</th><th>储备</th></tr></thead><tbody>'+v.log.map(d=>'<tr><td>'+dayText(d.at-3600000).slice(5)+(d.est?' *':'')+'</td><td>'+d.t.toFixed(1)+'°</td><td>'+d.rain.toFixed(1)+'</td><td>'+d.water.toFixed(1)+'</td><td>'+d.carbon.toFixed(1)+'</td></tr>').join('')+'</tbody></table><p class="small">* 包含估算时段。降水与表层存水以毫米计。首日按落种后的时段统计。</p>':'<p>第一个自然日结束后，这里会出现第一行记录。</p>')+
+    '<h3>这棵树的经历</h3>'+v.events.map(e=>'<article class="row"><time>'+dayText(e.at)+'</time>　<strong>'+esc(e.title)+'</strong><p>'+esc(e.detail)+'</p></article>').join(''))
+}
+$('checkLog').onclick=log;
+function requestDB(){
+  return new Promise((resolve,reject)=>{
+    const r=indexedDB.open('qidao-wood-v1',1);
+    r.onupgradeneeded=()=>r.result.createObjectStore('album',{keyPath:'id'});
+    r.onsuccess=()=>resolve(r.result);r.onerror=()=>reject(r.error)
+  })
+}
+async function db(op,val){
+  const store=await requestDB();try{return await new Promise((resolve,reject)=>{
+    const txn=store.transaction('album',op==='getAll'?'readonly':'readwrite'),bucket=txn.objectStore('album'),r=op==='getAll'?bucket.getAll():bucket[op](val);
+    txn.oncomplete=()=>resolve(r.result);txn.onabort=()=>reject(txn.error)
+  })}finally{store.close()}
+}
+let storageStatus='仅存于本机此浏览器，同一浏览器的使用者可见。可将图片下载留存。';
+function capture(pic){
+  if(!v)return;halt();
+  const item=pic||{id:Date.now(),world:response.createdMs,at:v.at,note:'',title:(mode==='live'?'主树':'推演')+' · '+(angle==='tree'?'树下':angle==='close'?'近景':'土里'),angle,data:$('view').toDataURL('image/jpeg',.91)};
+  open(pic?'手记':'今日留影','<img id="capture" alt="同机位照片"><div class="line"><b>'+esc(item.title)+'</b><time>'+dayText(item.at)+'</time></div><textarea id="note" maxlength="450" placeholder="给未来的自己留一句话…" aria-label="照片手记"></textarea><div class="links"><button class="primary" id="save">保存手记</button><a id="download" download="一木-'+dayText(item.at)+'.jpg">下载照片</a></div><p id="hint" class="small">'+storageStatus+'</p>');
+  $('capture').src=item.data;$('download').href=item.data;$('note').value=item.note;
+  $('save').onclick=async()=>{item.note=$('note').value.trim();try{await db('put',item);close();toast('照片和手记已保存在这台设备上。')}catch{put('hint','未能写入浏览器，请下载照片后保留。')}}
+}
+$('photo').onclick=()=>{if(!painting)capture()};
+async function album(){
+  if(!v)return;
+  open('我的手记','<p>'+storageStatus+'</p><div id="gallery">正在取回照片…</div>');
+  let shots=[];try{shots=(await db('getAll')).filter(a=>a.world===response.createdMs&&/^data:image\/jpeg;base64,/.test(a.data)).reverse()}catch{put('gallery','浏览器没有开放本地储存。');return}
+  if(!$('gallery'))return;
+  if(!shots.length){$('gallery').innerHTML='<h3>第一张会拍在哪里？</h3><p>落种的土面、未来的树冠，或是藏在地下的根。此刻的景色会连同日期保存在这里。</p><button class="primary" id="first">留一张影</button>';$('first').onclick=()=>capture();return}
+  $('gallery').innerHTML=shots.map((a,i)=>'<article class="row"><img loading="lazy" alt="照片 '+(i+1)+'"><time>'+dayText(a.at)+'</time>　<b>'+esc(a.title)+'</b><p>'+esc(a.note)+'</p><div class="links"><button data-edit="'+i+'">写手记</button><button data-overlay="'+i+'">与当前对照</button><button class="danger" data-remove="'+i+'">删除</button></div></article>').join('');
+  all('#gallery img').forEach((img,i)=>img.src=shots[i].data);
+  all('[data-edit]').forEach(b=>b.onclick=()=>capture(shots[+b.dataset.edit]));
+  all('[data-remove]').forEach(b=>b.onclick=async()=>{if(!b.dataset.sure){b.dataset.sure=1;b.textContent='确认删除';return}await db('delete',shots[+b.dataset.remove].id);album()});
+  all('[data-overlay]').forEach(b=>b.onclick=async()=>{
+    const item=shots[+b.dataset.overlay],im=new Image();im.src=item.data;await im.decode();
+    angle=item.angle;selected=0;close();await paint();oldCtx.setTransform(1,0,0,1,0,0);oldCtx.drawImage(im,0,0,1470,615);showCompare('左 · '+dayText(item.at))
+  })
+}
+$('journal').onclick=$('moments').onclick=album;
+$('about').onclick=$('aboutFoot').onclick=()=>open('观察一棵乌桕','<h3>主树</h3><p>同一粒种子和所有人共享。上海时间每小时结算一次土壤水分，每天结束后更新根、芽、叶和枝条。初冬种下可能要等上几个月。等候、落叶、死亡都属于这棵树的经历。</p><h3>试过一年 · 成年四季</h3><p>同一随机种子从一个完整公历年的元旦开始，在假设气候中推演。成年四季显示连续运行约七年后的下一年。拖动月份可以往返看各个阶段。推演与主树分开保存，关闭页面后副本重置。</p><h3>从树下到土里</h3><p>点树梢查看枝条档案。早期种子与幼苗会放大，树下机位随树高调整。土层剖面、细根路径、昆虫与风景为示意。同机位对照使用已存画面。主树落种不足 25 天时，先在左侧展示一年后的推演。拖动滑块比较两边。</p><h3>记录与数据</h3><p>取名会更改整座岛上这棵树的名字，只有管理员可以操作。「每日一影」按上海时间自动记录，整座岛共享。主树枝条可经栖岛账户跨设备关注。个人留影、手记和推演标记只保存在当前浏览器，清理网站数据后会消失。</p><p>浦东网格天气来自 <a href="https://open-meteo.com/" target="_blank" rel="noopener">Open-Meteo</a>（<a href="https://creativecommons.org/licenses/by/4.0/" target="_blank" rel="noopener">CC BY 4.0</a>）。断档按季节估算。光照、储备与根系采用简化模型，参数未经当地校准。乌桕形态参考<a href="https://shflora.ibiodiversity.cn/Pages/Triadica_sebifera.html" rel="noopener" target="_blank">上海数字植物志</a>。</p>');
+$('rename').onclick=()=>{
+  if(!response?.admin||mode!=='live')return;
+  open('为主树取名','<form id="renameForm"><label for="treeName">栖岛上的所有人都将看见这个名字。</label><input type="text" maxlength="12" id="treeName" required autocomplete="off"><button class="primary" type="submit">保存名字</button><p id="nameWarn"></p></form>');
+  $('treeName').value=v.name;$('renameForm').onsubmit=async e=>{
+    e.preventDefault();const name=$('treeName').value.trim();if(!name)return;
+    try{const result=await fetch('./api/control',{method:'POST',headers:{'Content-Type':'application/json','X-EvoWorld':'1'},body:JSON.stringify({action:'name',name})});
+      if(!result.ok)throw Error();response=await result.json();lastRequest++;close();switchMode('live');toast('主树的名字已保存。')
+    }catch{if($('nameWarn'))put('nameWarn','未能保存，请检查权限与名称。')}
+  }
+};
+const book=window.TreeNotebook({open,close,main:()=>response,compare:async(f,viewAngle)=>{
+  halt();hideCompare();mode='live';selected=0;angle=viewAngle;
+  v=response.view;weather=response.weather||v.climate;preview=previewFirst=null;const uid=compareId;
+  await paint();
+  const bg=await P.sky(P.season(f));if(uid!==compareId)return;
+  P.draw(oldCtx,f,angle,0,f.climate,bg,marks?.camera);showCompare('左 · '+dayText(f.at));
+  $('scene').scrollIntoView({block:'nearest'})
+}});
+const visits=window.TreeVisits({open,archive:book.archive,view:()=>v,mode:()=>mode,branchPanel,close,replay:e=>{
+  if(!previewFirst)return;
+  const given=E.cal(e.at),year=E.cal(previewFirst.createdMs+previewFirst.tick*3600000).y;
+  if(given.y!==year)makePreview(given.y);
+  close();$('month').value=given.doy-1;angle='tree';selected=e.branch||0;seek()
+}});
+$('daily').onclick=()=>book.archive();
+$('lab').onclick=()=>book.laboratory();
+$('neighbors').onclick=()=>visits.visitors();
+let initial=true;
+function route(){
+  if(!initial)return;initial=false;
+  const q=new URLSearchParams(location.search);
+  if(q.get('lab')==='1')book.laboratory();
+  else if(q.get('archive')==='1'){
+    const day=q.get('day');
+    if(/^\d{4}-\d{2}-\d{2}$/.test(day||'')&&+day.slice(0,4)>=E.cal(v.createdMs).y&&+day.slice(0,4)<=E.cal(v.at).y)book.archive(+day.slice(0,4),day);
+    else book.archive()
+  }
+  else if(q.has('branch')){
+    const id=Number(q.get('branch'));
+    if(v.branches.some(z=>z.i===id)){angle='close';branchPanel(id)}
+    else toast(v.branches.length?'主树没有这根枝条。':'主树还没有长出枝条。可以在「成年四季」里先看分枝。')
+  }
+}
+async function load(){
+  const id=++lastRequest;
+  try{
+    const res=await fetch('./api/state',{cache:'no-store',signal:AbortSignal.timeout(9500)});if(!res.ok)throw Error();
+    const data=await res.json();if(id!==lastRequest)return;
+    response=data;show('error',false);
+    if(mode==='live'){v=response.view;weather=response.weather||(v.climate?{...v.climate,estimate:true}:null);await paint();route()}
+  }catch{show('error',true);put('error','暂时连不上主树，将自动重试。也可以从栖岛重新进入。')}
+}
+load();setInterval(()=>{if(!document.hidden)load()},60000);
+document.addEventListener('visibilitychange',()=>{if(!document.hidden)load()});
+})();

@@ -1,0 +1,90 @@
+/* 栖岛 · 独立观察室 */
+#worldbar .dock-tabs{grid-template-columns:.85fr 1fr 1fr 1fr .98fr}
+#worldbar #fd-open{color:var(--accent);font-weight:580}
+#worldbar #fd-open span{background:var(--soft);border-radius:8px;padding:5px 7px}
+@media(max-width:1230px){#worldbar .dock-tabs svg{display:none}}
+@media(max-width:395px){#worldbar #fd-open span{padding:4px 2px}#worldbar .dock-tabs{gap:0;padding-inline:3px}}
+#fd-sheet{width:min(902px,96vw);max-width:96vw;max-height:93dvh;border:1px solid #354759;border-radius:20px;box-shadow:0 30px 100px #030914c0;background:var(--paper);padding:0;color:var(--ink);font-size:14px;font-variant-numeric:tabular-nums;overscroll-behavior:contain;scrollbar-width:thin;scrollbar-color:#445767 transparent}
+#fd-sheet::backdrop{background:#030812c7;backdrop-filter:blur(5px)}
+#fd-sheet .fd-head{position:sticky;z-index:1;top:0;display:flex;align-items:center;gap:12px;background:var(--paper);padding:15px 22px;border-bottom:1px solid var(--line)}
+#fd-sheet .fd-head h2{font-size:17px;letter-spacing:.03em}
+#fd-sheet .fd-head nav{display:flex;gap:4px;flex-wrap:wrap;align-items:center;flex:1}
+#fd-sheet .fd-head button{background:none;border-color:transparent;color:var(--muted);white-space:nowrap}
+#fd-sheet .fd-head button[aria-pressed=true]{color:var(--accent);background:var(--soft)}
+#fd-sheet #fd-close{font-size:23px;width:36px;padding:0}
+#fd-sheet .fd-page{padding:22px 24px 26px}
+#fd-sheet .fd-hero{display:flex;align-items:baseline;justify-content:space-between;gap:9px;flex-wrap:wrap;margin-bottom:13px}
+#fd-sheet p{font-size:13px;line-height:1.65;color:#c1d0dd;margin:5px 0}
+#fd-sheet h3{font-size:clamp(17px,3.1vw,22px);margin:0;color:var(--ink);font-weight:600}
+#fd-sheet h4{font-size:15px;font-weight:620;line-height:1.45}
+#fd-sheet small,#fd-sheet .fd-tiny{font-size:12px;color:#aebfd1;line-height:1.55}
+#fd-sheet strong{color:var(--accent);font-weight:590}
+#fd-sheet :is(.fd-row,.fd-toolbar,.fd-step){display:flex;gap:8px;align-items:center;flex-wrap:wrap}
+#fd-sheet :is(.fd-row,.fd-toolbar)+:is(.fd-row,.fd-toolbar){margin-top:10px}
+#fd-sheet .fd-stretch{flex:1 1 auto;min-width:0}
+#fd-sheet .fd-warning{color:#ffd188;margin-top:12px}
+#fd-sheet .fd-rule{height:1px;background:var(--line);margin:18px 0}
+#fd-sheet .fd-twin{display:grid;grid-template-columns:1fr 1fr;gap:12px;margin:10px 0}
+#fd-sheet .fd-panel{background:#0c1621;border:1px solid var(--line);border-radius:14px;padding:14px}
+#fd-sheet .fd-active{border-color:var(--accent)}
+#fd-sheet .fd-panel h4{display:flex;justify-content:space-between;align-items:center;gap:6px;flex-wrap:wrap}
+#fd-sheet :is(input[type=range],.fd-hline){margin:6px 0;flex:1;min-width:50px;width:100%}
+#fd-sheet label{display:flex;align-items:center;gap:6px;font-size:13px}
+#fd-sheet select{max-width:100%;font-size:13px}
+#fd-sheet .fd-step{margin:13px 0}
+#fd-sheet .fd-step button{padding-inline:10px}
+#fd-sheet .fd-step output{min-width:64px;text-align:right;color:var(--accent);font-size:13px}
+#fd-sheet svg.fd-art{display:block;width:100%;height:auto;stroke:none;fill:none;stroke-width:1;overflow:visible}
+#fd-sheet .fd-dots{display:grid;grid-template-columns:1fr 1fr;gap:20px;align-items:center}
+#fd-sheet .fd-dots .fd-scope{background:radial-gradient(ellipse at center,#1f434a,#081622 80%);padding:8px;border:1px solid #2b4956;border-radius:14px}
+#fd-sheet .fd-scope svg{max-width:340px;margin:auto}
+#fd-sheet .fd-grid4{display:grid;grid-template-columns:repeat(4,1fr);gap:6px;margin:12px 0}
+#fd-sheet .fd-grid4 button{padding-inline:5px;min-height:42px}
+#fd-sheet .fd-grid4 button:disabled{opacity:.59}
+#fd-sheet .fd-grid4 button.fd-right{opacity:1;color:var(--accent);border-color:var(--accent)}
+#fd-sheet .fd-grid4 button.fd-wrong{opacity:1;color:#ffa290;border-color:#d99687}
+#fd-sheet .fd-moves{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:6px;margin-top:8px}
+#fd-sheet .fd-moves input{width:100%;min-width:0;padding:6px 2px;font-size:14px;text-align:center}
+#fd-sheet .fd-moves label{flex-direction:column;font-size:11px;color:#bacadd;gap:3px}
+#fd-sheet .fd-moves label input{color:var(--ink)}
+#fd-sheet .fd-strip{position:relative;border-bottom:1px solid var(--line);height:25px;margin:14px 6px 8px;background:repeating-linear-gradient(90deg,#6e9eb036 0 1px,transparent 1px 20%)}
+#fd-sheet .fd-strip i{position:absolute;width:6px;height:6px;border-radius:50%;top:0;transform:translateX(-50%);background:var(--accent)}
+#fd-sheet .fd-strip i:last-of-type{background:#e88fbe}
+#fd-sheet .fd-strip em{position:absolute;bottom:2px;height:8px;background:#72dacc95;border-radius:3px}
+#fd-sheet .fd-strip span{position:absolute;top:-4px;bottom:0;border-left:1px dashed #f5fbff}
+#fd-sheet .fd-strip b{position:absolute;top:-4px;bottom:0;right:0;left:83%;background:#152230;text-align:center;color:#ffd68e;line-height:24px}
+#fd-sheet .fd-premark{font-size:12px;color:var(--muted)}
+#fd-sheet .fd-split{display:grid;grid-template-columns:minmax(0,1.25fr) minmax(0,1fr);gap:16px;align-items:center}
+#fd-sheet .fd-map{background:radial-gradient(#33546688 0.8px,transparent 1px) 0 0/20px 20px,#0c1924;overflow:hidden;border-radius:14px;border:1px solid var(--line);padding:6px}
+#fd-sheet .fd-king{min-width:38%;max-width:100%;display:block;text-align:left}
+#fd-sheet .fd-read{font-size:12px;color:#c6d6e6}
+#fd-sheet .fd-read+.fd-read{margin-top:10px}
+#fd-sheet .fd-cut{display:block;font-size:12px;border-radius:8px;color:var(--muted);margin:5px 0 8px}
+#fd-sheet #fd-status:not(:empty){padding:12px 22px;background:#253547;color:#ffd188}
+#fd-sheet .fd-note{display:flex;align-items:center;flex-wrap:wrap;gap:7px;margin:8px 0}
+#fd-sheet .fd-note span{color:#acc3d6;font-size:12px}
+#fd-sheet .fd-note button{padding:6px 9px;font-size:12px}
+#fd-sheet button{flex-shrink:0}
+#fd-sheet details{margin-top:12px;color:var(--muted);font-size:13px}
+#fd-sheet summary{cursor:pointer;color:var(--accent)}
+#fd-sheet #fd-drawer{margin-bottom:12px}
+@media(max-width:684px){
+ #fd-sheet{border-radius:14px}
+ #fd-sheet .fd-page{padding:15px 13px 20px}
+ #fd-sheet .fd-head{padding:8px;gap:4px}
+ #fd-sheet .fd-head h2{display:none}
+ #fd-sheet .fd-head nav{gap:0}
+ #fd-sheet .fd-head button{padding:6px;font-size:13px}
+ #fd-sheet .fd-dots,#fd-sheet .fd-split,#fd-sheet .fd-twin{grid-template-columns:1fr;gap:9px}
+ #fd-sheet .fd-panel{padding:10px}
+ #fd-sheet .fd-dots .fd-scope svg{max-height:245px}
+ #fd-sheet .fd-step{gap:5px}
+ #fd-sheet .fd-step button{padding:5px;font-size:12px}
+ #fd-sheet .fd-step output{min-width:55px;font-size:12px}
+ #fd-sheet .fd-moves input{font-size:16px;appearance:textfield}
+ #fd-sheet .fd-moves input::-webkit-inner-spin-button{appearance:none}
+ #fd-sheet .fd-moves{gap:4px}
+ #fd-sheet .fd-hero{gap:4px}
+ #fd-sheet .fd-toolbar label{max-width:100%;flex-wrap:wrap}
+}
+@media(max-width:355px){#fd-sheet .fd-head button{font-size:12px;padding-inline:4px}#fd-sheet .fd-row,#fd-sheet .fd-toolbar{gap:5px}}

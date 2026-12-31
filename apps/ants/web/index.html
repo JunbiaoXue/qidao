@@ -1,0 +1,54 @@
+<!doctype html>
+<html lang="zh-CN"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>蚁境 · 栖岛</title>
+<meta name="theme-color" content="#302116"><link rel="icon" href="ant.svg">
+<link rel="stylesheet" href="style.css"><script defer src="scene.js"></script><script defer src="app.js"></script></head>
+<body>
+<main id="world">
+<div id="field" aria-label="黑园蚁巢穴剖面，可拖动和缩放"></div>
+<div id="shade"></div>
+<div id="top">
+ <div class="mast glass"><a href="/" title="回到栖岛" aria-label="回到栖岛" data-ic="back"></a><img src="ant.svg" alt=""><span>蚁境</span><i></i>
+ <button id="when" title="模拟时钟"><span class="mini" id="season">黑园蚁</span><strong id="clock">正在连接…</strong></button></div>
+ <div class="topbuttons glass">
+  <button id="sound" title="林间环境音" aria-label="林间环境音" aria-pressed="false" data-ic="mute"></button>
+  <button id="snapshot" data-ic="camera" title="保存观察照片" aria-label="保存观察照片"></button>
+  <button id="full" data-ic="full" title="全屏" aria-label="全屏"></button>
+  <button id="help" data-ic="help" title="观察手册" aria-label="观察手册"></button>
+ </div>
+</div>
+<div id="modeLine"><button class="glass" id="clockMode"><em></em><span id="modeText">读取主巢</span></button><button id="backNow" hidden>返回主巢 ↗</button></div>
+<section id="note" class="glass" hidden>
+ <button id="fold" aria-expanded="true"><span id="stage"></span><span data-ic="down"></span></button>
+ <div id="noteBody"><h2 id="question"></h2><p id="answer"></p>
+ <div id="counts"></div></div>
+</section>
+<div id="lensBar" class="glass" hidden>
+ <div><span id="lensSubject"></span><b id="lensAction"></b></div>
+ <button id="leaveLens" data-ic="back">回到巢穴</button>
+</div>
+<div id="zoom" class="glass">
+ <button id="lens" title="微距观察选中的个体，默认跟随蚁后" aria-label="微距观察">微距</button>
+ <button data-ic="plus" data-zoom="1.45" title="放大" aria-label="放大"></button>
+ <button id="reset" data-ic="fit" title="回到全景" aria-label="回到全景"></button>
+ <button data-ic="minus" data-zoom="0.69" title="缩小" aria-label="缩小"></button>
+</div>
+<div id="bottom">
+ <div id="miniCounts" hidden></div>
+ <button id="story" class="glass" hidden></button>
+ <nav class="glass" aria-label="观察功能">
+ <button data-pan="individual" data-ic="queen">蚁后</button>
+ <button data-pan="nest" data-ic="colony">蚁群</button>
+ <button data-pan="earth" data-ic="layers">图层</button>
+ <button data-pan="diary" data-ic="book">纪事</button>
+ <button data-pan="fork" data-ic="branch">推演</button>
+ </nav>
+</div>
+<aside id="drawer" class="glass" hidden aria-labelledby="drawerTitle">
+ <div class="handle"><div><div class="caption" id="eyebrow">FIELD NOTES</div><h1 id="drawerTitle"></h1></div><button id="close" data-ic="x" aria-label="关闭面板" title="关闭"></button></div>
+ <div id="content"></div>
+</aside>
+<div id="toast" role="status" hidden></div>
+<div id="wait" hidden><span>正在推演</span><button id="cancel">停止推演</button></div>
+</main>
+</body></html>

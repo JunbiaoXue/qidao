@@ -1,0 +1,118 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#07121c">
+<title>Genesis · 原初海洋</title>
+<link rel="stylesheet" href="style.css?v=2">
+<script defer src="map.js"></script>
+<script defer src="app.js?v=2"></script>
+</head>
+<body>
+<svg width="0" height="0" class="defs" aria-hidden="true">
+ <symbol id="i-pause" viewBox="0 0 24 24"><path d="M8 5v14m8-14v14" stroke-width="4"/></symbol>
+ <symbol id="i-play" viewBox="0 0 24 24"><path fill="currentColor" d="M6 4l13 8-13 8z"/></symbol>
+ <symbol id="i-stop" viewBox="0 0 24 24"><rect x="5" y="5" width="14" height="14" rx="2" fill="currentColor"/></symbol>
+ <symbol id="i-save" viewBox="0 0 24 24"><path d="M4 3h13l4 4v14H3V3zM8 3v6h8V3M8 21v-7h8v7"/></symbol>
+ <symbol id="i-cross" viewBox="0 0 24 24"><circle cx="12" cy="12" r="7"/><path d="M12 1v6m0 10v6M1 12h6m10 0h6"/></symbol>
+ <symbol id="i-arrow" viewBox="0 0 24 24"><path d="M20 12H4m7 7-7-7 7-7"/></symbol>
+ <symbol id="i-more" viewBox="0 0 24 24"><path d="M5 12h14m-7-7v14"/></symbol>
+ <symbol id="i-less" viewBox="0 0 24 24"><path d="M5 12h14"/></symbol>
+ <symbol id="i-replay" viewBox="0 0 24 24"><path d="M3 6v5h5M3 11a9 9 0 1 1 1 6m6-9 6 4-6 4Z"/></symbol>
+ <symbol id="i-info" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 11v5m0-9v.3"/></symbol>
+ <symbol id="i-clock" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 6v6l4 2"/></symbol>
+</svg>
+<header><div class="top">
+ <div class="brand">
+ <svg class="mark" viewBox="0 0 44 44" aria-hidden="true"><defs><linearGradient id="sea" x1="0" x2=".8" y1=".1" y2=".9"><stop stop-color="#89ffda"/><stop offset="1" stop-color="#36a3ec"/></linearGradient></defs><circle cx="22" cy="22" r="18" fill="none" stroke="url(#sea)" stroke-width="2.5"/><path d="M4 24Q11 12 22 21T40 20M7 31Q16 23 24 29T38 30" fill="none" stroke="url(#sea)" stroke-width="2.4"/><circle cx="25" cy="13" r="3.4" fill="#ffda91"/></svg>
+ <strong>GENESIS</strong><span class="word">原初海洋</span></div>
+ <div id="runControls" role="group" aria-label="模拟启停">
+  <button id="startSim" type="button" disabled title="从当前进度继续"><svg aria-hidden="true"><use href="#i-play"/></svg>启动模拟</button>
+  <button id="stopSim" type="button" disabled title="停止推进并自动存档"><svg aria-hidden="true"><use href="#i-stop"/></svg>停止模拟</button>
+ </div>
+ <div class="links"><span id="state" class="badge" role="status">连接中</span><button class="plain" id="help" aria-label="说明"><svg><use href="#i-info"/></svg><span>说明</span></button><a class="plain" href="/"><svg><use href="#i-arrow"/></svg>门户</a></div>
+</div></header>
+<div id="warning" hidden role="alert"></div>
+<main>
+ <aside class="left">
+  <section class="panel control">
+   <div class="row"><h2>世界时钟</h2><span class="small mono">SEED 31001</span></div>
+   <div class="clock"><span id="day">—</span><span id="year">—</span></div>
+   <div class="bar"><b id="dayBar"></b></div>
+   <div class="row small"><span id="ticks">正在连接小主机</span><span id="tps"></span></div>
+   <div id="actions" hidden>
+    <div class="row small"><span>目标步速</span><span>步 / 秒</span></div>
+    <div id="speeds" class="group"><button data-speed="1">1</button><button data-speed="10">10</button><button data-speed="30">30</button><button data-speed="60">60</button></div>
+    <button id="save"><svg><use href="#i-save"/></svg>手动存档</button>
+   </div>
+   <div id="readonly" class="small" hidden>当前为观察账号，启停模拟需登录管理员账号。</div>
+   <div class="saved"><svg><use href="#i-clock"/></svg><span id="saved">读取存档中</span></div>
+  </section>
+  <section class="panel global">
+   <div class="row"><h2>世界概况</h2><span class="small frameTime">当前</span></div>
+   <dl class="stats">
+    <div><dt>已发现结构</dt><dd id="types">—</dd></div>
+    <div><dt>累计成键</dt><dd id="joins">—</dd></div>
+    <div><dt>累计断键</dt><dd id="breaks">—</dd></div>
+    <div><dt>三项达标的水域格</dt><dd id="qualified">—</dd></div>
+    <div><dt>生命个体</dt><dd id="life">—</dd></div>
+   </dl>
+   <div id="audits" class="audit"><span>守恒检查</span><span id="audit">—</span></div>
+  </section>
+ </aside>
+ <article class="world">
+  <nav class="group" id="layers" aria-label="地图图层">
+   <button data-layer="terrain" class="active">地形</button><button data-layer="temp">温度</button><button data-layer="water">水量</button><button data-layer="ad">A–D</button><button data-layer="c">C</button><button data-layer="b">B★</button>
+  </nav>
+  <div class="field">
+   <canvas id="map" width="768" height="768" tabindex="0" aria-label="世界地图，点击选格或用方向键移动选点"></canvas>
+   <div class="mapLabel" id="mapLabel">正在载入海洋</div>
+   <div class="marks"><label id="shadeLabel"><input type="checkbox" id="shade" checked>昼夜</label><label><input type="checkbox" id="markers" checked>标记</label></div>
+   <div class="zooms"><button id="plus" aria-label="以选点为中心放大"><svg><use href="#i-more"/></svg></button><button id="zoom" title="恢复全图">1×</button><button id="minus" aria-label="缩小"><svg><use href="#i-less"/></svg></button></div>
+   <div class="inspect" id="inspect" hidden></div>
+  </div>
+  <div class="legend" id="legend"></div>
+  <div class="timeline">
+   <div class="row"><button id="playback" class="plain" title="按天回放，后台模拟不受影响"><svg><use href="#i-replay"/></svg><span>回放</span></button>
+    <span id="when">载入中</span><button id="live" disabled>实时</button></div>
+   <input type="range" min="0" max="1" value="1" id="range" aria-label="逐日回看" disabled>
+   <div class="row small"><span>起点</span><span id="timeNote">逐日快照</span><span id="lastDay"></span></div>
+  </div>
+ </article>
+ <aside class="right">
+  <section class="panel focus">
+   <div class="row"><h2>格点观察</h2><button id="home" class="plain"><svg><use href="#i-cross"/></svg>定位原点</button></div>
+   <div class="position"><strong id="biome">—</strong><span class="mono" id="coords"></span></div>
+   <div id="spot" class="small">在地图上点选任意一格</div>
+   <div class="thermal"><div><span>相对温度</span><strong id="temp">—</strong></div><div><span>水量</span><strong id="water">—</strong></div></div>
+   <div class="row small"><span>格内库存</span><span>当前 / 装配所需</span></div>
+   <div id="stock"></div>
+   <div class="outcome"><b>第 10 天 · 原点未装配成功</b><p>当时库存为 1 / 5 / 0。海洋继续演化，不再自动尝试装配。</p></div>
+  </section>
+  <section class="panel trend">
+   <div class="row"><h2>表层库存趋势</h2><span class="small" id="chartPeriod"></span></div>
+   <div class="group" id="metrics"><button data-metric="0">A–D</button><button data-metric="1">C</button><button class="active" data-metric="2">B★</button></div>
+   <div class="row chartData"><strong id="total">—</strong><span class="small" id="change"></span></div>
+   <canvas id="chart" aria-label="按模拟日的表层库存趋势"></canvas>
+   <div class="row small"><span id="chartLeft"></span><span id="chartRight"></span></div>
+  </section>
+ </aside>
+</main>
+<footer><span>GENESIS OCEAN · R1.2　 /　128 × 128　 /　κ = 0.00010</span><span>小主机托管 · 关闭页面不改变运行状态</span></footer>
+<div id="toast" hidden role="status"></div>
+<dialog id="guide">
+ <h2>怎样观察这片海洋</h2>
+ <p>世界 31001 从第 10 天中档存档延续。每 1,200 步为一天，100 天为一年。步速只改变等待时间，世界规则保持不变。管理员的操作对所有观察者生效。</p>
+ <h3>启动与停止</h3>
+ <p>点击顶部的「停止模拟」会停止推进并自动存档，网页仍可回看历史。点击「启动模拟」会从停止的位置继续。关闭网页或重启小主机都会保留启停设置。</p>
+ <h3>地图与格点</h3>
+ <p>点选地图或用方向键移动。滚轮或加减键围绕选点缩放。地形明暗根据模型光照绘制，温度和水量使用模型相对单位。十字是原始装配点，橙色菱形是深海热泉的投影。物质图层表示表层每格库存。</p>
+ <h3>回看与存档</h3>
+ <p>底部时间轴回看初始 10 天及最近 100 个模拟日。世界时钟始终显示后台进度。停止模拟、手动存档和每天结束都会保存完整世界，保留最近三份及原始存档。</p>
+ <h3>为什么生命数是 0</h3>
+ <p>原点 (82, 31) 在第 12,000 步没有同时满足 A–D ≥ 8、C ≥ 8、B★ ≥ 3。本世界沿用无生命海洋规则，不会补料、重复装配或凭空生成生命。达标水域格仅统计表层有水且满足三项库存的非陆地格。</p>
+ <form method="dialog"><button class="mainButton">知道了</button></form>
+</dialog>
+</body>
+</html>

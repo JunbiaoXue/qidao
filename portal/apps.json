@@ -1,0 +1,74 @@
+[
+  {
+    "id": "ants",
+    "name": "蚁境",
+    "label": "黑园蚁 · 群落生活",
+    "description": "从一只刚刚落地的蚁后出发，观察一座地下城的诞生。",
+    "cover": "ants.png",
+    "socket": "ants/app.sock",
+    "hidden": false
+  },
+  {
+    "id": "tree",
+    "name": "一木",
+    "label": "乌桕 · 四季生长",
+    "description": "从一粒乌桕种子开始，跟随同一根枝条看尽四季。",
+    "cover": "tree.png",
+    "socket": "tree/app.sock",
+    "hidden": false
+  },
+  {
+    "id": "tide",
+    "name": "游光",
+    "label": "珊瑚礁 · 浅海生态",
+    "description": "跟随鱼群看海扇、银鳞和新生的第一窝。浅湾随浦东日夜流动，在小主机上持续生长。",
+    "cover": "tide-reef.png",
+    "socket": "tide/app.sock",
+    "hidden": false
+  },
+  {
+    "id": "ciliate",
+    "name": "纤游",
+    "label": "草履虫 · 显微观察",
+    "description": "跟随一只草履虫，投下食物、改变光温或轻触虫体，观察它如何感知水域并趋利避害。",
+    "cover": "ciliate.png",
+    "socket": "ciliate/app.sock",
+    "hidden": false
+  },
+  {
+    "id": "flybrain",
+    "name": "振翅",
+    "label": "果蝇 · 神经活动",
+    "description": "跟随一只果蝇在果园里觅食，轻触、吹风或改变光温，观察它的动作和神经放电。",
+    "cover": "flybrain.png",
+    "socket": "flybrain/app.sock",
+    "hidden": false
+  },
+  {
+    "id": "fungi",
+    "name": "菌落",
+    "label": "腐木 · 菌丝网络",
+    "description": "从落在朽木上的一颗孢子开始，看菌丝分枝、交汇，等第一朵蘑菇长出木面。",
+    "cover": "fungi.png",
+    "socket": "fungi/app.sock",
+    "hidden": false
+  },
+  {
+    "id": "evo7",
+    "name": "潮生",
+    "label": "生命演化 · 家族谱系",
+    "description": "在珊瑚礁间追踪新支系，回看关键事件，或分叉出四个平行世界。",
+    "cover": "evolution.png",
+    "socket": "evo7/app.sock",
+    "hidden": true
+  },
+  {
+    "id": "genesis",
+    "name": "太初",
+    "label": "原初海洋 · 物质循环",
+    "description": "观察 31001 号世界的昼夜、潮汐与物质变化，逐日回看这片海洋。",
+    "cover": "genesis.png",
+    "socket": "genesis/app.sock",
+    "hidden": true
+  }
+]
