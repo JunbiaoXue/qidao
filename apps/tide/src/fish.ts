@@ -1,4 +1,5 @@
 import * as T from 'three'
+import {addFry,fryVertex,fryShape,fryFragment,fryColour} from './fry.ts'
 import type {Genes} from './traits.ts'
 const {sin,cos,sqrt,pow,PI,abs,max,min}=Math
 const TAU=PI*2
@@ -82,7 +83,7 @@ export class Surface {
 }
 // Both meshes share the profile curves, jaw, fin tips and pupil centres.
 // Preserve the long dorsal banner even on a distant Moorish idol.
-function model(k:number,far=false){
+function model(k:number,far=false,growing=false){
  const s=new Surface(),big=k<5,ny=far?(big?12:8):(big?20:11), D=height[k], W=width[k], long=k===0||k===3||k===4
  s.grid(far?(big?19:12):(big?29:16),ny,0,(u,v)=>{
  const x=-.31+.81*u,[h,c,w]=section(k,u)
@@ -139,7 +140,15 @@ function model(k:number,far=false){
  return [x,-D*(.79+.51*u+.15*v)+u*.014,sign*(.023+.029*u)]
  },sign<0)
  }
+ if(growing){
+  // A lenticular yolk sac tucked into the ventral profile.
+  s.grid(11,18,8,(u,v)=>{
+   const r=sin(PI*u)
+   return [.115+.126*cos(PI*u),-.051+.061*r*sin(TAU*v),.055*r*cos(TAU*v)]
+  })
+ }
  const g=s.finish()
+ if(growing)addFry(g)
  g.boundingSphere=new T.Sphere(new T.Vector3(),.92)
  return g
 }
@@ -148,11 +157,18 @@ const vertex=`
  uniform vec4 look;
  uniform float phase, power, bend, clockT, gulp, youth, morphSeed, breath;
  varying vec3 A,P,N,S;
+ #ifdef FRY
+ ${fryVertex}
+ #endif
  void main(){
    vec3 p=position; P=p; A=aux;
+   vec3 baseNormal=normal;
    if(aux.x==6.)p.xy+=aux.yz*(.0069*youth);
    // Keep the feeding point and the whole head fixed to the pose.
    p.yz*=1.-.074*youth*(1.-smoothstep(-.24,.16,p.x));
+   #ifdef FRY
+   ${fryShape}
+   #endif
    // The torso changes depth and height, tapering to the unchanged head.
    // The posed jaw remains on the same trajectory as the server's contact.
    float buildMask=look.z*(1.-smoothstep(.07,.237,position.x));
@@ -164,12 +180,15 @@ const vertex=`
    // A turn curves the spine into the bend. Rotate its cross sections
    // on the local tangent, shortening the centreline as the tail sweeps.
    float wave=power*sin(phi)+.285*bend;
+   #ifdef FRY
+    wave+=.091*larval*sin(phase-7.6*d);
+   #endif
    float slope=2.*d*wave-travel*power*d*d*cos(phi);
    float norm=inversesqrt(1.+slope*slope);
    float sweep=travel*d*power;
    p.x+=d*d*d*(.63*wave*wave+.055*sweep*sweep)+p.z*slope*norm;
    p.z=p.z*norm+d*d*wave;
-   vec3 n=vec3(normal.x,normal.yz/profile);
+   vec3 n=vec3(baseNormal.x,baseNormal.yz/profile);
    n.xz=vec2(n.x+slope*n.z,n.z-slope*n.x)*norm;
    if(aux.x==0.||aux.x==7.){
     if(aux.x==0.){
@@ -214,6 +233,9 @@ const fragment=`
  uniform float patina;
  uniform vec2 gaze;
  uniform int kind;
+ #ifdef FRY
+ ${fryFragment}
+ #endif
  float stripe(float x,float a,float w){return 1.-smoothstep(w-.005,w+.005,abs(x-a));}
  float mark(float v,float edge){return smoothstep(edge-.006,edge+.006,v);}
  float disk(vec2 p,float rad){return 1.-smoothstep(rad-.003,rad+.003,length(p));}
@@ -390,6 +412,9 @@ const fragment=`
    }
    if(part==7)c=jet;
    if(part<6)c=mix(c,vec3(dot(c,vec3(.27,.57,.16))),.21*patina)*(1.-.069*patina);
+   #ifdef FRY
+   ${fryColour}
+   #endif
    c=mix(c,vec3(.029,.50,.695)+vec3(0.,.09,0.)*(S.y/900.),fog);
    gl_FragColor=vec4(c*vec3(daylight,daylight*.8+.2,daylight*.44+.56),alpha);
  }`
@@ -397,7 +422,7 @@ const fragment=`
 // single zoom step; hysteresis keeps depth oscillation from swapping meshes.
 let pixelScale=1
 export function fishPixelScale(px:number){if(Number.isFinite(px)&&px>0)pixelScale=px}
-const models:T.BufferGeometry[]=[],distant:T.BufferGeometry[]=[]
+const models:T.BufferGeometry[]=[],distant:T.BufferGeometry[]=[],fries:T.BufferGeometry[]=[]
 type Appearance={marking?:number,genes?:Genes,elder?:number,end?:number}
 // Lifecycle snapshots arrive at most once per update. Only uniforms change
 // on succession, not the material, shader program or either shared mesh.
@@ -416,11 +441,12 @@ export function applyGenes(actor,profile?:Appearance,now?:number){
  u.patina.value=now!=null&&elder!=null&&end!=null&&end>elder?max(0,min(1,(now-elder)/(end-elder))):0
 }
 export function makeFish(f,clock,light){
- const fine=models[f.k]??=model(f.k)
- const compact=f.L>1?(distant[f.k]??=model(f.k,true)):fine
+ const fine=f.growing?(fries[f.k]??=model(f.k,false,true)):(models[f.k]??=model(f.k))
+ const compact=f.L>1&&!f.growing?(distant[f.k]??=model(f.k,true)):fine
  const u={gaze:{value:new T.Vector2()},gulp:{value:0},phase:{value:0},power:{value:.18},bend:{value:0},clockT:clock,daylight:light,kind:{value:f.k},morphSeed:{value:f.seed},fog:{value:0},h:{value:height[f.k]},
    look:{value:new T.Vector4(0,0,0,0)},patina:{value:0},breath:{value:0},youth:{value:0},marking:{value:f.seed},youngTint:{value:juvenile[f.k]}}
- const mat=new T.ShaderMaterial({vertexShader:vertex,fragmentShader:fragment,uniforms:u,side:T.DoubleSide,transparent:true,depthWrite:true})
+ if(f.growing)Object.assign(u,{fingerling:{value:0},hatch:{value:1}})
+ const mat=new T.ShaderMaterial({defines:f.growing?{FRY:1}:{},vertexShader:vertex,fragmentShader:fragment,uniforms:u,side:T.DoubleSide,transparent:true,depthWrite:true})
  mat.forceSinglePass=true
  const obj=new T.Mesh(fine,mat)
  applyGenes({obj},f)
@@ -429,10 +455,15 @@ export function makeFish(f,clock,light){
   // Let the fins and roll settle after a turn, independent of refresh rate.
   // Position, heading and pitch stay on the server's feeding trajectory.
   const elapsed=clock.value-previous
-  const blend=previous<0||elapsed<0||elapsed>.5?1:1-Math.exp(-elapsed*13.5)
+  const blend=f.growing||previous<0||elapsed<0||elapsed>.5?1:1-Math.exp(-elapsed*13.5)
   const bank=Math.tanh(bend*.58)
-  u.bend.value+=blend*(bank-u.bend.value)
-  u.power.value+=blend*(.095+Math.min(.17,vel/f.L*.22)-u.power.value)
+  const effort=.095+Math.min(.17,vel/f.L*.22)
+  if(blend===1){
+   u.bend.value=bank;u.power.value=effort
+  }else{
+   u.bend.value+=blend*(bank-u.bend.value)
+   u.power.value+=blend*(effort-u.power.value)
+  }
   previous=clock.value
   obj.position.set(x,900-y,z)
   obj.rotation.set(-.217*u.bend.value,-a,-pitch,'YZX')

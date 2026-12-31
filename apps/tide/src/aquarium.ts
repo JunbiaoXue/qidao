@@ -86,12 +86,12 @@ function photo(){
   }catch{taking=false;note('当前浏览器无法保存这张照片')}
  })
 }
-const book=journal(observeFamily,note,playFilm,(f,mark,y,g)=>studio(data.find(v=>v.id===f.id)||f,mark,y,g),seeParent)
+const book=journal(observeFamily,note,playFilm,(f,mark,y,g,when)=>studio(f,mark,y,g,when),seeParent)
 const lab=observatory(i=>{lab.open(false);select(i)},i=>actors[i]?.obj.visible,book)
 let readyLink=false,cardStamp='',currentUid=null,shotAfter=0
 const library=soundings({
  water:()=>lab.water,animals:()=>data,wake,notify:note,
- portrait:p=>studio(p,p.marking,['仔鱼','幼鱼'].includes(p.stage),p.genes),
+ portrait:p=>studio(lab.water?.life.young.find(f=>f.id===p.uid)??p,p.marking,['仔鱼','幼鱼'].includes(p.stage),p.genes,lab.water?.life.now),
  go(uid){
   const life=lab.water.life
   const slot=Object.keys(life.fish).find(s=>life.fish[s].uid===uid)
@@ -172,7 +172,7 @@ function observeFamily(item){
  release(false);indexOpen(false);body.classList.add('tracking')
  focusLife=item;book.observe(item);pedigreeButton(item.type==='young'?item.id:null)
  $('card').hidden=false
- target=item.type==='young'?4.15:clamp(Math.min(width,height)*.84/(scale*325),1.7,3.45)
+ target=item.type==='young'?clamp(width/(scale*154),3.2,6.4):clamp(width/(scale*209),1.73,5.8)
  wake()
 }
 function familyView(){
@@ -326,7 +326,7 @@ function limits(){
 }
 function zoomTo(newZoom,x=width/2,y=height/2){
  stopTour();pop()
- const z=clamp(newZoom,1,4.5)
+ const z=clamp(newZoom,1,focusLife?8:4.5)
  if(follow===-1){
  gx+=(x-width/2)*(1/target-1/z)/scale;gy+=(y-height/2)*(1/target-1/z)/scale
  }

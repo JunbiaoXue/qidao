@@ -116,3 +116,56 @@ assert.equal(scene.children.length,1)
 live.dispose()
 assert.equal(scene.children.length,0)
 console.log('Nursery OK: reversible hatch, synchronized 20–60 fps, live transition, tier limits and cleanup. Max step',maxStep.toFixed(2))
+
+const bigScene=new T.Group(),limited=nursery(bigScene,clock,light)
+const later=kids.map(f=>({...f,nest:2,id:f.id+2,born:f.born+7200,x:1010,y:540}))
+const siblings=[...kids,...later]
+limited.setLevel(0)
+limited.update({now:t+7208,young:siblings,nests:[]},base)
+limited.animate(1245,null)
+function which(){
+ const shown=bigScene.children.slice(1).filter(o=>o.visible)
+ assert.equal(shown.length,2)
+ return shown.map(o=>o.position.x<600?1:2)
+}
+assert.deepEqual(which(),[2,2])
+limited.animate(1245,{type:'young',id:1000})
+assert.deepEqual(which(),[1,1])
+limited.animate(1245,null)
+assert.deepEqual(which(),[2,2])
+assert.deepEqual(siblings.map(s=>s.id),[1000,1001,1002,1003])
+limited.dispose()
+
+// All 8 fry share a topology with their corresponding adult. Rewinding
+// must restore both the clock-based anatomy and the stroke phase exactly.
+import {larvalAge} from './src/fry.ts'
+import {makeFish} from './src/fish.ts'
+import {swimYoung} from './src/nursery.ts'
+for(let k=0;k<8;k++){
+ const f={...kids[0],k}
+ const a=makeFish({k,L:155,seed:f.marking,growing:true},clock,light)
+ const u=a.obj.material.uniforms
+ const g=a.obj.geometry
+ for(const key of ['spawn','spawnNormal','aux','position']){
+  assert.equal(g.getAttribute(key).count,g.getAttribute('normal').count)
+  assert(g.getAttribute(key).array.every(Number.isFinite))
+ }
+ const render=age=>{
+  clock.value=age+10
+  swimYoung(a,f,age+10,state,t+age)
+  assert.equal(g,a.obj.geometry)
+  assert.equal(u.fingerling.value,larvalAge(f,t+age))
+  const out=[...a.obj.position.toArray(),...a.obj.quaternion.toArray(),a.obj.scale.x,u.power.value,u.bend.value,u.phase.value,u.hatch.value]
+  assert(out.every(Number.isFinite))
+  return out
+ }
+ const first=render(.065)
+ assert(u.hatch.value>0&&u.hatch.value<1)
+ render(200);assert.equal(u.hatch.value,1)
+ render(3.5*D);assert.equal(u.fingerling.value,.5)
+ render(7*D);assert.equal(u.fingerling.value,1)
+ render(23*D);assert.equal(u.youth.value,0)
+ assert.deepEqual(render(.065),first)
+ a.obj.material.dispose()
+}
+console.log('Fry OK: newest pair, older pair in focus, all profiles, yolk, fins and frame-exact rewind')
