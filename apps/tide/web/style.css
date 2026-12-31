@@ -459,3 +459,28 @@ body:not(.quiet) #tourCaption{visibility:hidden}
 #brBody section .brRow>*{flex:1;text-align:center;padding:9px 0;font-variant-numeric:tabular-nums}
 #brBody section .brRow span:not(:first-child){background:linear-gradient(90deg,#408fa4 var(--len),#ffffff0a var(--len)) bottom/100% 5px no-repeat}
 #brBody section .brRow span:last-child{background-image:linear-gradient(90deg,#92e4c8 var(--len),#ffffff0a var(--len))}
+
+#card:not(.shoalCard) #watchChase,.shoalCard #which{display:none}
+#card.shoalCard .row{gap:7px}
+#card.shoalCard .row button{flex:1;min-height:35px;padding:0 7px}
+#card.shoalCard #watchChase{background:#abf5e4;color:#073c48;font-weight:550}
+.filmNav,#chaseTools{display:flex;align-items:center;gap:9px}
+#chaseTools button{background:#082f49a8;border:1px solid #dcffff4a;padding:0 15px;min-height:38px;font-size:13px}
+#chaseTools button[aria-pressed=true]{background:#a6f0e5;color:#063949}
+@media(max-width:520px){
+ .filmNav,#chaseTools{gap:5px}
+ #chaseTools button{padding:0 11px}
+ #filmType{letter-spacing:.06em;font-size:11px}
+ #filmTitle{font-size:17px}
+ #card.shoalCard .row button{font-size:12px}
+}
+@media(max-width:355px){
+ #card.shoalCard .row{gap:4px}
+ #card.shoalCard .row button{padding:0 5px}
+ #chaseTools button{padding:0 8px}
+ #filmTitle{font-size:15px}
+}
+#list .podLink{justify-content:flex-start;gap:12px;padding-block:4px}
+#list .podLink img{width:68px;max-width:24%}
+#list .podLink small{margin-left:auto}
+@media(max-width:375px){#list .podLink{gap:6px;padding-inline:8px}#list .podLink small{font-size:10px}#list .podLink img{width:48px}}

@@ -1,7 +1,7 @@
 <!doctype html>
 <html lang="zh-CN"><head>
 <meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,viewport-fit=cover">
-<meta name="theme-color" content="#064765"><title>潮汐 Tide · 珊瑚浅湾</title><link rel="icon" href="tide.svg"><link rel="stylesheet" href="style.css?v=102">
+<meta name="theme-color" content="#064765"><title>潮汐 Tide · 珊瑚浅湾</title><link rel="icon" href="tide.svg"><link rel="stylesheet" href="style.css?v=103">
 </head><body>
 <main id="tank"><canvas id="view" aria-label="珊瑚浅湾，点击生物跟随，滚轮或双指缩放，拖动画面移动"></canvas></main>
 <div id="loader"><img src="tide.svg" alt=""><span>潮汐　T I D E</span></div>
@@ -144,10 +144,15 @@
 <div id="tourCaption" hidden><span>潮 汐　 /　珊 瑚 浅 湾</span><strong id="tourTitle"></strong><small id="tourDesc"></small></div>
 <div id="notice" role="status" hidden></div>
 <aside id="catalog" hidden><div class="top"><div><small>REEF FIELD GUIDE</small><h2>浅湾生物图鉴</h2></div><button id="dismiss" aria-label="关闭图鉴">×</button></div><div id="list"></div><p>选择一种生物，跟随它游过珊瑚礁。</p></aside>
-<section id="cinema" hidden aria-label="孵化影像">
+<section id="cinema" hidden aria-label="浅湾影像">
  <div class="filmTop">
   <div><div id="filmType"></div><h2 id="filmTitle"></h2></div>
-  <button id="exitFilm" aria-label="退出影像">×</button>
+  <div class="filmNav">
+   <div id="chaseTools" hidden>
+    <button id="showTrails" aria-pressed="false">轨迹</button>
+    <button id="showWide" aria-pressed="false">全景</button>
+   </div>
+  <button id="exitFilm" aria-label="退出影像">×</button></div>
  </div>
  <div class="filmControls">
   <div class="filmCaption"><strong id="filmPhase"></strong><span id="filmDate"></span></div>
@@ -172,10 +177,10 @@
   <input type="text" id="nick" aria-label="个体昵称" maxlength="12" autocomplete="off" placeholder="取个名字，留空可清除">
   <button id="submitName" type="submit">保存</button><button id="cancelName" type="button">取消</button>
  </form>
- <div class="row"><span id="which"></span><button id="switchShoal"></button><button id="lineButton" hidden>族谱</button><button id="rename" hidden>取名</button><button id="familyBack" hidden>繁育日记</button><button id="next">换一只</button><button id="stop">退出跟随</button></div>
+ <div class="row"><span id="which"></span><button id="watchChase">追逐慢镜</button><button id="switchShoal"></button><button id="lineButton" hidden>族谱</button><button id="rename" hidden>取名</button><button id="familyBack" hidden>繁育日记</button><button id="next">换一只</button><button id="stop">退出跟随</button></div>
 </section>
 <dialog id="soundings" aria-labelledby="brTitle"><div class="top"><div><small>REEF OBSERVATORY</small><h2 id="brTitle"></h2></div><button id="brExit" aria-label="关闭">×</button></div><div id="brBody"></div></dialog>
 <div id="greeting" aria-hidden="true" hidden></div>
 <div id="warning" role="status" hidden></div>
-<script defer src="app.js?v=102"></script>
+<script defer src="app.js?v=103"></script>
 </body></html>

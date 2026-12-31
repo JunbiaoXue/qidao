@@ -1,6 +1,7 @@
 import {soundings} from './soundings.ts'
 import {families} from './story.ts'
 import {clockCN} from './sky.ts'
+import {dartMesh} from './dart.ts'
 import {shoal} from './shoal.ts'
 import {cinema} from './cinema.ts'
 import {portraitStudio} from './portraits.ts'
@@ -39,16 +40,27 @@ function seeParent(id){
  select(i)
 }
 function playFilm(f){
+ shotAfter=0
  albumNest=f.nest.id
  release(false);indexOpen(false)
  liveFX.visible=nurseryGroup.visible=residents.visible=false
  player.open(f,data)
 }
+let chaseOrigin='hunter'
+function playChase(){
+ if(!lab.water?.web||player.active)return
+ shotAfter=0;chaseOrigin=focusShoal||'hunter'
+ release(false);indexOpen(false)
+ liveFX.visible=nurseryGroup.visible=residents.visible=false
+ player.openChase(lab.water.web)
+}
 function finishFilm(back){
+ const chasing=player.chasing
  player.end()
  liveFX.visible=nurseryGroup.visible=residents.visible=true
  release()
- if(back){lab.open(true);book.openAlbum(albumNest)}
+ if(back&&chasing)trackShoal(chaseOrigin)
+ else if(back){lab.open(true);book.openAlbum(albumNest)}
  wake()
 }
 let taking=false
@@ -116,7 +128,7 @@ function trackShoal(kind){
  focusShoal=kind;cardStamp='';body.classList.add('tracking')
  $('card').classList.remove('lifted');$('card').classList.add('shoalCard')
  $('card').hidden=false;shoalCard()
- target=kind==='hunter'?(width<height?2.1:3.18):(width<height?1.42:2.53)
+ target=kind==='hunter'?(width<height?2.74:3.94):(width<height?1.42:2.93)
  wake()
 }
 function opening(){
@@ -125,7 +137,8 @@ function opening(){
  const query=new URLSearchParams(location.search)
  const arg=k=>query.getAll(k).length===1?query.get(k):''
  const nest=arg('nest'),fish=arg('fish')
- if(arg('shoal')==='hunter'||arg('shoal')==='school')trackShoal(arg('shoal'))
+ if(arg('shoal')==='chase')playChase()
+ else if(arg('shoal')==='hunter'||arg('shoal')==='school')trackShoal(arg('shoal'))
  else if(arg('lab')==='1')library.compare()
  else if(arg('archive')==='photos')library.gallery()
  else if(fish&&/^-?[1-9][0-9]{0,12}$/.test(fish))library.family(+fish)
@@ -147,6 +160,7 @@ function vista(x:number,y:number,z:number){
 }
 $('coralView').onclick=()=>vista(1414,529,width<height?2.05:2.85)
 $('grassView').onclick=()=>vista(121,771,width<height?2.16:2.8)
+$('watchChase').onclick=playChase
 $('huntView').onclick=()=>trackShoal('school')
 $('seeHunter').onclick=()=>trackShoal('hunter')
 $('switchShoal').onclick=()=>trackShoal(focusShoal==='hunter'?'school':'hunter')
@@ -363,11 +377,26 @@ function album(){
  b.onclick=()=>{let best=Infinity,id=-1;data.forEach((f,i)=>{if(f.k!==k||!actors[i].obj.visible)return;const p=actors[i].obj.position,d=Math.abs(p.x-800)+Math.abs(p.y-450)*.65-p.z*.2;if(d<best){best=d;id=i}});select(id)}
  a.obj.material.dispose()
  }
+ const mini=new T.Scene(),lens=new T.OrthographicCamera(-56,56,38.5,-38.5,.1,4000)
+ lens.position.z=1500
+ const model=dartMesh({value:1},4)
+ mini.add(model.school)
  for(const [kind,title] of [['hunter','蓝背金尾猎鱼'],['school','银鳞小鱼群']]){
   const b=document.createElement('button'),tag=document.createElement('small')
   b.className='podLink';tag.textContent='食物网 · 跟随种群 ›'
-  b.append(title,tag);b.onclick=()=>trackShoal(kind);$('list').append(b)
+  const single=kind==='hunter',img=new Image()
+  const poses=single?[[0,0,47,.05]]:[[9,24,18,.05],[-27,5,17,-.12],[16,-5,22,.12],[-15,-24,15,.08]]
+  model.mesh.instanceCount=poses.length
+  poses.forEach(([x,y,r,p],i)=>{
+   model.coords.setXYZW(i,x,900-y,r,p)
+   model.swim.setXYZW(i,.09,i*2.18,single?1:0,.14)
+  })
+  model.coords.needsUpdate=model.swim.needsUpdate=true
+  renderer.render(mini,lens)
+  img.alt='';img.src=view.toDataURL('image/png')
+  b.append(img,title,tag);b.onclick=()=>trackShoal(kind);$('list').append(b)
  }
+ model.school.material.dispose();model.mesh.dispose()
  resize()
 }
 function connect(){
