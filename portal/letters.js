@@ -160,7 +160,8 @@
       if(!entries.some(x=>x.frame.stamp===f.stamp))entries.push({label,frame:f});
     }
     if(entries.length>1){entries[0].label='起初';entries.at(-1).label='最近'}
-    return {id,title,body,stats,angle,focus,entries,n,open:hint[id],
+    const individual=id==='ants'&&Number.isSafeInteger(row.brood?.id)&&row.brood.id>1?row.brood.id:null;
+    return {id,title,body,stats,angle,focus,entries,n,individual,open:individual?'看 '+individual+' 号':hint[id],
       note:part<n?'记录曾重新开始，只比较最近一段。':one?'这里暂时只有一张留影。':''};
   }
   function write(period,report) {

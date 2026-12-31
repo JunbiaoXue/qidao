@@ -171,7 +171,8 @@ window.QiMail=(()=>{
       const stats=node('dl','postdata');
       stats.setAttribute('aria-live','polite');
       const choices=node('div','postscript');
-      const live=appLink({app:page.id,target:'main'},page.open,'postturn');live.append(F.glyph('arrow',16));
+      const subject=page.individual?{app:page.id,target:'ant:'+page.individual,brood:true}:{app:page.id,target:'main'};
+      const live=appLink(subject,page.open,'postturn');live.append(F.glyph('arrow',16));
       const reel=route('看当天留影','#film/'+page.id+'/'+L.iso(page.focus.stamp),'postclip');
       reel.prepend(F.glyph('film',16));
       choices.append(live,reel);letter.append(head,node('h2','',page.title),lines,stats,choices);
