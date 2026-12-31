@@ -130,7 +130,7 @@ window.QiScreen=(()=>{
     actions.append(link)
    }else if(i===8){
     actions.append(route('翻自然手记','#notes','sc-secondary'),route('读岛信  →','#letter','sc-primary'))
-   }else actions.append(route('沿途留影  →',album.length?'#film':'#','sc-primary'))
+   }else actions.append(route('沿途留影',album.length?'#film':'#','sc-secondary'),route('登灯塔  →','#cape','sc-primary'))
   }
 
   function offer(index,retry=false){

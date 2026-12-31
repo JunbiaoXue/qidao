@@ -15,6 +15,7 @@
 <link rel="stylesheet" href="/post.css">
 <script defer src="/edition.js"></script><script defer src="/post.js"></script>
 <link rel="stylesheet" href="/screen.css">
+<link rel="stylesheet" href="/cape.css">
 <script defer src="/screen.js"></script>
 <link rel="stylesheet" href="/notebook.css">
 <script defer src="/book-art.js"></script>
@@ -75,10 +76,13 @@
      <h1 id="greeting">岛上见闻</h1><p id="blurb">正在读取岛上的记录…</p>
      <div class="qi-actions" id="highlights"></div>
     </div>
-    <a id="screenDoor" href="#screen" class="sc-door" data-screen-play hidden aria-label="播放短片《微光之间》，1 分 48 秒">
+    <nav class="cp-harbour" aria-label="灯塔湾">
+     <a href="#cape" class="cp-door" aria-label="登灯塔，走进灯塔岬"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 21h16M7 21l1.6-10h6.8L17 21M6 11h12M9 10V6h6v4M8 6l4-3 4 3M12 3V1m0 14v2M2 5l3.5 1M2 10l3.5-1M22 5l-3.5 1M22 10l-3.5-1"/></svg>登灯塔</a>
+     <a id="screenDoor" href="#screen" class="sc-door" data-screen-play hidden aria-label="播放短片《微光之间》，1 分 48 秒">
      <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8 5.6Q8 4.3 9.2 5L19 11.3Q20 12 19 12.7L9.2 19Q8 19.7 8 18.4Z"/></svg>
      <span>微光之间</span><small>01:48</small>
-    </a>
+     </a>
+    </nav>
    </section>
    <section id="coast" hidden aria-label="沿岸漫游">
     <div class="qi-map" id="mapPlate">
@@ -97,6 +101,7 @@
         <svg viewBox="0 0 24 24"><path d="M9 4h6l2 3h3a2 2 0 0 1 2 2v9a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2V9a2 2 0 0 1 2-2h3Z"/><circle cx="12" cy="13" r="4"/></svg>
        </button>
       </div>
+      <a href="#cape" class="cp-map" aria-label="登灯塔，走进灯塔岬"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 21h16M7 21l1.6-10h6.8L17 21M6 11h12M9 10V6h6v4M8 6l4-3 4 3M12 3V1m0 14v2M2 5l3.5 1M2 10l3.5-1M22 5l-3.5 1M22 10l-3.5-1"/></svg>登灯塔</a>
       <button id="quietCoast" type="button" aria-label="收起路标，看看沿岸全景" title="收起路标，看看沿岸全景" aria-expanded="false" aria-controls="coastLight">
        <svg viewBox="0 0 24 24"><path d="M2 12Q6 5 12 5T22 12Q18 19 12 19T2 12Z"/><circle cx="12" cy="12" r="3.25"/></svg><span>观景</span>
       </button>

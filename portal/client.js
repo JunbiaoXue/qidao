@@ -351,6 +351,7 @@ let signup=false;
 function welcomeText(){
  const route=location.hash.slice(1).split('/')[0];
  if(location.pathname.startsWith('/apps/'))return '登录后继续打开刚才的应用。';
+ if(route==='cape')return '登录后就可以登上灯塔，俯瞰海峡。';
  if(route==='screen')return '登录后观看栖岛短片《微光之间》。';
  if(route==='post')return '登录后就可以看这版栖岛纪念邮票。';
  if(route==='letter')return '登录后就可以拆开这封岛信。';
@@ -1122,10 +1123,44 @@ function updateBadge(){
  $('badge').hidden=!n;$('badge').textContent=n>99?'99+':n;
  $('book').setAttribute('aria-label','见闻录'+(n?'，'+n+' 条未读':''))
 }
+// Keep the 3D renderer out of the portal's critical path. Navigating away
+// before it arrives must never attach it to the next page.
+let capeLoad;
+function openCape(root,context,place,light,take){
+ const stage=make('article','cp-root'),old=document.title;
+ const loader=make('div','cp-loading'),title=make('h1','','灯塔岬'),status=make('p','','正在靠岸…');
+ status.setAttribute('role','status');
+ const back=route('←  返回栖岛','#','cp-return');
+ loader.append(title,status,back);stage.append(loader);root.append(stage);
+ document.title='灯塔岬 · 栖岛';
+ document.body.classList.add('cp-exploring');
+ let live=true,close=()=>{};
+ if(!capeLoad)capeLoad=new Promise((resolve,reject)=>{
+   if(window.QiCape?.open){resolve(window.QiCape);return}
+   const file=document.createElement('script');
+   file.src='/headland.js';
+   file.onload=()=>window.QiCape?.open?resolve(window.QiCape):reject(Error('unavailable'));
+   file.onerror=()=>reject(Error('download'));
+   document.head.append(file);
+ }).catch(err=>{capeLoad=null;throw err});
+ capeLoad.then(c=>{
+   if(!live||!stage.isConnected)return;
+   close=c.open(stage,{place,light,take,album:context.album,home:true,
+     fly:!!context.names.firefly,screen:QiScreen.available(context.names)});
+ }).catch(()=>{
+   if(!live)return;
+   status.textContent='灯塔暂时连不上，请刷新重试。';
+   stage.replaceChildren(loader)
+ });
+ return ()=>{
+   live=false;close();document.title=old;
+   document.body.classList.remove('cp-exploring')
+ }
+}
 function render(activate=true){
  if(!started||ended)return;
- const [page,p1,p2]=location.hash.slice(1).split('/');
- const inBook=['story','journal','trail'].includes(page),inside=inBook||['following','archive','labs','film','letter','notes','screen','post'].includes(page);
+ const [page,p1,p2,p3]=location.hash.slice(1).split('/');
+ const inBook=['story','journal','trail'].includes(page),inside=inBook||['following','archive','labs','film','letter','notes','screen','post','cape'].includes(page);
  leavePage();leavePage=()=>{};
  nextStory=choose(records);updateBadge();
  for(const [a,current] of [[$('book'),inBook],[$('pins'),page==='following'],[$('films'),page==='film']]){if(current)a.setAttribute('aria-current','page');else a.removeAttribute('aria-current')}
@@ -1144,6 +1179,7 @@ function render(activate=true){
   const id=p1||album.find(w=>w.id===nextStory?.app)?.id||album[0].id;
   leavePage=QiFilm.render($('shelf'),context,id,p2);
  }
+ if(page==='cape')leavePage=openCape($('shelf'),context,p1,p2,p3);
  if(page==='screen')leavePage=QiScreen.open($('shelf'),context,p1);
  if(page==='post')leavePage=QiPost.render($('shelf'),context,p1,p2);
  if(page==='notes')leavePage=QiBook.render($('shelf'),context,p1);
@@ -1186,7 +1222,7 @@ for(const b of $('view').children)b.onclick=async()=>{
 };
 function paint(d){
  const changed=d.revision!==revision||apps.length!==d.apps.length||apps.some((a,i)=>a.id!==d.apps[i]?.id);
- const hold=latest&&!changed&&/^#(archive|film|letter|notes|screen|post)(\/|$)/.test(location.hash)&&!$('shelf').hidden;
+ const hold=latest&&!changed&&/^#(archive|film|letter|notes|screen|post|cape)(\/|$)/.test(location.hash)&&!$('shelf').hidden;
  if(changed)setApps(d);
  $('films').hidden=!d.album?.length;
  $('maildoor').hidden=!d.album?.length;
