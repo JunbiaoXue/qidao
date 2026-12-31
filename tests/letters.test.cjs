@@ -91,3 +91,60 @@ test('a new seed and an older leafless tree have different captions',()=>{
   assert.match(plot({height:121,root:13,days:720}).body[0],/枝条/);
   assert.match(plot({days:1307,stageLabel:'树史封存'}).body[0],/封存/);
 });
+
+test('postal editions choose one Shanghai slot and never manufacture the other side of a pair',()=>{
+  const vm=require('node:vm');
+  const ctx=vm.createContext({});
+  vm.runInContext('window=globalThis',ctx);
+  for(const f of ['film','edition','post']){
+    vm.runInContext(fs.readFileSync(path.join(__dirname,'../portal/'+f+'.js'),'utf8'),ctx)
+  }
+  const E=ctx.QiEdition,P=ctx.QiPost,F=ctx.QiFilm,mid=eve+day;
+  assert.equal(E.midnight(2027),mid);
+  assert.equal(E.midnight(2029),Date.UTC(2028,11,31,16));
+  assert.equal(E.SLOT,INTERVAL);
+  const album=[{id:'ants',start:mid-5*day,end:mid+1251}],env={stamp:mid+1251,album};
+  assert.equal(P.crossing(env),2027);
+  assert.equal(P.crossing({...env,album:[]}),undefined);
+  const a=E.select('2027','eve',env),b=E.select('2027',null,env);
+  assert.equal(a.from,mid-INTERVAL);assert.equal(a.to,mid-1);
+  assert.equal(b.from,mid);assert.equal(b.to,env.stamp);
+  assert.equal(E.select(String(mid-2),null,env).from,mid-INTERVAL);
+  assert.equal(E.select('2028',null,env).year,null);
+  for(const invalid of ['toString','NaN','1e13','-1','9'.repeat(14)]){
+    assert.equal(E.select(invalid,null,env).from,mid)
+  }
+  const entries=[
+    {id:'ants',frame:{stamp:mid-1,m:{eggs:4}}},
+    {id:'tide',frame:{stamp:mid,m:{checkpoint:mid-5000}}},
+    {id:'flybrain',frame:{stamp:mid+1252}},
+    {id:'fungi'}, {id:'constructor',frame:{stamp:mid}}
+  ];
+  assert.equal(E.arrange([],a),null);
+  assert.deepEqual(Array.from(E.arrange(entries,a).items,it=>it.id),['lamp','ants']);
+  const second=E.arrange(entries,b);
+  assert.deepEqual(Array.from(second.items,it=>it.id),['lamp','tide']);
+  assert.equal(F.iso(second.meta.time),'2027-01-01');
+  assert.equal(F.iso(E.stampOf(second.items[1].frame)),'2026-12-31');
+  assert.equal(E.views('fungi',{m:{caps:0}}).some(t=>t[0]==='under'),false);
+  assert.equal(E.views('fungi',{m:{caps:2}}).some(t=>t[0]==='under'),true);
+  assert.equal(E.description('ants',entries[0].frame.m),'卵 4 枚')
+});
+
+test('the real last and first ten minutes survive hourly, daily and weekly pruning',async t=>{
+  const a=setup(t,{}),mid=eve+day;
+  const save=(stamp,tick)=>a.collect([{id:'fungi',cursor:{tick,log:1,branches:4},
+    metrics:[{}, {value:'1'}, {value:'0'}]}],stamp);
+  for(let i=0;i<3;i++){
+    const date=Date.UTC(2026+i,11,31,16);
+    for(let j=-8;j<5;j++)if(j||i!==1)await save(date+j*INTERVAL+52011,i*50+9+j);
+  }
+  await save(mid+day*2200,220);
+  const pair=at=>a.roll('fungi',at-INTERVAL,at+INTERVAL-1).frames.map(f=>f.stamp);
+  assert.deepEqual(pair(mid),[mid-INTERVAL+52011,mid+52011]);
+  const missing=Date.UTC(2027,11,31,16);
+  assert.deepEqual(pair(missing),[missing-INTERVAL+52011]);
+  const leapEnd=Date.UTC(2028,11,31,16);
+  assert.deepEqual(pair(leapEnd),[leapEnd-INTERVAL+52011,leapEnd+52011]);
+  assert.equal(a.roll('fungi',mid-INTERVAL*2,mid-INTERVAL-1).total,0)
+});
