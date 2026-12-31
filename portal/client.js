@@ -352,6 +352,7 @@ function welcomeText(){
  const route=location.hash.slice(1).split('/')[0];
  if(location.pathname.startsWith('/apps/'))return '登录后继续打开刚才的应用。';
  if(route==='letter')return '登录后就可以拆开这封岛信。';
+ if(route==='notes')return '登录后就可以翻开你的自然手记。';
  if(route==='film')return '登录后继续看这段留影。';
  if(['archive','following','journal','story','trail','labs'].includes(route))return '登录后继续查看岛上的记录。';
  return '登录栖岛自然观察站';
@@ -1118,7 +1119,7 @@ function updateBadge(){
 function render(activate=true){
  if(!started||ended)return;
  const [page,p1,p2]=location.hash.slice(1).split('/');
- const inBook=['story','journal','trail'].includes(page),inside=inBook||['following','archive','labs','film','letter'].includes(page);
+ const inBook=['story','journal','trail'].includes(page),inside=inBook||['following','archive','labs','film','letter','notes'].includes(page);
  leavePage();leavePage=()=>{};
  nextStory=choose(records);updateBadge();
  for(const [a,current] of [[$('book'),inBook],[$('pins'),page==='following'],[$('films'),page==='film']]){if(current)a.setAttribute('aria-current','page');else a.removeAttribute('aria-current')}
@@ -1137,6 +1138,7 @@ function render(activate=true){
   const id=p1||album.find(w=>w.id===nextStory?.app)?.id||album[0].id;
   leavePage=QiFilm.render($('shelf'),context,id,p2);
  }
+ if(page==='notes')leavePage=QiBook.render($('shelf'),context,p1);
  if(page==='letter')leavePage=QiHome.open($('shelf'),context,p1);
  if(page==='archive')archivePage(p1,p2);
  if(page==='labs')desksPage();
@@ -1161,7 +1163,7 @@ document.addEventListener('click',e=>{
 });
 window.addEventListener('hashchange',()=>render());
 const profile=$('profile');
-document.addEventListener('click',e=>{if(!profile.contains(e.target)||e.target.closest('button'))profile.open=false});
+document.addEventListener('click',e=>{if(!profile.contains(e.target)||e.target.closest('button,a'))profile.open=false});
 document.addEventListener('keydown',e=>{if(e.key==='Escape'&&profile.open){profile.open=false;profile.querySelector('summary').focus()}});
 for(const b of $('view').children)b.onclick=async()=>{
  const mode=b.dataset.view,changed=mode!==prefs.mode;
@@ -1175,7 +1177,7 @@ for(const b of $('view').children)b.onclick=async()=>{
 };
 function paint(d){
  const changed=d.revision!==revision||apps.length!==d.apps.length||apps.some((a,i)=>a.id!==d.apps[i]?.id);
- const hold=latest&&!changed&&/^#(archive|film|letter)(\/|$)/.test(location.hash)&&!$('shelf').hidden;
+ const hold=latest&&!changed&&/^#(archive|film|letter|notes)(\/|$)/.test(location.hash)&&!$('shelf').hidden;
  if(changed)setApps(d);
  $('films').hidden=!d.album?.length;
  $('maildoor').hidden=!d.album?.length;
@@ -1187,7 +1189,7 @@ function paint(d){
  if(hold)updateBadge();else render()
 }
 async function refresh(){
- if(loading||ended||manager.open||document.hidden||pending)return;
+ if(loading||ended||manager.open||document.hidden||pending||document.querySelector('.nb-dialog[open]'))return;
  const initial=epoch;
  loading=true;$('refresh').disabled=true;
  try{
@@ -1196,7 +1198,7 @@ async function refresh(){
   if(!res.ok)throw Error();
   const d=await res.json();
   if(initial!==epoch)return;
-  if(!ended&&!manager.open&&!document.hidden)paint(d)
+  if(!ended&&!manager.open&&!document.hidden&&!document.querySelector('.nb-dialog[open]'))paint(d)
  }catch(err){
   if(!ended){
    $('errorFeed').textContent=latest?'更新失败，已保留上一次状态。':'暂时读不到见闻，应用仍可打开。';

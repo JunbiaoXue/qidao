@@ -133,7 +133,8 @@ test('clean install, HTTPS, accounts, installed apps, camera permissions and res
   assert.equal(snap.worlds.length, visible.length);
   const film='/api/island/film?app=';
   assert.equal((await request(film+'ants')).code,401);
-  for (const asset of ['plates.js','film.js','home.js','film.css','home.css','bay.js','letters.js','mail.js','mail.css','postage.js','atlas.js']) {
+  for (const asset of ['plates.js','film.js','home.js','film.css','home.css','bay.js','letters.js','mail.js','mail.css','postage.js','atlas.js',
+     'book-art.js','book-ink.js','book-print.js','book-editor.js','notebook.js','notebook.css']) {
     const r=await request('/'+asset,cookie);
     assert.equal(r.code,200,asset);
     assert.deepEqual(r.bytes,fs.readFileSync(path.join(__dirname,'../portal',asset)));
@@ -189,6 +190,20 @@ test('clean install, HTTPS, accounts, installed apps, camera permissions and res
   assert.equal(still.scene.seed,undefined);
   assert.equal(still.scene.calls,undefined);
   assert.equal(still.m.lit,still.scene.flies.filter(f=>f.level>.36).length);
+  const book='/api/island/notebook';
+  assert.equal((await request(book)).code,401);
+  const pin={op:'add',app:'firefly',stamp:still.stamp,perspective:'portrait',title:'仔细看',body:'私人的观察 🌾',tag:'first',strokes:[[0,2,300,17,275,11]]};
+  assert.equal((await request(book,cookie,pin,{'x-qi-writer':'guest'})).code,409);
+  const pinned=await request(book,cookie,pin,{'x-qi-writer':encodeURIComponent(profile.name)});
+  assert.equal(pinned.code,200);
+  const key=pinned.data().id;
+  const note=book+'?id='+key;
+  assert.equal((await request(note,cookie)).data().frame.tick,still.tick);
+  assert.equal((await request(book,cookie,pin)).code,409);
+  assert.equal((await request(book,cookie,{...pin,body:'x'.repeat(50000)})).code,413);
+  const mushroom={...pin,app:'fungi',stamp:strips.find(v=>v.id==='fungi').end,perspective:'under'};
+  const kept=(await request(book,cookie,mushroom)).data().id;
+  assert.ok(kept);
   const settings = (await request('/api/manage', cookie)).data();
   const fungi = settings.apps.find(a => a.id === 'fungi');
   fungi.hidden = true;
@@ -198,6 +213,17 @@ test('clean install, HTTPS, accounts, installed apps, camera permissions and res
   const guest = await request('/auth/register', '', { name: 'guest', code: invite, pw });
   assert.equal(guest.code, 200);
   assert.equal((await request('/api/manage', guest.cookie)).code, 403);
+  assert.equal((await request(book+'?id='+kept,cookie)).code,404);
+  assert.equal((await request(book,cookie,mushroom)).code,404);
+  assert.equal((await request(book,cookie)).data().items.length,1);
+  assert.equal((await request(note,guest.cookie)).code,404);
+  assert.equal((await request(book,cookie,undefined,{'x-qi-writer':'guest'})).code,409);
+  assert.ok((await request(book+'?index=1',cookie)).data().items.every(x=>!x.title&&!x.body&&!x.scene));
+  assert.equal((await request(book,guest.cookie)).data().items.length,0);
+  assert.equal((await request(book,guest.cookie,{op:'retire',id:key,revision:1})).code,404);
+  const guestLeaf=(await request(book,guest.cookie,{...pin,body:'访客手记'})).data().id;
+  assert.ok(guestLeaf&&guestLeaf!==key);
+  assert.equal((await request(book+'?id='+guestLeaf,cookie)).code,404);
   for(const who of [cookie,guest.cookie]){
     const list=(await request('/api/island',who)).data();
     assert.ok(!list.album.some(w=>w.id==='fungi'));
@@ -214,6 +240,8 @@ test('clean install, HTTPS, accounts, installed apps, camera permissions and res
   const first=strips.find(s=>s.id==='ants').end;
   assert.equal((await request(film+'ants&from='+first+'&to='+first,guest.cookie)).data().frames[0].stamp,first);
   assert.ok(!after.apps.some(a => a.id === 'fungi'));
+  assert.equal((await request(note,cookie)).data().item.body,pin.body);
+  assert.equal((await request(book+'?id='+guestLeaf,guest.cookie)).data().item.body,'访客手记');
   const continued=(await request(bay+'api/state',guest.cookie)).data();
   assert.equal(continued.seed,fresh.seed);
   assert.ok(continued.tick>=fresh.tick);

@@ -13,6 +13,12 @@ const files={
  '/':['index.html','text/html'],
  '/portal.css':['portal.css','text/css'],
  '/portal.js':['client.js','text/javascript'],
+ '/notebook.css':['notebook.css','text/css'],
+ '/book-art.js':['book-art.js','text/javascript'],
+ '/book-ink.js':['book-ink.js','text/javascript'],
+ '/book-print.js':['book-print.js','text/javascript'],
+ '/book-editor.js':['book-editor.js','text/javascript'],
+ '/notebook.js':['notebook.js','text/javascript'],
  '/film.css':['film.css','text/css'],
  '/home.css':['home.css','text/css'],
  '/film.js':['film.js','text/javascript'],
@@ -33,6 +39,7 @@ const catalog=require('./catalog').catalog(apps,store);
 const {brand,needsBrand}=require('./branding.cjs');
 const tideLink=require('./tide-link23.cjs');
 const personal=require('./personal').createPersonal(store);
+const notebook=require('./notebook.cjs').createNotebook(store);
 let island;
 try{island=require('./island').createIsland(apps,base,store)}
 catch{console.warn('Island feed offline; entry points remain available')}
@@ -187,6 +194,22 @@ async function run(req,res){
    res.writeHead(200,{'Content-Type':'application/json; charset=utf-8','Content-Encoding':'gzip'});return res.end(bytes)
   }
   res.writeHead(200,{'Content-Type':'application/json; charset=utf-8'});return res.end(body)
+ }
+ if(r==='/api/island/notebook'){
+  // An editor may stay open while a different tab switches accounts.
+  const writer=req.headers['x-qi-writer'];
+  if(writer!==undefined&&writer!==encodeURIComponent(user.name))return json({ok:false,reason:'account'},409);
+  if(get){
+   const page=notebook.read(user.id,catalog.listing().apps,url.searchParams);
+   return page?json(page):reject(404)
+  }
+  if(req.headers['x-portal']!=='1')return reject();
+  const chunks=[];let bytes=0;
+  for await(const chunk of req){bytes+=chunk.length;if(bytes>49152)return reject(413);chunks.push(chunk)}
+  if(auth.user(token)?.id!==user.id)return reject(401);
+  let body;try{body=JSON.parse(Buffer.concat(chunks))}catch{return reject(400)}
+  const result=notebook.change(user.id,catalog.listing().apps,body,island?.almanac);
+  return json(result.body,result.code)
  }
  if(r==='/api/island/archive'&&get){
   if(!island)return reject(503)
