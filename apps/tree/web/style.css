@@ -18,7 +18,7 @@ canvas{position:absolute;display:block;top:0;left:0;height:100%;width:100%;objec
 .scene.wide{position:fixed;inset:0;z-index:15;display:flex;flex-direction:column;justify-content:center;border-radius:0}
 a.primary{background:var(--green);color:#fff9e8}
 /* Field notes use the same paper and green ink as the landscape. */
-.observatory{margin:18px 0 2px;display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:0;padding:12px 0;border-top:1px solid var(--rule);border-bottom:1px solid var(--rule)}
+.observatory{margin:18px 0 2px;display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:0;padding:12px 0;border-top:1px solid var(--rule);border-bottom:1px solid var(--rule)}
 .observatory button{font-weight:540;min-height:40px;padding:3px 7px;gap:9px;color:var(--green)}
 .observatory button+button{border-left:1px solid var(--rule)}
 .observatory small{font-size:12px;font-weight:400;color:var(--muted)}
@@ -53,11 +53,12 @@ a.primary{background:var(--green);color:#fff9e8}
 .layer meter{width:100%;height:13px;accent-color:var(--green)}
 .balance>div{border-bottom:1px solid var(--rule);padding:6px 0}.balance dd{font-size:16px}
 #modal #fav[aria-pressed=true]{color:var(--rust)}
-@media(max-width:850px){
+@media(max-width:1150px){
  .observatory button{flex-wrap:wrap;gap:1px 6px}.observatory small{flex-basis:100%;font-size:11px}
 }
 @media(max-width:555px){
- .observatory{margin:11px 0;padding:8px 0}.observatory button{font-size:14px;padding:3px 2px}.observatory svg{width:16px;height:16px}
+ .observatory{margin:11px 0;padding:6px 0;grid-template-columns:repeat(2,minmax(0,1fr));row-gap:6px}
+ .observatory button:nth-child(3){border-left:0}.observatory button{font-size:14px;padding:3px 2px}.observatory svg{width:16px;height:16px}
  .observatory small{font-size:11px;white-space:normal;text-wrap:balance;line-height:1.45}
  .duet{gap:9px}.duet .windowwood{aspect-ratio:1/1.08}
  .windowwood{aspect-ratio:1.43}.windowwood span{left:5px;top:6px;font-size:11px;padding:3px 8px}
@@ -149,3 +150,16 @@ header{background:#f9faf4b8}
 #printDownload{text-decoration:none;display:flex}
 #printProgress{display:block;margin:24px auto;width:94%;height:14px;accent-color:#225646}
 @media(max-width:520px){.yearPrint{gap:12px}#saveYear{font-size:13px;gap:5px;white-space:normal;flex-shrink:0;padding:6px 11px}}
+
+#leafRoom{position:fixed;inset:0;margin:0;width:100%;height:100%;max-width:none;max-height:none;padding:0;
+ background:#0d211c;color:#fffbe9;border:none;border-radius:0;overflow:hidden;overscroll-behavior:contain}
+#leafRoom::backdrop{background:#0d211c}
+.prepareLeaf{position:absolute;inset:0;display:grid;place-content:center;text-align:center;gap:8px}
+.prepareLeaf p{color:#d6e4ce}.prepareLeaf button{color:#bdebb7;font-size:14px}
+#lensLeaf{color:var(--green);font-weight:600;margin-left:auto}
+#lensLeaf:hover{color:var(--rust)}
+@media(max-width:555px){
+ .lensSub:has(#lensLeaf:not([hidden])) span{display:none}
+ #lensLeaf{margin-left:0}
+}
+body:has(#leafRoom[open]){overflow:hidden}

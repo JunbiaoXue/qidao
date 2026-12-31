@@ -80,6 +80,8 @@ window.TreeLens=function({view,mode,halt,visitors,motion}){
      b.classList.toggle('onTree',keyFor(b.dataset.species,v))
    }
    frame.dataset.kind=id;
+   $('lensLeaf').hidden=id!=='larva';
+   $('lensLeaf').textContent=report.present?'三维看幼虫 ↗':'三维幼虫图鉴 ↗';
    put('branchSource',report.source.replaceAll('　',' '));
    put('branchCaption',d.title);
    put('branchNote',(report.at?report.sentence:'')+d.text);
@@ -132,6 +134,18 @@ window.TreeLens=function({view,mode,halt,visitors,motion}){
    painter=frozen=report=cam=glide=pan=null;serial++;
    canvas.width=canvas.height=1;exporting=false
  }
+ $('lensLeaf').onclick=()=>{
+   const resume=watching,stamp=serial;
+   playback(false);
+   const present=report.present&&frozen.view.branches?.length;
+   const args=window.TreeBough.capture({
+     view:present?frozen.view:null,mode:frozen.mode,branch:present?frozen.view.perch:0,
+     lens:focus==='head'?'bite':focus==='foot'?'feet':'larva'
+   });
+   window.TreeBough.open(args,()=>{
+     if(modal.open&&stamp===serial&&resume)playback(true)
+   })
+ };
  $('lensX').onclick=()=>modal.close();
  modal.addEventListener('close',()=>{if(!modal.open)end()});
  modal.addEventListener('click',e=>{

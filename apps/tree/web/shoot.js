@@ -174,7 +174,7 @@ window.YimuShoot=(()=>{
    const X=reference?.dx??(close?423-b.x*scale:425);
    const Y=reference?.dy??base;
    const H=reference?max(.02,h*scale):extent,stemWidth=limit(b.r*scale*2,close?7:4.3,budView?39:close?14:7.4);
-   out.camera={scale,dx:X,dy:Y};out.clusters=[];out.hits=[];
+   out.camera={scale,dx:X,dy:Y};out.clusters=[];out.hits=[];out.blades=[];
    const child=v.stage==='tree'&&h<6&&Yimu.cal(v.at).m<9;
    const leaves=arrange(v,close,scale,rng,late).sort((a,b)=>a.z-b.z);
    for(const l of leaves)l.art=YimuLeaves.blade(l.shape,l.tone,l.red,l.scar,true);
@@ -205,7 +205,7 @@ window.YimuShoot=(()=>{
      }
    }
    function expose(t,wind){
-     out.hits.length=out.points.length=0;out.perch=null;out.honey=null;out.diner=false;
+     out.blades.length=out.hits.length=out.points.length=0;out.perch=null;out.honey=null;out.diner=false;
      const amplitude=t==null?0:limit((wind?.wind??8)/19,.19,1.24);
      t=t??0;
      const breeze=p=>amplitude*(.72*sin(p*1.26)+.22*sin(p*2.6)+.16*sin(p*.41+3.51));
@@ -228,6 +228,8 @@ window.YimuShoot=(()=>{
        const baseX=p;
        const Ycut=y-l.long*1.32;
        if(Ycut>410||y+l.long<0)return;
+       out.blades.push({branch:b.i,index:l.i,shape:l.shape,tone:l.tone,red:l.red,
+         scar:l.scar,bitten:l.bitten,x,y,side:left,r,m,q});
        const pigment=l.red?'#8d3217':l.q>.74?'#98521e':'#656227';
        const weight=limit(l.long*.024,.78,3.21);
        bend(p.x,p.y,tx,ty,x,y,pigment,weight);

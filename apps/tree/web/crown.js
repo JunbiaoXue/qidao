@@ -106,7 +106,7 @@
     }
     const wood=young&&s<2?['#392f20','#51421c','#7a7829','#b6bc47','#e2d58c']:['#271e1c','#412e28','#5a4438','#8a6d55','#bfa073'];
     const twigs=[],leaves=[],segments=[];
-    const hits=out.hits=[],clusters=out.clusters=[];
+    const hits=out.hits=[],clusters=out.clusters=[],mounted=out.blades=[];
     let diner;
     function hit(i,fromX,fromY,x,y){
       if(max(x,fromX)>=0&&min(x,fromX)<=980&&max(y,fromY)>=0&&min(y,fromY)<=410)
@@ -129,7 +129,7 @@
       }
       shadow(dx-2,dy+1,min(width*.65,65),6,.94)
     }
-    function drawLeaf(x,y,angle,len,warm,tone,shape,aspect,cut=false,id=0){
+    function drawLeaf(x,y,angle,len,warm,tone,shape,aspect,cut=false,id=0,index=-1){
       if(!window.YimuLeaves){
         c.save();c.translate(x,y);c.rotate(angle);
         const width=len*aspect;
@@ -138,6 +138,8 @@
       }
       const art=YimuLeaves.blade(shape,tone,warm,cut,len>58&&(id===chosen.i||cut));
       const side=sin(angle)<0?-1:1,q=Math.atan2(-cos(angle),abs(sin(angle))),k=len/100;
+      if(id&&index>=0)mounted.push({branch:id,index,shape,tone,red:warm,scar:cut,
+        bitten:cut,x,y,side,r:q,m:k,q:aspect});
       c.save();c.translate(x,y);c.scale(side,1);c.rotate(q);c.scale(k,k);
       c.save();c.scale(1,aspect);c.drawImage(art.image,-4,-51,110,102);
       if(len>43)YimuLeaves.glands(c,warm);
@@ -213,11 +215,11 @@
           const side=b.angle<0?-1:1,long=close?137:l*1.09;
           leaves.push({px,py,xp:px+long*.38*side,yp:py-long*.32,
             angle:side*(1.49-.12*spot),l:long,warm,tone:max(6,tone),shape,
-            aspect:.86,front:1.6,i:b.i,dinner:true});
+            aspect:.86,front:1.6,i:b.i,index:i,dinner:true});
           continue
         }
         if(xp<-l||xp>980+l||yp<-l||yp>410+l)continue;
-        leaves.push({px,py,xp,yp,angle,l,warm,tone,shape,aspect,front,i:b.i});
+        leaves.push({px,py,xp,yp,angle,l,warm,tone,shape,aspect,front,i:b.i,index:i});
         if(xp>274&&xp<567&&yp>84&&yp<298&&(!out.honey||spot<.015))out.honey={x:xp,y:yp};
         if(out.glints.length<20&&spot<.12)out.glints.push([xp,yp])
       }
@@ -338,7 +340,7 @@
           hit(l.i,px,py,xp,yp);hit(l.i,xp,yp,xp+sin(angle)*len,yp-cos(angle)*len)
         }
         curve(px,py,(px+xp)*.5,(py+yp)*.5-len*.14,xp,yp,warm?'#9c401d':'#717233',w);
-        drawLeaf(xp,yp,angle,len,warm,tone,shape,aspect,guest,l.i)
+        drawLeaf(xp,yp,angle,len,warm,tone,shape,aspect,guest,l.i,l.index)
       }
     }
     leafLayer(-2,-.27);

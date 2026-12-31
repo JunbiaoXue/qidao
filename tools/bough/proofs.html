@@ -1,0 +1,42 @@
+<!doctype html>
+<html lang="zh-CN"><meta charset=utf-8><title>一叶之间 · 镜头小样</title>
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<style>
+ body{color:white;background:#122723;font:16px system-ui;margin:0}main{padding:10px}
+ a{padding-left:16px;color:#99ebba}canvas{display:block;width:100%;margin:auto;max-width:1430px}
+</style>
+<main>正在取样</main><canvas></canvas>
+<script src="../../apps/tree/web/leaves.js"></script>
+<script src="../../apps/tree/web/bough.js"></script>
+<script>
+'use strict';
+(async()=>{
+ const {create,rig,subjects}=window.YimuBough;
+ const q=new URLSearchParams(location.search);
+ const w=+(q.get('w')||576),h=+(q.get('h')||351),cols=+(q.get('cols')||4);
+ const lamps=['rain','day','day','dusk','day','rain','day','rain','day','day','dusk','day'];
+ const stamps=[.451,.142,1.97,.451,1.11,1.63,.615,2.33,.635,.44,1.39,1.49];
+ const main=document.querySelector('main'),sheet=document.querySelector('canvas');
+ const source=document.createElement('canvas');
+ const scale=Math.max(1,Math.min(3,Math.ceil(961/w)));
+ const ctx=sheet.getContext('2d'),rows=[...subjects.map(s=>s.id),'dew'];
+ sheet.width=cols*w;sheet.height=Math.ceil(rows.length/cols)*h;
+ ctx.imageSmoothingQuality='high';
+ const item={shape:Number(q.get('shape')??7),tone:7,bitten:!q.has('blank'),scar:!q.has('blank'),red:q.has('red')};
+ const stage=create(source,{item,lean:q.has('lean')});await stage.ready;
+ for(const [i,lens] of rows.entries()){
+   const view=rig(stage,{lens,time:stamps[i],lamp:q.get('lamp')||lamps[i],low:i===11});
+   view.resize(w*scale,h*scale);view.compose(0);
+   ctx.drawImage(source,i%cols*w,Math.floor(i/cols)*h,w,h);
+   main.textContent='取样 · '+lens+' / '+(i+1);
+   await new Promise(requestAnimationFrame)
+ }
+ stage.dispose();
+ sheet.toBlob(blob=>{
+   const link=document.createElement('a');
+   main.textContent='一叶之间 · '+rows.length+' 帧';
+   link.download='plates.webp';link.textContent='保存小样';link.href=URL.createObjectURL(blob);
+   main.append(link)
+ },'image/webp',.889)
+})().catch(e=>{document.querySelector('main').textContent=e.stack;console.error(e)})
+</script></html>
