@@ -351,8 +351,8 @@ window.QiFilm=(()=>{
     notes.append(intro,headline,caption,options,chart,metricsWrap,more);
     inner.append(feed,notes);
     const foot=node('div','fl-foot');
-    if(window.QiScreen?.available(names)){
-      const cinema=route('看短片','#screen/'+id);
+    if(window.QiScreen?.available(names)||id==='ants'&&window.QiScreen?.hasFilms(names)){
+      const cinema=route('看短片',id==='ants'?'#screen/third':'#screen/'+id);
       if(!['genesis','evo7'].includes(id))foot.append(cinema)
     }
     const post=route('这一刻的邮票','#post');post.hidden=true;

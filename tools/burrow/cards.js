@@ -1,4 +1,4 @@
-import {el,button,symbol,check,clock,pad,round,percent} from './key.js';
+import {el,button,symbol,check,clock,pad,round,percent,playOnIsland} from './key.js';
 import {lamps} from './light.js';
 import {isBrood} from './clutch.js';
 
@@ -66,7 +66,8 @@ export function report(host,camera,graph,options,pick){
   };
   if(options.chapter){
     h(options.chapter.label);
-    p(options.chapter.text)
+    p(options.chapter.text);
+    if(!options.offline)playOnIsland(host,options.chapter.n)
   }
   h(sign);
   p(detail);

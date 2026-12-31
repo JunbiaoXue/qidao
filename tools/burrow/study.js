@@ -1,5 +1,5 @@
 import {mount} from './viewer.js';
-import {el,button,check,pad} from './key.js';
+import {el,button,check,pad,playOnIsland} from './key.js';
 
 // Build-time projections from album.cjs. The story never reads a live nest
 // or invokes the time controls of the host application.
@@ -28,6 +28,7 @@ export function collection(host,options,create){
     const chapter={n,label,text,date:date(state),total:frames.length,flip:load,title:chapterTitle};
     const scenes=body=>{
       el('p','intro','从封巢到送回蜜露，十二幕来自同一份独立推演。可以逐幕观察，也可以随时跳到另一幕。',body);
+      if(!offline)playOnIsland(body,n);
       const list=el('div','leaves',null,body);
       for(const [i,entry] of frames.entries()){
         const b=button(list,'leaf',null,null,()=>load(i));
@@ -38,7 +39,7 @@ export function collection(host,options,create){
         check(b,i===n);
         if(i===n)b.setAttribute('aria-current','step')
       }
-      if(!closed)list.querySelector('[aria-current]')?.scrollIntoView({block:'nearest'})
+      if(!closed&&n>0)list.querySelector('[aria-current]')?.scrollIntoView({block:'nearest'})
     };
     dispose=mount(host,{
       offline,source:'独立推演',state,lens,pick,chapter,preferences,scenes,lean:options.lean,

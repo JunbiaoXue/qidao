@@ -353,7 +353,7 @@ function welcomeText(){
  if(location.pathname.startsWith('/apps/'))return '登录后继续打开刚才的应用。';
  if(route==='flash')return '登录后就可以沿着光迹，回到芦苇湾的那一闪。';
  if(route==='cape')return '登录后就可以登上灯塔，俯瞰海峡。';
- if(route==='screen')return '登录后观看栖岛短片《微光之间》。';
+ if(route==='screen')return location.hash.split('/')[1]==='third'?'登录后观看栖岛短片《三号的五十天》。':'登录后观看栖岛短片《微光之间》。';
  if(route==='post')return '登录后就可以看这版栖岛纪念邮票。';
  if(route==='letter')return '登录后就可以拆开这封岛信。';
  if(route==='notes')return '登录后就可以翻开你的自然手记。';
@@ -846,7 +846,16 @@ function renderResume(){
 function paintHome(){
  const roam=prefs.mode==='roam';
  for(const b of $('view').children)b.setAttribute('aria-pressed',String(b.dataset.view===prefs.mode));
- const movie=!!latest&&QiScreen.available(names);
+ const movie=!!latest&&QiScreen.hasFilms(names);
+ if(movie){
+  const ant=!!names.ants;
+  const title=ant?'三号的五十天':'微光之间',dest=ant?'#screen/third':'#screen';
+  $('screenDoor').href=$('screenCoast').href=dest;
+  $('screenDoor').querySelector('span').textContent=title;
+  $('screenDoor').querySelector('small').textContent=ant?'01:40':'01:48';
+  $('screenDoor').setAttribute('aria-label','播放短片《'+title+'》，1 分 '+(ant?'40':'48')+' 秒');
+  $('screenCoast').lastChild.textContent=title
+ }
  $('screenDoor').hidden=roam||!movie;
  $('screenCoast').hidden=!roam||!movie;
  $('welcome').hidden=roam;$('coast').hidden=!roam;$('cards').hidden=roam;
@@ -1182,7 +1191,7 @@ function render(activate=true){
  }
  if(page==='flash')leavePage=QiTrace.open($('shelf'),context,p1,p2,p3);
  if(page==='cape')leavePage=openCape($('shelf'),context,p1,p2,p3);
- if(page==='screen')leavePage=QiScreen.open($('shelf'),context,p1);
+ if(page==='screen')leavePage=QiScreen.open($('shelf'),context,p1,p2);
  if(page==='post')leavePage=QiPost.render($('shelf'),context,p1,p2);
  if(page==='notes')leavePage=QiBook.render($('shelf'),context,p1);
  if(page==='letter')leavePage=QiHome.open($('shelf'),context,p1);

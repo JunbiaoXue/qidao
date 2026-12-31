@@ -1,7 +1,7 @@
 import {rig} from './rig.js';
 import {controls} from './gestures.js';
 import {isBrood} from './clutch.js';
-import {icon,button,el,check,symbol,pad,clock} from './key.js';
+import {icon,button,el,check,symbol,pad,clock,playOnIsland} from './key.js';
 import {report,optics,presets,subject,chapterBar} from './cards.js';
 import {storePicture} from './film.js';
 import css from './room.css';
@@ -275,6 +275,10 @@ export function mount(host,options,create){
     curtain.replaceChildren();curtain.hidden=false;
     el('b','','这里需要 WebGL 2',curtain);
     el('p','hint',offline?'用支持硬件加速的浏览器重开巢室。':'巢穴剖面和原有的微距观察仍可使用。',curtain);
+    if(!offline){
+      const link=playOnIsland(curtain,chapter?.n);
+      if(link&&!chapter)link.textContent='看短片《三号的五十天》 ↗'
+    }
     if(close)button(curtain,'pill','回到巢穴',null,close,'back');
     else button(curtain,'pill','重新打开',null,()=>location.reload(),'homeView');
     focus(curtain.querySelector('button'))

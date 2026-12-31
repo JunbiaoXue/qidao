@@ -22,21 +22,58 @@ function mouth(head,m){
       {n:19,m:24});
   for(const s of [-1,1])oval(root,m.amber,1.743,-.45,.036*s,.079,.037,.036,.242,14)
 }
+// View through a curved fluid surface. Approximate the opposite wall,
+// the opening between the mouthparts and the patch of light on the floor.
 function bead(scene){
   const material=new T.MeshStandardMaterial({
-    color:0xffb24a,metalness:.417,roughness:.083,envMapIntensity:2.051
+    color:0xc47621,metalness:.083,roughness:.071,envMapIntensity:1.154
   });
   material.onBeforeCompile=shader=>{
+    shader.vertexShader='varying vec3 beadUV;\n'+shader.vertexShader.replace('#include <project_vertex>',`
+      beadUV=vec3(2.*position.x-1.,position.y+.118,position.z);
+      #include <project_vertex>`);
+    shader.fragmentShader='varying vec3 beadUV;\n'+shader.fragmentShader;
     shader.fragmentShader=shader.fragmentShader.replace('#include <opaque_fragment>',`
+      // normalized from the front surface to a second point on its sphere.
       vec3 V=normalize(vViewPosition);
       float theta=clamp(dot(normal,V),0.,1.);
-      float back=pow(max(0.,dot(normal,normalize(vec3(.14,-.76,.62)))),5.);
-      vec3 warm=vec3(1.,.504,.099);
-      outgoingLight=outgoingLight*(.37+.86*pow(1.-theta,.77))
-         +warm*(.921*back+.24*pow(1.-theta,2.051)+.032);
+      vec3 forwardRay=refract(-V,normal,.725);
+      vec3 exitNormal=normalize(normal-2.*dot(normal,forwardRay)*forwardRay);
+      vec3 path=refract(forwardRay,-exitNormal,1./.725);
+      vec3 chamber=inverseTransformDirection(path,viewMatrix);
+      float fresnel=.025+.975*pow(1.-theta,4.3);
+      float level=chamber.y+.087*sin(chamber.x*3.61)+.028*sin(chamber.x*12.7+chamber.z);
+      float flux=1.-smoothstep(.011,.294,level+.052);
+      float bank=.329+1.12*smoothstep(.06,.736,abs(chamber.y)+.14*chamber.z);
+      vec3 amber=mix(vec3(.042,.014,.004),vec3(.567,.181,.039),flux)*bank;
+      float beam=max(0.,dot(chamber,normalize(vec3(-.294,.839,-.35))));
+      float corona=smoothstep(.585,.98,beam);
+      float sun=smoothstep(.948,.986,beam)*(1.-smoothstep(.986,1.,beam));
+      float folds=sin(31.*chamber.y + 4.*sin(chamber.x*4.-chamber.z));
+      float bevel=dot(chamber,normalize(vec3(.573,-.464,-.505)));
+      float rim=pow(abs(bevel),9.);
+      float ends=1.-smoothstep(.49,.971,abs(beadUV.x));
+      float ring=pow(1.-abs(theta-.253),24.);
+      vec3 transmitted=amber*(.838+.087*folds+.246*rim)
+        +vec3(1.,.493,.091)*(corona*(.897+.58*sun)+rim*.345+ring*.386)
+        +vec3(.068,.025,.013)*smoothstep(.73,1.,-chamber.y);
+      float well=length(vec2(chamber.x*.98+.29,-.88*chamber.y+.389));
+      float glow=1.-smoothstep(.061,.432,well);
+      float arc=1.-smoothstep(.002,.16,abs(well-.18));
+      float glint=pow(clamp(dot(normal,normalize(vec3(-.44,.55,.719))),0.,1.),350.);
+      float ringlet=1.-smoothstep(.001,.054,abs(theta-.34-.046*sin(chamber.x*9.)));
+      float shade=smoothstep(.57,.918,abs(chamber.x)+.15*chamber.z);
+      transmitted*=.238+.762*ends;
+      transmitted+=vec3(1.,.532,.107)*(glow*1.243+arc*.433+ringlet*.097);
+      transmitted*=1.-shade*.821;
+      vec3 tint=vec3(1.,.704,.224);
+      vec3 outer=outgoingLight;
+      outgoingLight=transmitted*(1.-fresnel)+outer*(.091+.564*fresnel)
+        +reflectedLight.directSpecular*.42+reflectedLight.indirectSpecular*.224+vec3(1.,.883,.636)*2.08*glint
+        +tint*(.47*pow(1.-theta,11.)+.227*pow(1.-theta,3.));
       #include <opaque_fragment>`)
   };
-  material.customProgramCacheKey=()=> 'burrow-drop-01';
+  material.customProgramCacheKey=()=> 'burrow-drop-02';
   const ball=body(scene,material,[[0,0,.467,.419],[.064,-.037,.521,.514],
       [.27,-.12,.862,.834],[.528,-.156,1.,.943],[.723,-.127,.922,.866],
       [.912,-.075,.652,.61],[1,0,.328,.31]],{n:32,m:40});

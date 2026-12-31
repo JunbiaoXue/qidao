@@ -30,6 +30,15 @@ const series={
 export function symbol(key,svg=false){
   return '<svg aria-hidden="true" viewBox="0 0 24 24"><path d="'+(svg?series[key]:paths[key])+'"/></svg>'
 }
+// Only available within the portal. The downloaded study stays self-contained.
+export function playOnIsland(host,index=0){
+  if(!location.pathname.startsWith('/apps/ants/'))return null;
+  const a=el('a','reel','看这一幕的短片 ↗',host);
+  a.href='/#screen/third/'+(index+1);
+  a.rel='noopener';
+  a.target='_blank';
+  return a
+}
 export function el(tag,cls='',text,host){
   const n=document.createElement(tag);
   if(cls)n.className='dn-'+cls;
