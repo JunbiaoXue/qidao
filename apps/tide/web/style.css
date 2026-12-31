@@ -561,3 +561,163 @@ body:not(.quiet) #tourCaption{visibility:hidden}
  .inkBar{margin-top:7px}
  #inkNotice{margin-top:5px;text-align:center}
 }
+
+/* Diver's glass. Both cameras use the same WebGL context. */
+#diveEntry{display:inline-flex;flex-shrink:0;gap:5px;font-size:12px;background:#97f9e2;color:#0b3d49;padding:0 9px;min-height:30px;white-space:nowrap}
+#diveEntry svg{width:17px;height:17px}
+#diveEntry:hover{background:#cdfff5}
+#card:has(#renameForm:not([hidden])) #diveEntry,#card.eggCard :is(#diveEntry,#pressEntry){display:none}
+#card .bioTop>div{margin-right:auto}
+#card .bioTop #latin{margin-left:0}
+#diveLaunch{width:100%;margin:0 0 12px;display:flex;align-items:center;gap:7px;padding:8px 10px 8px 14px;font-size:12px;color:#d3fcff;background:linear-gradient(126deg,#158f8677,#5db4ea2d);border:1px solid #9fffff40;border-radius:15px}
+#diveLaunch b{font-size:14px;font-weight:550;margin-right:auto}
+#diveLaunch svg:first-child{width:24px;height:24px}
+#diveLaunch svg:last-child{width:17px;height:17px}
+#diveLaunch:hover{background-color:#76d5dc2d}
+@media(max-width:500px){
+ #card:not(.eggCard) .bioTop{flex-wrap:wrap}
+ #card:not(.eggCard) .bioTop>div{flex-direction:column;flex:1 1 93px}
+ #card:not(.eggCard) .bioTop #name{margin:0}
+ #card:not(.eggCard) .bioTop #latin{max-width:100%;font-size:11px;overflow-wrap:anywhere}
+ #card .bioTop>button{padding:0 7px}
+}
+@media(max-width:360px){
+ #card .bioTop>button svg{display:none}
+ #card .bioTop #mood{font-size:11px}
+}
+@media(min-width:820px){
+ body.tracking:not(.quiet) footer{opacity:1}
+ body.tracking footer .zoom,body.tracking footer .zoom *{pointer-events:auto}
+ body.tracking footer .zoom button{pointer-events:auto}
+ body.tracking footer :is(.status,nav:not(.zoom)){visibility:hidden}
+}
+body.diving>:not(#tank,#dive,#warning){visibility:hidden}
+#dive{
+ --frost:#caefff40;--glass:#031e3299;--green:#acffea;
+ max-width:none;max-height:none;position:fixed;inset:0;margin:0;overflow:hidden;
+ padding:0;border:0;width:100%;height:100%;background:transparent;color:#f8ffff;
+ touch-action:none;outline:none;text-shadow:0 2px 15px #0025397d
+}
+#dive::backdrop{background:none}
+#diveGlass{position:absolute;inset:0;outline:none;cursor:grab;touch-action:none;background:linear-gradient(#01162854,transparent 23%,transparent 69%,#00122085)}
+#diveGlass:active{cursor:grabbing}
+#dive button{min-width:38px;min-height:38px;font-size:14px;font-weight:460;white-space:nowrap;text-shadow:none;outline-offset:2px}
+#dive :focus-visible:not(#diveGlass),.divePicker:focus-within{outline:2px solid #abf9ef;outline-offset:2px}
+.diveIntro{position:absolute;top:var(--safeT);left:var(--safeL);pointer-events:none}
+.divePicker{display:inline-flex;position:relative;align-items:center;gap:10px;color:#dcfafa;font-size:13px;font-weight:550;letter-spacing:.15em;pointer-events:auto}
+.divePicker:before{content:"";border-radius:50%;width:7px;height:7px;box-shadow:0 0 9px #bdfafc;background:var(--green)}
+.divePicker svg{fill:none;stroke:currentColor;stroke-width:1.5px;width:16px}
+#diveSelect{appearance:none;opacity:0;position:absolute;inset:-7px 0 0;height:34px;width:100%;cursor:pointer}
+#diveCode{font:12px ui-monospace,SFMono-Regular,monospace;letter-spacing:.04em;opacity:.9}
+#diveTitle{font:560 clamp(24px,2.57vw,43px)/1.27 "Songti SC","STSong","Noto Serif CJK SC",serif;margin:13px 0 3px;letter-spacing:.087em}
+#diveLatin{font:italic 16px/1.5 Georgia,serif;letter-spacing:.013em;color:#cdf2ff}
+#diveProfile{display:block;margin-top:11px;letter-spacing:.063em;color:#ccf8fb;font-size:12px;font-weight:450}
+#diveTools{position:absolute;top:var(--safeT);right:var(--safeR);display:flex;gap:9px}
+#dive :is(#diveTools button,#divePrev,#diveNext,#diveFlow,#diveScale,#diveFocus){border:1px solid var(--frost);border-radius:48px;background:var(--glass);backdrop-filter:blur(17px);-webkit-backdrop-filter:blur(17px)}
+#dive #diveTools button{min-height:42px;min-width:42px}
+#diveMoon{padding:0 14px;gap:7px}
+#diveMoon[data-light="1"]{color:#c6dafa}
+#diveMoon[data-light="2"]{color:#ffe0aa}
+#diveMoon svg{transform:rotate(-38deg)}
+#dive :is(#divePrev,#diveNext){position:absolute;top:47%;transform:translateY(-50%);min-width:43px;height:43px;background:#06283c59}
+#divePrev{left:var(--safeL)}
+#diveNext{right:var(--safeR)}
+#divePrev svg,#diveNext svg{width:24px;height:24px}
+.diveDock{
+ position:absolute;left:var(--safeL);right:var(--safeR);bottom:var(--safeB);
+ display:grid;align-items:center;grid-template-columns:1fr minmax(min-content,56%) 1fr;gap:0 10px;
+ pointer-events:none;text-align:center
+}
+.diveDock>div{display:flex;align-items:center;pointer-events:auto;padding:3px;gap:1px}
+#dive #diveFlow{justify-self:start}
+#diveFreeze svg{stroke-width:2.45}
+#dive #diveRate{font-variant-numeric:tabular-nums;min-width:60px;border-left:1px solid #cef5ff45;border-radius:0 40px 40px 0}
+#diveFocus{justify-self:center}
+#dive #diveFocus button{padding:0 18px;min-width:74px;letter-spacing:.08em}
+#dive #diveFocus button[aria-pressed=true]{background:var(--green);color:#062e40;font-weight:600}
+#dive #diveScale{justify-self:end}
+#dive #diveReset{font-size:13px;font-weight:460}
+#diveStory{grid-row:2;grid-column:1/-1;display:block;margin:15px auto 6px;line-height:1.5;font-size:15px;letter-spacing:.04em;color:#f5fffd}
+#diveHow{grid-row:3;grid-column:1/-1;font-size:12px;letter-spacing:.08em;color:#bcdde3}
+#diveAge{position:absolute;top:calc(var(--safeT) + 152px);left:var(--safeL);padding:13px 16px 8px;border:1px solid var(--frost);background:#011b315c;border-radius:19px;max-width:calc(100% - 32px);width:258px;backdrop-filter:blur(15px)}
+#diveAgeText{font-size:12px;display:block;white-space:nowrap;letter-spacing:.02em}
+#diveDial{width:100%;accent-color:var(--green);display:block;margin:6px 0 0;cursor:pointer;height:23px}
+#diveAge>div{display:flex;justify-content:space-between}
+#dive #diveAge button{font-size:12px;min-height:28px;padding:0 4px;color:#c5e5ef}
+#dive #diveAge button[aria-pressed=true]{background:#0a616787;color:#c9ffef}
+#diveNotice{position:absolute;left:50%;top:14%;transform:translateX(-50%);padding:10px 18px;background:#03263fe6;border-radius:25px;color:#e2fbff;font-size:13px;line-height:1.55;white-space:nowrap;pointer-events:none}
+#dive.clean>:not(#diveGlass,#diveNotice){display:none}
+#dive.clean #diveGlass{background:none;cursor:none}
+@media(hover:hover){
+ #dive #diveTools button:hover,#dive #divePrev:hover,#dive #diveNext:hover,#dive button:hover{background-color:#2786a3b0}
+ .divePicker:hover{color:var(--green)}
+}
+@media(max-width:770px){
+ #diveTitle{margin-top:6px}
+ #diveTools{gap:5px}
+ #dive #diveTools button{min-width:38px;min-height:38px}
+ #diveMoon{padding:0 9px}
+ #dive #diveFocus button{min-width:58px;padding:0 10px}
+ .divePicker{font-size:12px;gap:6px;letter-spacing:.11em}
+ #diveLatin{font-size:14px}
+ #diveProfile{margin-top:4px}
+ #diveStory{font-size:13px}
+ #diveHow{font-size:11px}
+}
+@media(max-width:650px) and (min-height:491px){
+ #dive #diveTools button,#dive :is(#divePrev,#diveNext){min-width:36px;min-height:36px;height:36px}
+ #dive :is(#divePrev,#diveNext){top:auto;bottom:calc(var(--safeB) + 54px);transform:none;z-index:1}
+ #dive :is(#divePrev,#diveNext) svg{width:20px}
+ #dive #diveMoon{padding:0 8px;font-size:12px;gap:4px}
+ #dive #diveTools button svg{width:18px}
+ .diveDock{grid-template-columns:auto 1fr auto;row-gap:7px}
+ #diveStory{grid-row:1;margin:0 auto;font-size:14px;max-width:93%;min-height:3em;display:flex;align-items:center}
+ #diveFocus{grid-row:2;grid-column:1/-1}
+ #dive #diveFocus button{min-width:68px;padding:0 12px}
+ #diveFlow{grid-row:3;grid-column:1}
+ #diveScale{grid-row:3;grid-column:3}
+ #dive #diveScale button,#dive #diveFlow button{min-height:34px}
+ #diveHow{display:none}
+ #diveAge{top:calc(var(--safeT) + 111px);display:block;width:calc(100% - var(--safeL) - var(--safeR));padding:9px 13px 4px}
+ #dive #diveAge button{min-height:24px}
+ #diveAgeText{text-align:center}
+ #diveDial{margin-top:3px;height:17px}
+}
+@media(max-width:395px){
+ #diveMoon span{display:none}
+ #diveTitle{font-size:22px}
+ #diveCode{font-size:10px}
+ #dive #diveFocus button{min-width:59px;padding:0 8px}
+ #dive #diveTools #diveMoon{padding:0;gap:0}
+}
+@media(max-width:345px){
+ #dive #diveTools button{min-width:33px;min-height:33px}
+ #dive #diveTools{gap:4px}
+ .divePicker{font-size:11px;gap:5px}
+}
+@media(max-height:490px){
+ #dive{--safeT:max(10px,env(safe-area-inset-top));--safeB:max(9px,env(safe-area-inset-bottom))}
+ #diveTitle{font-size:20px;line-height:1.2;margin:3px 0}
+ #diveLatin{font-size:12px}
+ #diveProfile,#diveHow{display:none}
+ #dive #diveTools button,#dive .diveDock button{min-height:33px;min-width:32px}
+ #dive #diveFocus button{padding:0 12px;min-width:56px;font-size:13px}
+ #dive #diveTools button{min-width:35px;height:35px}
+ #dive #diveRate{min-width:49px}
+ #diveStory{margin:6px auto 0;font-size:12px}
+ #diveAge{top:calc(var(--safeT) + 68px);padding:6px 10px 2px;width:196px}
+ #dive #diveAge button{min-height:22px}
+ #diveDial{margin:2px 0 0;height:16px}
+ #diveAgeText{font-size:10px;letter-spacing:0}
+ #dive #divePrev,#dive #diveNext{top:55%;min-width:33px;height:33px}
+}
+@media(max-width:539px) and (max-height:490px){
+ #dive #diveMoon span,#diveLatin,#dive #diveClean,#dive #diveReset{display:none}
+ #dive #diveFocus button{min-width:40px;padding:0 4px;font-size:12px;letter-spacing:0}
+ #dive #diveScale button,#dive #diveFlow button{min-width:29px}
+ #dive #diveRate{font-size:11px}
+ .diveDock{gap:0}
+ #diveStory{font-size:11px}
+}
+body.diving #soundings::backdrop{background:transparent;backdrop-filter:none;-webkit-backdrop-filter:none}
+#diveDial{background:linear-gradient(90deg,transparent calc(var(--then) - 1px),#afecec var(--then),transparent calc(var(--then) + 1px))}

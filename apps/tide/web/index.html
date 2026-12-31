@@ -1,7 +1,7 @@
 <!doctype html>
 <html lang="zh-CN"><head>
 <meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,viewport-fit=cover">
-<meta name="theme-color" content="#064765"><title>潮汐 Tide · 珊瑚浅湾</title><link rel="icon" href="tide.svg"><link rel="stylesheet" href="style.css?v=104">
+<meta name="theme-color" content="#064765"><title>潮汐 Tide · 珊瑚浅湾</title><link rel="icon" href="tide.svg"><link rel="stylesheet" href="style.css?v=105">
 </head><body>
 <main id="tank"><canvas id="view" aria-label="珊瑚浅湾，点击生物跟随，滚轮或双指缩放，拖动画面移动"></canvas></main>
 <div id="loader"><img src="tide.svg" alt=""><span>潮汐　T I D E</span></div>
@@ -143,7 +143,7 @@
 </aside>
 <div id="tourCaption" hidden><span>潮 汐　 /　珊 瑚 浅 湾</span><strong id="tourTitle"></strong><small id="tourDesc"></small></div>
 <div id="notice" role="status" hidden></div>
-<aside id="catalog" hidden><div class="top"><div><small>REEF FIELD GUIDE</small><h2>浅湾生物图鉴</h2></div><button id="dismiss" aria-label="关闭图鉴">×</button></div><div id="list"></div><p>选择一种生物，跟随它游过珊瑚礁。</p></aside>
+<aside id="catalog" hidden><div class="top"><div><small>REEF FIELD GUIDE</small><h2>浅湾生物图鉴</h2></div><button id="dismiss" aria-label="关闭图鉴">×</button></div><button id="diveLaunch" type="button" aria-haspopup="dialog"><svg viewBox="0 0 24 24"><path d="M3 14a9 9 0 0 1 18 0c-6-2-11 2-18 0Zm5-1c-3 3 1 3-1 7m5-7c4 3-2 5 0 9m4-9c-2 3 3 4 1 7M8 9c1-2 2-2 4-2"/></svg><b>打开潜镜</b><span>转动看细节</span><svg viewBox="0 0 24 24"><path d="m9 5 7 7-7 7"/></svg></button><div id="list"></div><p>选择一种生物，跟随它游过珊瑚礁。</p></aside>
 <section id="cinema" hidden aria-label="浅湾影像">
  <div class="filmTop">
   <div><div id="filmType"></div><h2 id="filmTitle"></h2></div>
@@ -167,7 +167,7 @@
  </div>
 </section>
 <section id="card" hidden>
- <div class="bioTop"><div><b id="name"></b><em id="latin"></em></div><span id="mood"></span><button id="pressEntry" type="button" aria-haspopup="dialog"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 17h16v-3.6c0-1.2-1-2.3-2.3-2.3h-2.1c-2.1 0-2.6-1.2-1.7-3.4L15 5.3a3.3 3.3 0 0 0-6 0l1.1 2.4c.9 2.2.4 3.4-1.7 3.4H6.3C5 11.1 4 12.2 4 13.4zM5 20.6h14"/></svg>拓印</button></div>
+ <div class="bioTop"><div><b id="name"></b><em id="latin"></em></div><span id="mood"></span><button type="button" id="diveEntry" aria-haspopup="dialog" title="在潜镜里转动观察"><svg viewBox="0 0 24 24"><ellipse cx="12" cy="12" rx="5" ry="10" transform="rotate(32 12 12)"/><path d="M5.8 7.4C.8 6.7 0 9 4.5 13s13.1 6.1 16 3.6c1.8-1.6 0-4.7-2-6.2"/></svg>潜镜</button><button id="pressEntry" type="button" aria-haspopup="dialog"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 17h16v-3.6c0-1.2-1-2.3-2.3-2.3h-2.1c-2.1 0-2.6-1.2-1.7-3.4L15 5.3a3.3 3.3 0 0 0-6 0l1.1 2.4c.9 2.2.4 3.4-1.7 3.4H6.3C5 11.1 4 12.2 4 13.4zM5 20.6h14"/></svg>拓印</button></div>
  <div id="shoalInfo"></div>
  <div id="vitals"></div>
  <div id="socialBar" hidden><span id="rapport"></span><button id="bestFriend" hidden></button></div>
@@ -180,6 +180,46 @@
  </form>
  <div class="row"><span id="which"></span><button id="watchChase">追逐慢镜</button><button id="switchShoal"></button><button id="lineButton" hidden>族谱</button><button id="rename" hidden>取名</button><button id="familyBack" hidden>繁育日记</button><button id="next">换一只</button><button id="stop">退出跟随</button></div>
 </section>
+<dialog id="dive" aria-labelledby="diveTitle" aria-describedby="diveHow">
+ <div id="diveGlass" tabindex="0" role="img" aria-label="可旋转的三维模型。方向键转动，加减键缩放，空格暂停，H 切换纯净画面"></div>
+ <div class="diveIntro">
+  <label class="divePicker">
+   <span>浅湾潜镜</span><span id="diveCode"></span><svg viewBox="0 0 16 16"><path d="m3 6 5 5 5-5"/></svg>
+   <select id="diveSelect" aria-label="选择潜镜生物"></select>
+  </label>
+  <h2 id="diveTitle"></h2>
+  <i id="diveLatin"></i>
+  <span id="diveProfile"></span>
+ </div>
+ <div id="diveTools">
+  <button id="diveMoon" aria-label="切换光线" title="切换光线"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path stroke="none" fill="currentColor" d="M12 3a9 9 0 0 0 0 18Z"/></svg><span>日光</span></button>
+  <button id="divePhoto" title="保存高清照片" aria-label="保存高清照片"><svg viewBox="0 0 24 24"><path d="M3 7h4l2-3h6l2 3h4q1 0 1 1v11q0 1-1 1H3q-1 0-1-1V8q0-1 1-1Z"/><circle cx="12" cy="13" r="4"/></svg></button>
+  <button id="diveClean" title="纯净画面 H" aria-label="切换纯净画面" aria-pressed="false"><svg viewBox="0 0 24 24"><path d="M9 4H4v5m11-5h5v5M9 20H4v-5m11 5h5v-5"/></svg></button>
+  <button id="diveExit" title="回到浅湾" aria-label="关闭潜镜"><svg viewBox="0 0 24 24"><path d="m6 6 12 12M6 18 18 6"/></svg></button>
+ </div>
+ <div id="diveAge" hidden>
+  <span id="diveAgeText"></span>
+  <input type="range" id="diveDial" min="0" max="10000" value="0" aria-label="生长尺">
+  <div><button id="diveBorn">初生</button><button id="diveNow">入镜时</button><button id="diveAdult">成年</button></div>
+ </div>
+ <button id="divePrev" aria-label="上一种"><svg viewBox="0 0 24 24"><path d="m15 5-7 7 7 7"/></svg></button>
+ <button id="diveNext" aria-label="下一种"><svg viewBox="0 0 24 24"><path d="m9 5 7 7-7 7"/></svg></button>
+ <div class="diveDock">
+  <div id="diveFlow">
+   <button id="diveFreeze" aria-label="暂停动作"><svg viewBox="0 0 24 24"><path d="M8 5v14M16 5v14"/></svg></button>
+   <button id="diveRate" aria-label="切换动作速度">1×</button>
+  </div>
+  <div id="diveFocus" role="group" aria-label="选择观察部位"><button></button><button></button><button></button></div>
+  <div id="diveScale">
+   <button id="diveOut" aria-label="拉远"><svg viewBox="0 0 24 24"><path d="M5 12h14"/></svg></button>
+   <button id="diveReset" title="复位">复位</button>
+   <button id="diveIn" aria-label="拉近"><svg viewBox="0 0 24 24"><path d="M5 12h14M12 5v14"/></svg></button>
+  </div>
+  <p id="diveStory" aria-live="polite"></p>
+  <small id="diveHow">拖动旋转 · 双指或滚轮缩放 · 独立演示，浅湾的时间照常走</small>
+ </div>
+ <div id="diveNotice" role="status" hidden></div>
+</dialog>
 <dialog id="rubbing" aria-labelledby="inkTitle">
  <div class="inkHead">
   <div><h2 id="inkTitle">浅湾拓印</h2><span id="inkSubject"></span></div>
@@ -202,5 +242,5 @@
 <dialog id="soundings" aria-labelledby="brTitle"><div class="top"><div><small>REEF OBSERVATORY</small><h2 id="brTitle"></h2></div><button id="brExit" aria-label="关闭">×</button></div><div id="brBody"></div></dialog>
 <div id="greeting" aria-hidden="true" hidden></div>
 <div id="warning" role="status" hidden></div>
-<script defer src="app.js?v=104"></script>
+<script defer src="app.js?v=105"></script>
 </body></html>

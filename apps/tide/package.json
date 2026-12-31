@@ -6,7 +6,7 @@
   "scripts": {
     "build": "node build.mjs",
     "start": "node server.mjs",
-    "test": "node check.mjs && node behavior-check.mjs && node eco-check.mjs && node school-check.mjs && node life-check.mjs && node generation-check.mjs && node story-check.mjs && node nursery-check.mjs && node print-check.mjs && node fish-check.mjs && node habitat-check.mjs && node garden-check.mjs && node social-check.mjs && node succession-check.mjs && node traits-check.mjs && node foodweb-check.mjs && node shoal-check.mjs && node safety-check.mjs && node endurance-check.mjs && node visual-check.mjs && node playback-check.mjs && node integration-check.mjs"
+    "test": "node check.mjs && node behavior-check.mjs && node eco-check.mjs && node school-check.mjs && node life-check.mjs && node generation-check.mjs && node story-check.mjs && node nursery-check.mjs && node print-check.mjs && node dive-check.mjs && node fish-check.mjs && node habitat-check.mjs && node garden-check.mjs && node social-check.mjs && node succession-check.mjs && node traits-check.mjs && node foodweb-check.mjs && node shoal-check.mjs && node safety-check.mjs && node endurance-check.mjs && node visual-check.mjs && node playback-check.mjs && node integration-check.mjs"
   },
   "dependencies": {
     "three": "0.180.0"

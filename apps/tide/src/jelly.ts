@@ -1,81 +1,52 @@
 import * as T from 'three'
-import {Surface} from './fish.ts'
-const {sin,cos,pow,sqrt,PI}=Math,tau=PI*2
-function jelly(){
- const g=new Surface()
- g.grid(36,14,0,(u,v)=>{
-  const theta=u*tau,a=v*1.7,r=.45*sin(a)*(1+.019*cos(16*theta)*v*v)
-  return [r*cos(theta),.33*cos(a)+.022*sin(16*theta)*v**5,r*sin(theta)]
- })
- for(let i=0;i<4;i++){
-  const t=i*PI*.5+.26
-  g.grid(17,4,1,(u,v)=>{
-   const a=u*tau,r=.118+(.095+.021*cos(tau*v))*sin(a)
-   const x=r*cos(t)+.076*cos(a)*sin(t),z=r*sin(t)-.076*cos(a)*cos(t)
-   return [x,.179+.036*cos(a)+v*.02,z]
-  })
-  g.grid(24,4,2,(u,v)=>{
-   const r=.048+.14*u+.027*sin(u*13+i)
-   return [cos(t)*r+(v-.5)*(.145-.079*u)*sin(u*14+t),.085-u*(.75+.23*cos(t*3))+.061*sin(v*9+u*18)*u,r*sin(t)+.029*sin(u*23+v*8)]
-  })
- }
- for(let i=0;i<19;i++){
-  const a=i*tau/19,r=.41+.012*sin(i*4.2)
-  g.grid(14,1,3,(u,v)=>[r*cos(a)*(1-.48*u)+(.5-v)*(.012-.009*u),-.026-u*(.42+.79*(.5+.5*sin(i*7.45))),r*sin(a)*(1-.48*u),u,a])
- }
- return g.finish()
-}
+import {anatomy,vs,fs} from './lace.ts'
 const vertex=`
 attribute vec3 aux;
-varying vec3 A,N;
-uniform float beat,t;
-void main(){
- A=aux;vec3 p=position;
- float j=max(0.,-p.y);
- float s=sin(beat-1.2*position.y);
- p.xz*=.92+.122*s;
- p.y*=1.-s*.113;
- p.y+=.045*s;
- if(aux.x>1.5){
- p.x+=j*(.098*sin(2.4*t-6.*j+position.z*5.)+.127*sin(t+j)+.06*sin(t*2.+aux.z));
- p.z+=j*.055*cos(t*1.8+position.x*6.-j*6.);
- }
- N=normalize(normalMatrix*normal);
- gl_Position=projectionMatrix*modelViewMatrix*vec4(p,1.);
-}`
+uniform float filmTime;
+uniform vec4 pose;
+#define actor modelMatrix
+#define worldToScreen (projectionMatrix*viewMatrix)
+`+vs
 const fragment=`
-varying vec3 A,N;
-uniform float daylight,beat;
-void main(){
- float a=A.y,b=A.z;
- vec3 col=vec3(.84,.81,1.);float alpha=.34;
- if(A.x<.5){
- float edge=max(0.,1.-abs(normalize(N).z));
- float rim=edge*edge;
- float noct=smoothstep(.14,.298,1.-daylight);
- float crown=pow(.5+.5*cos(25.13274*a+.3*sin(beat)),6.)*pow(max(0.,sin(3.14159*b)),2.);
- float halo=smoothstep(.68,1.,b)*(.6+.4*sin(beat-5.*b));
- float veins=pow(.5+.5*cos(100.53*a+sin(3.14159*b)*1.3),24.);
- alpha=.126+.62*rim+.122*veins+.186*pow(b,12.);
- col=mix(vec3(.94,.59,.94),vec3(.73,.98,1.),rim+.52*(1.-b));
- col+=.17*veins+.061*crown;
- col+=vec3(.061,.259,.208)*noct*(.58+halo);
- alpha+=.056*crown+.16*noct*halo;
- }else if(A.x<1.5){alpha=.28;col=vec3(1.,.60,.885);}
- else if(A.x<2.5){alpha=(.44-.23*a)*(.72+.28*cos(a*25.+b*5.));}
- else{alpha=.55-.4*a;col=vec3(.72,.93,.999);}
- gl_FragColor=vec4(col+vec3(.03,.59,.81)*(1.-daylight),alpha*(1.+(1.-daylight)*1.2));
-}`
-let geo
+uniform float skyLevel;
+uniform vec4 pose;
+`+fs.replace('eyePos.xyz-place', 'isOrthographic?vec3(0.,0.,1.):cameraPosition-place')
+
+let close:T.BufferGeometry,far:T.BufferGeometry
+function net(detail:boolean){
+ if(detail)return close??=anatomy(false,true)
+ return far??=anatomy(true,true)
+}
 export function makeJelly(f,clock,light){
- geo??=jelly()
- const u={t:clock,beat:{value:0},daylight:light}
+ const phase=f.seed*2*Math.PI
+ const u={filmTime:clock,pose:{value:new T.Vector4(0,phase,1,0)},skyLevel:light}
  const m=new T.ShaderMaterial({vertexShader:vertex,fragmentShader:fragment,uniforms:u,side:T.DoubleSide,transparent:true,depthWrite:false})
  m.forceSinglePass=true
- const obj=new T.Mesh(geo,m)
+ const obj=new T.Mesh(net(f.L<=1),m)
  obj.scale.setScalar(f.L)
- return {obj,pose(x,y,z,a,p,b){
-  u.beat.value=b;obj.rotation.set(.18*sin(clock.value*.4+f.seed),f.seed+.124*clock.value,a+.08)
-  obj.position.set(x,900-y,z);obj.renderOrder=600+Math.round(z)
- }}
+ return {obj,
+  // The silhouette remains fixed during a detail change. Only the fine
+  // tentacles and resolution of the umbrella and oral arms vary.
+  quality(extent:number){
+   if(extent>=173)obj.geometry=net(true)
+   else if(extent<136&&f.L>1)obj.geometry=net(false)
+  },
+  pose(x,y,z,a,p,b){
+   u.pose.value.x=b
+   const t=clock.value
+   obj.rotation.set(.27+.145*Math.sin(t*.62+phase),phase+.118*t,a+.08,'ZXY')
+   obj.position.set(x,900-y,z)
+   obj.renderOrder=600+Math.round(z)
+  }}
+}
+
+// The thrusting edge of the bell can be far from the screen-space centre
+// of the tentacles. Trace a tapered lower envelope in its rotated frame.
+export function jellyHit(sx:number,sy:number,length:number,tilt:number){
+ const ca=Math.cos(tilt),sa=Math.sin(tilt)
+ const x=sx*ca-sy*sa,y=sx*sa+sy*ca
+ const bell=Math.hypot(x/Math.max(18,.529*length),(y+.082*length)/Math.max(17,.4*length))
+ if(y<=0)return bell
+ const tail=Math.hypot((x-.127*y)/Math.max(15,length*.493-y*.209),Math.max(0,y-.315*length)/Math.max(16,length*.61))
+ return Math.min(bell,.23+.77*tail)
 }

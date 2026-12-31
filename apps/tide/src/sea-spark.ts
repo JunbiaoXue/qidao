@@ -1,4 +1,4 @@
-// The dots in the bay stand in for a swarm. Only the press gives one a
+// The dots in the bay stand in for a swarm. The press gives one a
 // magnified, engraved portrait. Positions in this miniature are illustrative.
 // Form reference: Smithsonian NMNH, Dinoflagellates / Noctiluca scintillans.
 export function seaSpark(c:CanvasRenderingContext2D,tone,seed:number){

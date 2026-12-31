@@ -1,4 +1,5 @@
 import * as T from 'three'
+import {cornea} from './cornea.ts'
 import {addFry,fryVertex,fryShape,fryFragment,fryColour} from './fry.ts'
 import type {Genes} from './traits.ts'
 const {sin,cos,sqrt,pow,PI,abs,max,min}=Math
@@ -47,8 +48,11 @@ function section(k:number,u:number){
  return [h,center,w]
 }
 export class Surface {
+ private subdivision:number
+ constructor(subdivision=1){this.subdivision=subdivision}
  pos:number[]=[];aux:number[]=[];ix:number[]=[];joins:[number,number][]=[]
  grid(U:number,V:number,part:number,fn:(u:number,v:number)=>number[],reverse=false){
+ U*=this.subdivision;V*=this.subdivision
  const base=this.pos.length/3
  // Keep different UVs at a wrap seam while giving both sides the same normal.
  const join=(a:number,b:number)=>{
@@ -83,11 +87,12 @@ export class Surface {
 }
 // Both meshes share the profile curves, jaw, fin tips and pupil centres.
 // Preserve the long dorsal banner even on a distant Moorish idol.
-function model(k:number,far=false,growing=false){
- const s=new Surface(),big=k<5,ny=far?(big?12:8):(big?20:11), D=height[k], W=width[k], long=k===0||k===3||k===4
+function model(k:number,far=false,growing=false,lens=false){
+ const s=new Surface(lens?(k<5?2:3):1),big=k<5,ny=far?(big?12:8):(big?20:11), D=height[k], W=width[k], long=k===0||k===3||k===4
  s.grid(far?(big?19:12):(big?29:16),ny,0,(u,v)=>{
  const x=-.31+.81*u,[h,c,w]=section(k,u)
- return [x,c+h*sin(v*TAU),w*cos(v*TAU)]
+ const edge=lens?min(1,46*(1-u)):1
+ return [x,c+edge*h*sin(v*TAU),edge*w*cos(v*TAU)]
  })
  // Tail rays fan from the caudal peduncle, with species-specific fork, arch and distal edge.
  const sizes=[.105,.122,.101,.135,.128,.142,.132,.107],fork=[.017,.088,-.044,.079,.027,.12,.094,.083]
@@ -121,19 +126,23 @@ function model(k:number,far=false,growing=false){
  const [ex,ey,er]=eyes[k],at=(x,y)=>{let [h,c,w]=section(k,(x+.31)/.81);return w*sqrt(max(0,1-((y-c)/h)**2))}
  for(const sign of [-1,1]){
  const ez=at(ex,ey)
- s.grid(far?4:(big?8:5),far?(big?10:8):(big?14:8),6,(u,v)=>{
+ s.grid(lens?14:far?4:(big?8:5),lens?27:far?(big?10:8):(big?14:8),6,(u,v)=>{
  const rr=sin(u*PI),cx=cos(v*TAU)*rr,cy=sin(v*TAU)*rr
- return [ex+er*cx,ey+er*cy,sign*(ez-.002+er*.67*cos(PI*u)),cx,cy]
+ const attached=at(ex+er*cx,ey+er*cy)
+ const cap=lens?max(.001,attached-.00075+min(.78*attached,er*.394)*cos(PI*u)):ez-.002+er*.67*cos(PI*u)
+ return [ex+er*cx,ey+er*cy,sign*cap,cx,cy]
  },sign<0)
- s.grid(8,1,7,(u,v)=>{
- const x=.502-u*(long?.072:.09),y=muzzle[k]+(v-.5)*.005-.007*sin(u*PI)+u*.009
- return [x,y,sign*(at(x,y)+.002)]
+ s.grid(lens?17:8,lens?3:1,7,(u,v)=>{
+ const x=.502-u*(long?.072:.09),y=muzzle[k]+(v-.5)*(lens?.013*(.22+.78*sin(PI*u**.61)):.005)-.007*sin(u*PI)+u*.009
+ return [x,y,sign*(at(x,y)+.002+(lens?.0028*sin(PI*v):0))]
  })
  // Separate, hinged pectoral blades
  s.grid(far?4:(big?9:5),far?5:8,4,(u,v)=>{
  const x=.171-(.046*(1-u)+.208*u)*(1-.23*(2*v-1)**2)-.033*v
  const y=-D*.05+(v-.5)*(.034+u*D*.49)-u*D*.34
- return [x,y,sign*(W*(.966+.39*u)+.025*sin(PI*u)+.016*v)]
+ const ray=W*(.966+.39*u)+.025*sin(PI*u)+.016*v
+ const root=at(x,y)-.002
+ return [x,y,sign*(lens?root+(ray-root)*min(1,u*4.4):ray)]
  },sign<0)
  s.grid(far?3:6,far?2:3,5,(u,v)=>{
  const x=.139-u*(k===3?.253:.156)-v*.054*(1-u)
@@ -142,13 +151,17 @@ function model(k:number,far=false,growing=false){
  }
  if(growing){
   // A lenticular yolk sac tucked into the ventral profile.
+  const offset=s.ix.length
   s.grid(11,18,8,(u,v)=>{
    const r=sin(PI*u)
    return [.115+.126*cos(PI*u),-.051+.061*r*sin(TAU*v),.055*r*cos(TAU*v)]
   })
+  // Draw the contents of the translucent belly before its skin and fins.
+  // Otherwise a near-transparent pectoral would cut off the yolk in depth.
+  s.ix=s.ix.slice(offset).concat(s.ix.slice(0,offset))
  }
  const g=s.finish()
- if(growing)addFry(g)
+ if(growing)addFry(g,lens)
  g.boundingSphere=new T.Sphere(new T.Vector3(),.92)
  return g
 }
@@ -223,6 +236,9 @@ const vertex=`
    }else if(aux.x==5.)p.z+=.018*aux.y*aux.y*sin(phase-.89*aux.y);
    N=normalize(normalMatrix*n);
    S=(modelMatrix*vec4(p,1.)).xyz;
+   #ifdef DIVE
+   S*=127.;
+   #endif
    gl_Position=projectionMatrix*modelViewMatrix*vec4(p,1.);
  }`
 const fragment=`
@@ -233,6 +249,9 @@ const fragment=`
  uniform float patina;
  uniform vec2 gaze;
  uniform int kind;
+ #ifdef DIVE
+ ${cornea}
+ #endif
  #ifdef FRY
  ${fryFragment}
  #endif
@@ -350,11 +369,13 @@ const fragment=`
     col+=pearl*flash*(k==6?.16:.078);
     float detail=1.-smoothstep(.009,.023,pixel);
     if(x>.12&&x<.31){
+     #ifndef DIVE
      float cheek=x-.218+.009*breath+.066*cos(y*2.76);
      float band=.006+.31*pixel;
      float edge=(1.-smoothstep(.27,.72,abs(y)))*(.007/band);
      col*=1.-.30*edge*(1.-smoothstep(0.,band,abs(cheek)));
      col+=vec3(.16,.181,.184)*edge*(1.-smoothstep(0.,band,abs(cheek+.012)));
+     #endif
     }
     if(detail>.0){
      // Overlapping rows follow the lateral line. Shade their recessed
@@ -410,7 +431,37 @@ const fragment=`
     c+=vec3(.43,.59,.69)*(1.-smoothstep(.025,.10,length(eye+vec2(.241,.187))));
     c+=vec3(.103,.184,.211)*smoothstep(.84,.998,dot(n,vec3(-.247,.382,.89)));
    }
-   if(part==7)c=jet;
+    #ifdef DIVE
+    if(part==6)c=wetIris(A.yz,gaze,.542+.06*youth,mix(vec3(1.,.624,.174),vec3(.84,.946,.801),.41+.29*sin(morphSeed*9.+trait)),n,marking);
+    else if(part==7){
+     vec3 lip=.55*c+vec3(.15,.094,.102);
+     float edge=smoothstep(.06,.52,abs(v-.51));
+     c=mix(jet,lip,edge);
+     c+=vec3(.44,.356,.257)*.68*silkLine(v-.19,.02,.13);
+     c*=.8+.2*cos(u*33.);
+    }else if(part<6){
+     float grain=microGrain(floor(P*641.));
+     float mist=pow(abs(cos(813.*P.x+4.7*sin(31.*P.y))*sin(523.*P.y+2.3*sin(P.x*71.))),6.);
+     if(part==0){
+      // Fine cheek platelets avoid replacing the large colour boundaries.
+      float cheek=smoothstep(.164,.24,x)*(1.-smoothstep(.41,.483,x));
+      float gloss=pow(max(0.,dot(n,normalize(vec3(.33,.25,.912)))),13.);
+      float cell=sin(593.*P.y+21.*x*x+cos(97.*x))*.57+.43*cos(397.*x+3.2*sin(133.*P.y));
+      c*=.976+.051*grain+cheek*(.029*cell+.07*mist);
+      c+=vec3(.74,.856,.92)*(.092*gloss+.023*grain+.079*mist*cheek);
+      float cut=x-.223-.007*breath+.052*cos(y*2.76);
+      c*=1.-.29*silkLine(cut,.001,.0031)*(1.-smoothstep(.43,.78,abs(y)));
+      c+=vec3(.177,.174,.185)*silkLine(cut-.004,.0004,.003)*(1.-smoothstep(.35,.68,abs(y)));
+     }else{
+      float fanRay=cos(ribPhase*2.+.27*sin(13.*tip));
+      c*=.93+.061*fanRay+.082*grain+.05*cos(ribPhase);
+      c+=.146*silkLine(fanRay-.87,.048,.152)*smoothstep(.1,.52,tip);
+      alpha*=.97+.03*fanRay;
+     }
+    }
+    #else
+    if(part==7)c=jet;
+    #endif
    if(part<6)c=mix(c,vec3(dot(c,vec3(.27,.57,.16))),.21*patina)*(1.-.069*patina);
    #ifdef FRY
    ${fryColour}
@@ -441,12 +492,12 @@ export function applyGenes(actor,profile?:Appearance,now?:number){
  u.patina.value=now!=null&&elder!=null&&end!=null&&end>elder?max(0,min(1,(now-elder)/(end-elder))):0
 }
 export function makeFish(f,clock,light){
- const fine=f.growing?(fries[f.k]??=model(f.k,false,true)):(models[f.k]??=model(f.k))
+ const fine=f.lens?model(f.k,false,!!f.growing,true):f.growing?(fries[f.k]??=model(f.k,false,true)):(models[f.k]??=model(f.k))
  const compact=f.L>1&&!f.growing?(distant[f.k]??=model(f.k,true)):fine
  const u={gaze:{value:new T.Vector2()},gulp:{value:0},phase:{value:0},power:{value:.18},bend:{value:0},clockT:clock,daylight:light,kind:{value:f.k},morphSeed:{value:f.seed},fog:{value:0},h:{value:height[f.k]},
    look:{value:new T.Vector4(0,0,0,0)},patina:{value:0},breath:{value:0},youth:{value:0},marking:{value:f.seed},youngTint:{value:juvenile[f.k]}}
  if(f.growing)Object.assign(u,{fingerling:{value:0},hatch:{value:1}})
- const mat=new T.ShaderMaterial({defines:f.growing?{FRY:1}:{},vertexShader:vertex,fragmentShader:fragment,uniforms:u,side:T.DoubleSide,transparent:true,depthWrite:true})
+ const mat=new T.ShaderMaterial({defines:{...(f.growing?{FRY:1}:{}),...(f.lens?{DIVE:1}:{})},vertexShader:vertex,fragmentShader:fragment,uniforms:u,side:T.DoubleSide,transparent:true,depthWrite:true})
  mat.forceSinglePass=true
  const obj=new T.Mesh(fine,mat)
  applyGenes({obj},f)
