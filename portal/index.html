@@ -10,10 +10,12 @@
 <link rel="stylesheet" href="/portal.css">
 <link rel="stylesheet" href="/film.css"><link rel="stylesheet" href="/home.css">
 <script defer src="/plates.js"></script><script defer src="/film.js"></script>
+<link rel="stylesheet" href="/mail.css">
+<script defer src="/letters.js"></script><script defer src="/postage.js"></script><script defer src="/mail.js"></script>
 <script defer src="/home.js"></script><script defer src="/portal.js"></script>
 </head>
 <body>
-<header><div class="wrap nav"><a class="word" href="/" aria-label="栖岛首页"><svg viewBox="0 0 42 42" width="37" height="37" fill="none"><rect x="1" y="1" width="40" height="40" rx="12" fill="#153c39"/><circle cx="28" cy="13" r="3.4" fill="#ffe6a5"/><path d="M5 28 16 12l7 10 4-5 10 11H5Z" fill="#67e3c3"/><path d="M11 31h19" stroke="#79ead0" stroke-width="1.8" stroke-linecap="round"/></svg>栖岛</a><span class="divide"></span><span class="subtitle">自然观察站</span>
+<header><div class="wrap nav"><a class="word" href="/" aria-label="栖岛首页"><img src="/favicon.svg?v=beacon1" alt="" width="37" height="37">栖岛</a><span class="divide"></span><span class="subtitle">自然观察站</span>
 <nav id="view" aria-label="首页视图" hidden>
  <button type="button" data-view="letter" aria-pressed="true"><svg viewBox="0 0 24 24"><path d="M3 6h18v13H3zM3 7l9 7 9-7"/></svg>灯塔来信</button>
  <button type="button" data-view="roam" aria-pressed="false"><svg viewBox="0 0 24 24"><path d="M2 6l7-3 6 3 7-3v15l-7 3-6-3-7 3zM9 3v15m6-12v15"/></svg>沿岸漫游</button>
@@ -94,6 +96,7 @@
    <div id="cards" class="qi-apps" aria-labelledby="worldHeading"></div>
    <p id="noApps" class="qi-empty" hidden></p>
    <nav class="dd-door" aria-label="观察与记录">
+    <a href="#letter" id="maildoor" hidden><svg viewBox="0 0 24 24"><path d="M3 6h18v13H3zM3 7l9 7 9-7"/></svg>岛信</a>
     <a href="#archive"><svg viewBox="0 0 24 24"><path d="M3 6h18v4H3zM5 10v10h14V10M9 14h6"/></svg>时光档案馆</a>
     <a href="#labs"><svg viewBox="0 0 24 24"><path d="M8 3h8M10 3v7L4 19q-1 2 2 2h12q3 0 2-2l-6-9V3M8 14q4-2 8 0"/></svg>自然实验室</a>
    </nav>
@@ -103,7 +106,7 @@
    </div>
   </div>
   <section id="shelf" hidden></section>
-  <footer><span>栖岛　/　3.0</span><span id="summary"></span></footer>
+  <footer><span>栖岛　/　4.0</span><span id="summary"></span></footer>
  </div>
 </section>
 <div id="notice" role="status" aria-live="polite" hidden></div>

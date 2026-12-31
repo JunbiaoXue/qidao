@@ -16,6 +16,10 @@ const files={
  '/film.js':['film.js','text/javascript'],
  '/plates.js':['plates.js','text/javascript'],
  '/home.js':['home.js','text/javascript'],
+ '/letters.js':['letters.js','text/javascript'],
+ '/postage.js':['postage.js','text/javascript'],
+ '/mail.js':['mail.js','text/javascript'],
+ '/mail.css':['mail.css','text/css'],
  '/favicon.svg':['favicon.svg','image/svg+xml'],
  '/favicon.ico':['favicon.ico','image/x-icon'],
  '/favicon-32.png':['favicon-32.png','image/png'],
@@ -145,6 +149,14 @@ async function run(req,res){
    catch{console.warn('Island album unavailable')}
   }
   return json({...data,album,personal:personal.get(user.id,data)})
+ }
+ if(r==='/api/island/letter'&&get){
+  if(!island?.almanac)return reject(503);
+  const q=url.searchParams,from=q.get('from'),to=q.get('to');
+  if(!/^\d{1,15}$/.test(from)||!/^\d{1,15}$/.test(to)||Number(to)>Date.now()+60000)return reject(400);
+  const letter=island.almanac.letter(catalog.listing().apps,Number(from),Number(to));
+  if(!letter)return reject(400);
+  return json(letter)
  }
  if(r==='/api/island/film'&&get){
   if(!island?.almanac)return reject(503);
