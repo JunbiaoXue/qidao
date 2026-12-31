@@ -36,6 +36,9 @@ const scene=(g,vs,fs)=>{
   return Buffer.concat([string(vertex+vs),string(fragment+fs),ints(n,ids.length),Buffer.from(a.buffer),Buffer.from(Uint32Array.from(ids).buffer)])
 };
 function record(W,H,shots,samples=4){
+  // The binary pipe transports whole pixels. A fractional height used to
+  // leave the reader waiting for a partial row the renderer never sends.
+  if(!Number.isSafeInteger(W)||!Number.isSafeInteger(H)||W<32||H<18||W>8192||H>4320)throw RangeError('Invalid pixel dimensions');
   const dir=fs.mkdtempSync(path.join(os.tmpdir(),'qi-lens-')),bin=path.join(dir,'reel');
   let reel;
   try{

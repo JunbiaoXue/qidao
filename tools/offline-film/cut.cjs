@@ -55,6 +55,7 @@ function captions(c,width,height,i,t){
   off()
 }
 async function camera(i,width,height,clean=false){
+  if(!Number.isSafeInteger(width)||!Number.isSafeInteger(height)||width<32||width>8192||height<18||height>4320)throw RangeError("Invalid frame dimensions");
   const id=frames[i];if(!id)throw Error('No such shot');
   const make=require('./'+(id==='return'?'beacon':id)+'.cjs');
   const shoot=await make(width,height,i);
@@ -75,7 +76,8 @@ async function camera(i,width,height,clean=false){
 }
 async function proof(id,at,W=832,name=id,columns=2,clean=false){
   const i=frames.indexOf(id),shots=at.split(',').map(Number);
-  let start=performance.now();const H=W*9/16,build=await camera(i,W,H,clean);
+  if(!shots.length||!shots.every(Number.isFinite)||!Number.isSafeInteger(columns)||columns<1)throw RangeError("Invalid proof sheet");
+  let start=performance.now();const H=Math.round(W*9/16),build=await camera(i,W,H,clean);
   const n=Math.min(columns,shots.length),[grid,c]=canvasOf(n*W,Math.ceil(shots.length/n)*H);let timing=[],prev=performance.now();
   try{for(const [k,t]of shots.entries()){
     const f=await build(t);c.drawImage(f,W*(k%n),H*Math.floor(k/n));c.getImageData(1,1,1,1);
