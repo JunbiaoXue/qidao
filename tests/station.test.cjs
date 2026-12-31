@@ -139,9 +139,20 @@ test('clean install, HTTPS, accounts, installed apps, camera permissions and res
     for (const file of ['_thumb', '_cover']) assert.equal((await request(route + file, cookie)).code, 200);
   }
   assert.equal((await request('/apps/genesis/api/state', cookie)).data().ready, false);
+  const bay='/apps/firefly/';
+  const fresh=(await request(bay+'api/state',cookie)).data();
+  assert.equal(fresh.pulses.length,96);
+  assert.equal((await request(bay+'api/state',cookie,{speed:22})).code,403);
+  assert.equal((await request(bay+'river.mp3',cookie)).bytes.length,fs.statSync(path.join(__dirname,'../apps/firefly/web/river.mp3')).size);
+  const still=(await request(film+'firefly',cookie)).data().frames.at(-1);
+  assert.equal(still.scene.flies.length,96);
+  assert.equal(still.scene.seed,undefined);
+  assert.equal(still.scene.calls,undefined);
+  assert.equal(still.m.lit,still.scene.flies.filter(f=>f.level>.36).length);
   const settings = (await request('/api/manage', cookie)).data();
   const fungi = settings.apps.find(a => a.id === 'fungi');
   fungi.hidden = true;
+  settings.apps.find(a=>a.id==='firefly').name='霁月';
   assert.equal((await request('/api/manage', cookie, settings)).code, 200);
   const invite = (await request('/auth/invite', cookie, {})).data().code;
   const guest = await request('/auth/register', '', { name: 'guest', code: invite, pw });
@@ -160,5 +171,11 @@ test('clean install, HTTPS, accounts, installed apps, camera permissions and res
   const first=strips.find(s=>s.id==='ants').end;
   assert.equal((await request(film+'ants&from='+first+'&to='+first,guest.cookie)).data().frames[0].stamp,first);
   assert.ok(!after.apps.some(a => a.id === 'fungi'));
+  const continued=(await request(bay+'api/state',guest.cookie)).data();
+  assert.equal(continued.seed,fresh.seed);
+  assert.ok(continued.tick>=fresh.tick);
+  const html=(await request(bay,guest.cookie)).bytes.toString();
+  assert.ok(html.includes('<title>霁月 · 栖岛</title>'));
+  assert.ok(html.includes('<span id="name">霁月</span>'));
   assert.ok((await request('/apps/fungi/api/state', cookie)).data().tick >= 203);
 });

@@ -3,7 +3,7 @@
 // Only touch known UI fragments. A new script or an unrelated string (including
 // species, protocol headers and storage keys) must pass through unchanged.
 const original = Object.freeze({
-  ants:'蚁境', tree:'一木', fungi:'菌落', tide:'潮汐', genesis:'Genesis',
+  ants:'蚁境', tree:'一木', fungi:'菌落', firefly:'萤汀', tide:'潮汐', genesis:'Genesis',
   evo7:'EvoWorld', ciliate:'纤游', flybrain:'果蝇'
 });
 const scripts = Object.freeze({
@@ -34,6 +34,9 @@ function brand(id,route,source,names) {
     switch(id) {
       case 'ants':
         put('<span>蚁境</span><i></i>', '<span>'+name+'</span><i></i>');
+        break;
+      case 'firefly':
+        put('<span id="name">萤汀</span>', '<span id="name">'+name+'</span>');
         break;
       case 'fungi':
         put('<span id="name">菌落</span>', '<span id="name">'+name+'</span>');

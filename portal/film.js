@@ -51,6 +51,7 @@ window.QiFilm=(()=>{
   const angles={
     ants:[['main','育幼室'],['portrait','看蚁后'],['wide','全巢']],
     tree:[['main','全树'],['portrait','近看'],['soil','根系']],
+    firefly:[['main','芦苇湾'],['portrait','最亮的一只']],
     tide:[['main','浅湾'],['portrait','育幼区']],
     ciliate:[['main','跟随'],['portrait','显微'],['wide','全景']],
     flybrain:[['main','跟随'],['portrait','近看'],['wide','果园']],
@@ -59,6 +60,7 @@ window.QiFilm=(()=>{
   const metrics={
     ants:[['eggs','卵','枚'],['larvae','幼虫','只'],['pupae','蛹','枚'],['workers','工蚁','只'],['temp','巢温','°C',1],['energy','蚁后储备','',1]],
     tree:[['leaves','叶片','片'],['height','株高','cm',1],['root','根深','cm',1],['water','表层水分','%']],
+    firefly:[['sync','合拍度','%'],['lit','发光','只'],['link','透光','%'],['night','入夜次数','']],
     tide:[['young','幼鱼','尾'],['eggs','鱼卵','枚'],['oxygen','溶氧','%'],['quality','水质','%']],
     fungi:[['caps','子实体','朵'],['branches','分枝','处'],['decay','朽化','%'],['log','朽木编号','']],
     ciliate:[['energy','能量','%'],['west','西泉到访','次'],['east','东泉到访','次'],['pulses','收缩次数','次']],
@@ -67,6 +69,7 @@ window.QiFilm=(()=>{
   function civil(id,m){
     if(id==='tree')return '树历 '+iso(m.at)+'　'+at(m.at);
     if(id==='ants')return '模拟第 '+m.day+' 天　'+m.season+' · '+digits(m.time)+':00';
+    if(id==='firefly')return '芦苇湾 · 第 '+m.night+' 夜';
     if(id==='tide')return '浅湾 · '+m.stage;
     if(id==='fungi')return '朽木 '+m.log;
     if(id==='ciliate')return m.zone;
@@ -95,12 +98,17 @@ window.QiFilm=(()=>{
       }
       case 'tree':{
         const change=m.leaves-prev.leaves;
-        title=m.leaves?'乌桕枝头，'+zh(m.leaves)+' 片叶':m.stageLabel+'的乌桕';
+        title=m.leaves?'乌桕枝头，'+zh(m.leaves)+' 片叶':'乌桕 · '+m.stageLabel;
         if(change)detail='从第一张看到这里，枝头的叶子'+diff(change,'片')+'。';
         else if(m.height>prev.height+.04)detail='从第一张到这里，树梢抬高了 '+(m.height-prev.height).toFixed(1)+' cm。';
         else if(m.root>prev.root+.04)detail='这段时间，地下的根又伸长了 '+(m.root-prev.root).toFixed(1)+' cm。';
         else if(m.visitor)detail='枝头有位访客。仔细看，能找到'+m.visitor+'。';
         else detail='落种 '+zh(m.days)+' 天，表层水分 '+m.water+'%。';
+        break;
+      }
+      case 'firefly':{
+        title=m.lit?'这一刻，'+m.lit+' 只萤火虫亮着光':'水面刚好暗了下来';
+        detail=(m.link>72?'雾散了':m.link<24?'雾正浓':'薄雾浮在水面')+'，西岸合拍度 '+m.west+'%，东岸 '+m.east+'%。';
         break;
       }
       case 'tide':{

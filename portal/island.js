@@ -92,7 +92,7 @@ function sources(apps,base){
   const weather=sky.weather&&sky.status==='fresh' ? {place:sky.location,stage:sky.stage,temp:sky.weather.temp,condition:sky.weather.name,rain:sky.weather.rain>0,rise:sky.rise*1000,set:sky.set*1000}:null;
   return {running:true,clock:'上海 · '+sky.stage,summary:'浅湾有 '+s.fish+' 个常住生物，育幼区有 '+l.young+' 尾小鱼。',metrics:[metric('鱼卵',l.eggs+' 枚'),metric('幼鱼',l.young+' 尾')],cursor:{tick:s.tick,hatched:l.hatched},events,weather};
  }
- const read=id=>['ants','tree','fungi'].includes(id)?request(id,'/api/summary'):id==='tide'?tide():id==='genesis'?genesis():id==='evo7'?evo():micro(id,request)
+ const read=id=>['ants','tree','fungi','firefly'].includes(id)?request(id,'/api/summary'):id==='tide'?tide():id==='genesis'?genesis():id==='evo7'?evo():micro(id,request)
  read.request=request
  read.reef=reef
  return read

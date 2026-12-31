@@ -714,7 +714,7 @@ const thumb=(app,cl='')=>{const i=make('img',cl);i.alt='';i.src='/apps/'+app+'/_
 const places={
  ants:['看蚁巢','黑园蚁',33,69],tree:['看乌桕','岸边的乌桕',16,35],tide:['看鱼群','珊瑚浅湾',86,61],
  ciliate:['看草履虫','双泉岩湾',59,72],flybrain:['看果蝇','果园里的果蝇',48,35],
- fungi:['看菌丝','朽木里的菌丝',30,51],
+ fungi:['看菌丝','朽木里的菌丝',30,51],firefly:['看萤火','芦苇湾的萤火虫',67,46],
  evo7:['看演化','平行世界',12,65],genesis:['看海洋','原初海洋',75,28]
 };
 let apps=[],names={},revision=-1,isAdmin=false,latest=null,loading=false,ended=false,timer,noticeTimer;
@@ -826,12 +826,14 @@ function concise(id){
  }
  if(id==='tree')return s.includes('一粒乌桕种子')?'一粒乌桕种子正在等春天':s.split(' · ')[0];
  if(id==='fungi')return s.split('。')[0];
+ if(id==='firefly')return s.split('。')[0]+(w.metrics?.length?' · 合拍度 '+w.metrics[0].value:'');
  if(id==='flybrain')return s.split('，').at(-1);
  return s
 }
 function delta(app){
  const prev=prefs.observed?.[app],now=latest?.cursors?.[app];
  if(!prev||!now||now.tick<prev.tick)return '';
+ if(app==='firefly'&&now.night>prev.night)return '芦苇湾又过了 '+count(now.night-prev.night)+' 个模拟夏夜';
  if(app==='fungi'){
   if(now.log!==prev.log)return now.log>prev.log?'已开始观察第 '+count(now.log)+' 块朽木':'';
   const n=now.branches-prev.branches;
@@ -1000,6 +1002,7 @@ const desks={
  tree:['七日雨','让两粒种子收下同样多的雨，比较破土那天。','日影相册'],
  tide:['平行浅湾','改变海草、云量或残饵，观察三天里的水质与捕食。','跨窝族谱','水下留影','archive=photos'],
  ciliate:['猜下一步','读十二个方向的信号，猜草履虫会朝哪里游。','分裂谱系'],
+ firefly:['两岸实验','从同一群萤火虫出发，改变雾的透光率，看两岸能不能一起亮。','夜观记录'],
  fungi:['雨水对照','在副本里下一场雨，看看菌丝的生长方向会不会改变。','生长纪事'],
  flybrain:['第七下','编排两段节奏，逐帧比较动作与神经活动。','行为回放']
 }

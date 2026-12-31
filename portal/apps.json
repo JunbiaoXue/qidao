@@ -54,6 +54,15 @@
     "hidden": false
   },
   {
+    "id": "firefly",
+    "name": "萤汀",
+    "label": "萤火虫 · 夏夜水湾",
+    "description": "在芦苇间等一盏微光，看两岸的萤火虫怎样跟上彼此的节奏。",
+    "cover": "firefly.png",
+    "socket": "firefly/app.sock",
+    "hidden": false
+  },
+  {
     "id": "evo7",
     "name": "潮生",
     "label": "生命演化 · 家族谱系",
