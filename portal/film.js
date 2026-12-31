@@ -355,7 +355,8 @@ window.QiFilm=(()=>{
       const cinema=route('看短片','#screen/'+id);
       if(!['genesis','evo7'].includes(id))foot.append(cinema)
     }
-    foot.append(log,route('自然手记','#notes'),route('时光档案馆','#archive'));
+    const post=route('这一刻的邮票','#post');post.hidden=true;
+    foot.append(log,post,route('自然手记','#notes'),route('时光档案馆','#archive'));
     page.append(heading,inner,reels,foot);box.append(page);
     const tab=tiles.get(id);
     if(reels.scrollWidth>reels.clientWidth)reels.scrollLeft=tab.offsetLeft-reels.offsetLeft-reels.clientWidth/2+tab.offsetWidth/2;
@@ -448,6 +449,7 @@ window.QiFilm=(()=>{
       const note=describe(id,f.m,a.m);
       headline.textContent=note.title;caption.textContent=note.detail;
       if(id==='fungi'&&angle==='under'&&!f.m.caps)caption.textContent='这时木面上没有小伞，镜头回到木头里的菌丝。';
+      post.hidden=false;post.href='#post/'+f.stamp;
       meta.textContent=short(f.stamp);
       clock.textContent=id==='fungi'?note.clock+' · 第 '+(1+Math.floor(f.scene.h/24))+' 天':note.clock;
       seq.textContent=(index+1)+' / '+frames.length;

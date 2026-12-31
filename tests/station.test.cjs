@@ -133,7 +133,7 @@ test('clean install, HTTPS, accounts, installed apps, camera permissions and res
   assert.equal(snap.worlds.length, visible.length);
   const film='/api/island/film?app=';
   assert.equal((await request(film+'ants')).code,401);
-  for (const asset of ['plates.js','film.js','home.js','film.css','home.css','bay.js','letters.js','mail.js','mail.css','postage.js','atlas.js',
+  for (const asset of ['plates.js','film.js','home.js','film.css','home.css','bay.js','letters.js','mail.js','mail.css','postage.js','atlas.js','post.css','edition.js','post.js',
      'book-art.js','book-ink.js','book-print.js','book-editor.js','notebook.js','notebook.css','screen.css','screen.js']) {
     const r=await request('/'+asset,cookie);
     assert.equal(r.code,200,asset);
