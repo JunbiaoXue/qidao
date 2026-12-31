@@ -351,6 +351,7 @@ let signup=false;
 function welcomeText(){
  const route=location.hash.slice(1).split('/')[0];
  if(location.pathname.startsWith('/apps/'))return '登录后继续打开刚才的应用。';
+ if(route==='screen')return '登录后观看栖岛短片《微光之间》。';
  if(route==='letter')return '登录后就可以拆开这封岛信。';
  if(route==='notes')return '登录后就可以翻开你的自然手记。';
  if(route==='film')return '登录后继续看这段留影。';
@@ -841,6 +842,9 @@ function renderResume(){
 function paintHome(){
  const roam=prefs.mode==='roam';
  for(const b of $('view').children)b.setAttribute('aria-pressed',String(b.dataset.view===prefs.mode));
+ const movie=!!latest&&QiScreen.available(names);
+ $('screenDoor').hidden=roam||!movie;
+ $('screenCoast').hidden=!roam||!movie;
  $('welcome').hidden=roam;$('coast').hidden=!roam;$('cards').hidden=roam;
  $('worldHeading').hidden=roam;$('total').hidden=roam;$('roamFeed').hidden=!roam;
  const num=records.filter(unread).length;
@@ -1119,7 +1123,7 @@ function updateBadge(){
 function render(activate=true){
  if(!started||ended)return;
  const [page,p1,p2]=location.hash.slice(1).split('/');
- const inBook=['story','journal','trail'].includes(page),inside=inBook||['following','archive','labs','film','letter','notes'].includes(page);
+ const inBook=['story','journal','trail'].includes(page),inside=inBook||['following','archive','labs','film','letter','notes','screen'].includes(page);
  leavePage();leavePage=()=>{};
  nextStory=choose(records);updateBadge();
  for(const [a,current] of [[$('book'),inBook],[$('pins'),page==='following'],[$('films'),page==='film']]){if(current)a.setAttribute('aria-current','page');else a.removeAttribute('aria-current')}
@@ -1138,6 +1142,7 @@ function render(activate=true){
   const id=p1||album.find(w=>w.id===nextStory?.app)?.id||album[0].id;
   leavePage=QiFilm.render($('shelf'),context,id,p2);
  }
+ if(page==='screen')leavePage=QiScreen.open($('shelf'),context,p1);
  if(page==='notes')leavePage=QiBook.render($('shelf'),context,p1);
  if(page==='letter')leavePage=QiHome.open($('shelf'),context,p1);
  if(page==='archive')archivePage(p1,p2);
@@ -1159,7 +1164,8 @@ document.addEventListener('click',e=>{
  const href=a.getAttribute('href');if(!href?.startsWith('#')&&!a.matches('.word'))return;
  e.preventDefault();
  const from=location.hash,back=/^#(journal|trail|following)(\/|$)/.test(from)?from:(from.startsWith('#story/')?history.state?.from:'');
- visit(a.matches('.word')?'#':href,back||'#')
+ visit(a.matches('.word')?'#':href,back||'#');
+ if(a.hasAttribute('data-screen-play'))QiScreen.start()
 });
 window.addEventListener('hashchange',()=>render());
 const profile=$('profile');
@@ -1177,7 +1183,7 @@ for(const b of $('view').children)b.onclick=async()=>{
 };
 function paint(d){
  const changed=d.revision!==revision||apps.length!==d.apps.length||apps.some((a,i)=>a.id!==d.apps[i]?.id);
- const hold=latest&&!changed&&/^#(archive|film|letter|notes)(\/|$)/.test(location.hash)&&!$('shelf').hidden;
+ const hold=latest&&!changed&&/^#(archive|film|letter|notes|screen)(\/|$)/.test(location.hash)&&!$('shelf').hidden;
  if(changed)setApps(d);
  $('films').hidden=!d.album?.length;
  $('maildoor').hidden=!d.album?.length;

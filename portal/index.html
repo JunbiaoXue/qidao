@@ -12,6 +12,8 @@
 <script defer src="/plates.js"></script><script defer src="/film.js"></script>
 <link rel="stylesheet" href="/mail.css">
 <script defer src="/letters.js"></script><script defer src="/postage.js"></script><script defer src="/mail.js"></script>
+<link rel="stylesheet" href="/screen.css">
+<script defer src="/screen.js"></script>
 <link rel="stylesheet" href="/notebook.css">
 <script defer src="/book-art.js"></script>
 <script defer src="/book-ink.js"></script>
@@ -71,6 +73,10 @@
      <h1 id="greeting">岛上见闻</h1><p id="blurb">正在读取岛上的记录…</p>
      <div class="qi-actions" id="highlights"></div>
     </div>
+    <a id="screenDoor" href="#screen" class="sc-door" data-screen-play hidden aria-label="播放短片《微光之间》，1 分 48 秒">
+     <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8 5.6Q8 4.3 9.2 5L19 11.3Q20 12 19 12.7L9.2 19Q8 19.7 8 18.4Z"/></svg>
+     <span>微光之间</span><small>01:48</small>
+    </a>
    </section>
    <section id="coast" hidden aria-label="沿岸漫游">
     <div class="qi-map" id="mapPlate">
@@ -104,6 +110,7 @@
    <div id="cards" class="qi-apps" aria-labelledby="worldHeading"></div>
    <p id="noApps" class="qi-empty" hidden></p>
    <nav class="dd-door" aria-label="观察与记录">
+    <a id="screenCoast" href="#screen" hidden><svg viewBox="0 0 24 24"><rect x="2" y="4" width="20" height="16" rx="3"/><path d="M10 8.7l5.5 3.3-5.5 3.3Z"/></svg>微光之间</a>
     <a href="#letter" id="maildoor" hidden><svg viewBox="0 0 24 24"><path d="M3 6h18v13H3zM3 7l9 7 9-7"/></svg>岛信</a>
     <a href="#notes"><svg viewBox="0 0 24 24"><path d="M12 5Q7 3 2 5V20Q7 18 12 20Q17 18 22 20V5Q17 3 12 5V20M6 9h2m-2 4h2"/></svg>自然手记</a>
     <a href="#archive"><svg viewBox="0 0 24 24"><path d="M3 6h18v4H3zM5 10v10h14V10M9 14h6"/></svg>时光档案馆</a>

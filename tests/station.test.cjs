@@ -50,18 +50,18 @@ test('clean install, HTTPS, accounts, installed apps, camera permissions and res
   const code = execFileSync(process.execPath, [launcher, 'bootstrap'], { env, encoding: 'utf8' })
     .trim().split('\n').at(-1);
   assert.match(code, /^[a-f0-9]{24}$/);
-  function request(route, cookie = '', body, extra = {}) {
+  function request(route, cookie = '', body, extra = {}, method = body ? 'POST' : 'GET') {
     const headers = { cookie, ...extra };
     if (body) Object.assign(headers, { origin, 'content-type': 'application/json', 'x-portal': '1' });
     return new Promise((resolve, reject) => {
-      const req = https.request(origin + route, { ca, method: body ? 'POST' : 'GET',
+      const req = https.request(origin + route, { ca, method,
         headers, timeout: 6000, agent: false }, res => {
         const chunks = [];
         res.on('data', b => chunks.push(b));
         res.on('error', reject);
         res.on('end', () => {
           const bytes = Buffer.concat(chunks);
-          resolve({ code: res.statusCode, data: () => JSON.parse(bytes), bytes,
+          resolve({ code: res.statusCode, headers:res.headers, data: () => JSON.parse(bytes), bytes,
             cookie: res.headers['set-cookie']?.[0]?.split(';')[0] });
         });
       });
@@ -134,11 +134,48 @@ test('clean install, HTTPS, accounts, installed apps, camera permissions and res
   const film='/api/island/film?app=';
   assert.equal((await request(film+'ants')).code,401);
   for (const asset of ['plates.js','film.js','home.js','film.css','home.css','bay.js','letters.js','mail.js','mail.css','postage.js','atlas.js',
-     'book-art.js','book-ink.js','book-print.js','book-editor.js','notebook.js','notebook.css']) {
+     'book-art.js','book-ink.js','book-print.js','book-editor.js','notebook.js','notebook.css','screen.css','screen.js']) {
     const r=await request('/'+asset,cookie);
     assert.equal(r.code,200,asset);
     assert.deepEqual(r.bytes,fs.readFileSync(path.join(__dirname,'../portal',asset)));
   }
+  const movie='/coast.mp4';
+  const print=fs.readFileSync(path.join(__dirname,'../portal',movie));
+  assert.ok(print.length<20_000_000);
+  assert.equal(print.toString('ascii',4,8),'ftyp');
+  const headers=await request(movie,cookie,undefined,{},'HEAD');
+  assert.equal(headers.code,200);
+  assert.equal(headers.bytes.length,0);
+  assert.equal(headers.headers['accept-ranges'],'bytes');
+  assert.equal(+headers.headers['content-length'],print.length);
+  assert.equal(headers.headers['content-type'],'video/mp4');
+  assert.match(headers.headers['cache-control'],/private/);
+  assert.equal((await request(movie,'',undefined,{},'HEAD')).code,401);
+  for(const asset of [movie,'/coast.webp','/coast-night.webp','/stills.webp']){
+    assert.equal((await request(asset)).code,401);
+    assert.equal((await request(asset,'',undefined,{range:'bytes=0-1'})).code,401);
+    assert.equal((await request(asset,cookie,{})).code,405);
+    const whole=await request(asset,cookie);
+    assert.equal(whole.code,200);
+    assert.deepEqual(whole.bytes,fs.readFileSync(path.join(__dirname,'../portal',asset)));
+  }
+  for(const [range,lo,end] of [['0-1',0,2],['9-4096',9,4097],['-22',print.length-22,print.length],
+      [(print.length-4)+'-',print.length-4,print.length],[(print.length-3)+'-9999999999',print.length-3,print.length]]){
+    const r=await request(movie,cookie,undefined,{range:'bytes='+range,'if-range':headers.headers.etag});
+    assert.equal(r.code,206);
+    assert.equal(r.headers['content-range'],'bytes '+lo+'-'+(end-1)+'/'+print.length);
+    assert.equal(+r.headers['content-length'],end-lo);
+    assert.deepEqual(r.bytes,print.subarray(lo,end));
+  }
+  for(const range of ['bytes=0-2,8-11','bytes=3-1','bytes=-0','bytes=002.6-','bytes='+print.length+'-','bytes=-','bytes=x']){
+    const r=await request(movie,cookie,undefined,{range});
+    assert.equal(r.code,416);
+    assert.equal(r.bytes.length,0);
+    assert.equal(r.headers['content-range'],'bytes */'+print.length);
+  }
+  const stale=await request('/coast.webp',cookie,undefined,{range:'bytes=0-1','if-range':'"different"'});
+  assert.equal(stale.code,200);
+  assert.ok(stale.bytes.length>2048);
   let strips=snap.album;
   for(let attempts=0;attempts<25&&strips.length<visible.length;attempts++){
     await delay(80);strips=(await request('/api/island',cookie)).data().album;
@@ -209,6 +246,9 @@ test('clean install, HTTPS, accounts, installed apps, camera permissions and res
   fungi.hidden = true;
   settings.apps.find(a=>a.id==='firefly').name='霁月';
   assert.equal((await request('/api/manage', cookie, settings)).code, 200);
+  for(const asset of [movie,'/coast.webp','/coast-night.webp','/stills.webp']){
+    assert.equal((await request(asset,cookie,undefined,{range:'bytes=0-1'})).code,404);
+  }
   const invite = (await request('/auth/invite', cookie, {})).data().code;
   const guest = await request('/auth/register', '', { name: 'guest', code: invite, pw });
   assert.equal(guest.code, 200);
