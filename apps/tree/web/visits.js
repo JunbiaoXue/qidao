@@ -1,6 +1,6 @@
 /* Life at branch scale. All text derived from the same daily state as the painting. */
 'use strict';
-window.TreeVisits=function({open,view,mode,branchPanel,replay,close,archive}){
+window.TreeVisits=function({open,lens,view,mode,branchPanel,replay,close,archive}){
  const $=id=>document.getElementById(id),cal=window.Yimu.cal;
  const lives=[
   ['食叶幼虫','嫩叶期','天气温和、叶片充足时，幼虫偶尔取食一片叶。当天受光叶量和养分收入会随之改变。','larva'],
@@ -18,9 +18,11 @@ window.TreeVisits=function({open,view,mode,branchPanel,replay,close,archive}){
     const date=record?' 最近一次季内首访在 '+cal(record.at).date+'。':'';
     const near=active&&v.perch&&key!=='moss'?'<button data-branch="'+v.perch+'">所在枝条 #'+v.perch+'</button>':'';
     const show=record?'<button data-visit="'+key+'">'+(live?'查看当日日影':'回到来访日')+'</button>':'';
-    return '<article class="row living"><div class="line"><b>'+name+'</b><span class="'+(active?'present':'')+'">'+status+'</span></div><time>'+period+'</time><p>'+description+date+'</p><div class="links">'+near+show+'</div></article>'
+    const looks=key==='bird'?'<button data-eyepiece="bulbul">近看白头鹎</button><button data-eyepiece="blackbird">近看乌鸫</button>':'<button data-eyepiece="'+key+'">手镜近看</button>';
+    return '<article class="row living"><div class="line"><b>'+name+'</b><span class="'+(active?'present':'')+'">'+status+'</span></div><time>'+period+'</time><p>'+description+date+'</p><div class="links">'+near+show+looks+'</div></article>'
   }).join('');
   open('树上居民','<p class="small">'+(live?'主树':'独立推演')+'　·　'+cal(v.at).date+'　·　按模拟日记录，图中位置为示意。</p>'+rows+'<p class="small">只列出当前时间线中最近保留的到访记录。</p>'+(live?'<button class="primary" id="findVisitor">去成年四季看访客</button>':''));
+  for(const el of document.querySelectorAll('[data-eyepiece]'))el.onclick=()=>{close();lens.open(el.dataset.eyepiece)};
   if(live)$('findVisitor').onclick=()=>{document.querySelector('[data-mode="canopy"]').click();visitors()};
   for(const el of document.querySelectorAll('[data-visit]'))el.onclick=()=>{const evt=v.events.find(e=>e.key.startsWith(el.dataset.visit+'-'));if(evt){if(!live)replay(evt);else archive(cal(evt.at).y,cal(evt.at).date)}};
   const branch=document.querySelector('[data-branch]');

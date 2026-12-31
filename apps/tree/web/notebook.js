@@ -1,7 +1,7 @@
 /* Daily plates and experiments intentionally have separate data flows.
  * This notebook reads the shared archive. Its forks live in memory only. */
 'use strict';
-window.TreeNotebook=function({open,close,main,compare}){
+window.TreeNotebook=function({open,close,main,compare,lens}){
  const $=id=>document.getElementById(id),all=sel=>Array.from(document.querySelectorAll(sel)),P=window.YimuPaint,E=window.Yimu,T=window.TreeTwins;
  const date=at=>E.cal(at).date.replaceAll('-','.'),clamp=(v,a,b)=>Math.max(a,Math.min(b,v)),hour=at=>new Date(at+28800000).toISOString().slice(11,16);
  const put=(id,v)=>{$(id).textContent=v};
@@ -85,14 +85,14 @@ window.TreeNotebook=function({open,close,main,compare}){
   $('content').innerHTML='<div class="notetop"><select id="plateYear" aria-label="日影年份">'+index.years.map(y=>'<option value="'+y+'" '+(y===index.year?'selected':'')+'>'+y+' 年</option>').join('')+'</select>'+angleButtons()+'</div>'+
    '<div class="windowwood"><canvas id="sheet" width="1470" height="615" aria-label="日影回放"></canvas><span id="sheetDate"></span></div>'+
    slider(0,list.length-1,locate===-1?list.length-1:locate)+'<p id="sheetState" role="status"></p>'+
-   '<div class="links"><button class="primary" id="showPast">与主树对照</button><button id="saveImage">下载这一帧</button></div>'+
+   '<div class="links"><button class="primary" id="showPast">与主树对照</button><button id="saveImage">下载这一帧</button><button id="archiveLens" hidden>枝头手镜</button></div>'+
    '<p class="small">全岛共享 · 共 '+index.count+' 日。'+label+'每个生长日的中午自动记录一次。跨设备回看时从当日状态重建画面，整段回放共用同一比例，种子单独放大。个人照片与手记仍留在原浏览器。</p>';
   $('plateYear').onchange=e=>archive(+e.target.value,null,angle);
   const cache=new Map();let current;
   async function frame(){
    const token=++job,item=list[+$('folio').value];
    put('counter',(+$('folio').value+1)+' / '+list.length);refreshArrows();
-   $('saveImage').disabled=$('showPast').disabled=true;
+   $('saveImage').disabled=$('showPast').disabled=true;$('archiveLens').hidden=true;
    put('sheetState','读取中…');radio('[data-shot]','shot',angle);
    try{
     const f=cache.get(item.tick)||await get('plate?tick='+item.tick);
@@ -102,10 +102,13 @@ window.TreeNotebook=function({open,close,main,compare}){
     if(!await draw($('sheet'),f,angle,camera,token))return;
     current=f;put('sheetDate',date(f.at)+'　'+hour(f.at)+' · '+f.stageLabel);
     put('sheetState','树高 '+f.height+' cm　·　根深 '+f.root.toFixed(2)+' cm　·　表层含水 '+f.water+'%'+(f.visitor?'　·　'+f.visitor+'来过':''));
+    $('archiveLens').hidden=!(f.visitor||f.moss>.12);
+    $('archiveLens').textContent='近看'+(f.visitor||'苔藓');
     $('saveImage').disabled=$('showPast').disabled=false
    }catch{if(token===job&&$('sheetState')){halt();put('sheetState','这一天暂时读取失败，重新选择日期即可重试。')}}
   }
   all('[data-shot]').forEach(b=>b.onclick=()=>{halt();angle=b.dataset.shot;frame()});
+  $('archiveLens').onclick=()=>{halt();if(current)lens.open(null,current)};
   $('saveImage').onclick=()=>{
     halt();if(!current)return;
     const a=document.createElement('a');a.href=$('sheet').toDataURL('image/jpeg',.94);

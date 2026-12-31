@@ -4,7 +4,12 @@
 <meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <meta name="theme-color" content="#f6f4e9"><title>一木 · 栖岛</title>
 <link rel="icon" href="leaf.svg"><link rel="stylesheet" href="style.css">
-<script defer src="engine.js"></script><script defer src="sky.js"></script><script defer src="tempo.js"></script><script defer src="shore.js"></script><script defer src="crown.js"></script><script defer src="roots.js"></script><script defer src="paint.js"></script><script defer src="twins.js"></script><script defer src="notebook.js"></script><script defer src="visits.js"></script><script defer src="app.js"></script>
+<link rel="stylesheet" href="branch-lens.css">
+<script defer src="engine.js"></script><script defer src="sky.js"></script><script defer src="tempo.js"></script><script defer src="shore.js"></script><script defer src="crown.js"></script><script defer src="roots.js"></script><script defer src="paint.js"></script><script defer src="twins.js"></script><script defer src="notebook.js"></script><script defer src="visits.js"></script>
+<script defer src="twig.js"></script><script defer src="leaf-diners.js"></script>
+<script defer src="songbird.js"></script><script defer src="pollinator.js"></script><script defer src="dewdrop.js"></script>
+<script defer src="resident-art.js"></script><script defer src="resident-record.js"></script><script defer src="branch-plate.js"></script>
+<script defer src="branch-lens.js"></script><script defer src="app.js"></script>
 </head>
 <body>
 <svg xmlns="http://www.w3.org/2000/svg" width="0" height="0" style="position:absolute" aria-hidden="true">
@@ -13,6 +18,7 @@
 <symbol id="speedIcon" viewBox="0 0 24 24"><path d="M3.1 17a10 10 0 1 1 17.8 0M12 12l5-5M5.3 10l1.2.4m11 0 1.2-.4M12 4v1.6"/><circle cx="12" cy="12" r="1.8"/><path d="M6 19h12"/></symbol>
 <symbol id="dial" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 6v6l4 2"/></symbol>
 <symbol id="expand" viewBox="0 0 24 24"><path d="M4 10V4h6m4 0h6v6M4 14v6h6m4 0h6v-6"/></symbol>
+<symbol id="glass" viewBox="0 0 24 24"><circle cx="10" cy="10" r="7"/><path d="m15 15 6 6m-14-11h6m-3-3v6"/></symbol>
 <symbol id="book" viewBox="0 0 24 24"><path d="M12 6c-3-2-6-2-10-2v15c4-1 7-1 10 1 3-2 6-2 10-1V4c-4 0-7 0-10 2v14"/></symbol>
 </svg>
 <header><div class="wrap mast"><a class="home" href="/"><svg><use href="#back"/></svg> 栖岛</a>
@@ -34,6 +40,7 @@
 <button id="honey" aria-label="叶柄旁有一滴蜜" hidden><i></i></button>
 <button id="tower" aria-label="岸边的灯塔"></button>
 <div id="pace" hidden><button id="resume" hidden>恢复 1×</button><button id="speed" aria-haspopup="dialog"><svg><use href="#speedIcon"/></svg><span id="ratio">生长倍速　1×</span><svg viewBox="0 0 20 20"><path d="m5 12 5-5 5 5"/></svg></button></div>
+<button id="lensHere" hidden><svg><use href="#glass"/></svg><span id="hereName"></span></button>
 <span id="clockMark" class="badge" hidden></span>
 </div>
 <div class="sceneBar">
@@ -64,6 +71,35 @@
 <footer><span>栖岛　/　一木　·　自然观察</span><button id="aboutFoot">数据与模拟说明 ↗</button></footer>
 </main>
 <dialog id="modal"><div class="dialogHead"><h2 id="modalTitle"></h2><button id="dismiss" aria-label="关闭">×</button></div><div id="content"></div></dialog>
+<dialog id="lens" aria-labelledby="lensHeading">
+<div class="lensHead">
+  <h2 id="lensHeading">枝头手镜</h2>
+  <div id="species" role="group" aria-label="选择树上居民"></div>
+  <button id="lensSave"><svg><use href="#camera"/></svg><span>保存图版</span></button>
+  <button id="lensX" aria-label="关闭手镜"><svg viewBox="0 0 24 24"><path d="M5 5L19 19M19 5 5 19"/></svg></button>
+</div>
+<div id="branchFrame">
+  <canvas id="branchGlass" width="1200" height="672" role="img" aria-label="枝头手镜"></canvas>
+  <span id="branchSource"></span>
+  <button id="overview" aria-label="放大画面"><svg><use href="#glass"/></svg></button>
+  <div id="lensView" role="group" aria-label="细节跟随"></div>
+</div>
+<div class="lensBar">
+  <button id="lensPlay" data-play="play" aria-label="播放动作"><svg viewBox="0 0 24 24">
+    <path class="pause" d="M9 5v14m6-14v14"/><path class="play" d="M6 4L19 12L6 20Z"/>
+    <path class="replay" d="M4 8a9 9 0 1 1-.6 7M4 2v6h6"/>
+  </svg></button>
+  <input id="lensSlider" aria-label="手镜时间" type="range" min="0" max="12" step=".01" value="0">
+  <span id="lensTime">0.00 s</span><button id="lensRate" title="切换动作慢放速度" aria-label="切换动作慢放速度">1×</button>
+</div>
+<div class="lensFoot">
+ <div class="lensStory">
+   <h3 id="branchCaption"></h3><div id="lensSteps" role="group" aria-label="定格动作"></div>
+ </div>
+ <p id="branchNote"></p>
+ <div class="lensSub"><span>动作示意　·　轻点放大，拖动画面</span><button id="lensLog">来访记录</button></div>
+</div>
+</dialog>
 <div id="toast" role="status" hidden></div>
 </body>
 </html>

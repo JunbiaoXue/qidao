@@ -136,6 +136,7 @@ window.QiMail=(()=>{
         const at=f.m.checkpoint||f.stamp;
         label.textContent=F.short(at);
         reel.href='#film/'+page.id+'/'+L.iso(f.stamp);
+        if(page.id==='tree')F.treeLink(live,f,page.open);
         stats.setAttribute('aria-label',F.label(at)+' 的数据');
         stats.replaceChildren(...L.readings(page.id,f.m).map(([heading,value])=>{
           const d=node('div');d.append(node('dt','',heading),node('dd','',value));return d;

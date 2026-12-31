@@ -1,0 +1,119 @@
+#lensHere {
+  position:absolute;left:16px;top:65px;z-index:2;gap:6px;
+  min-height:36px;padding:6px 14px;border-radius:24px;
+  color:#203e26;background:#fff5d5eb;
+  font-size:13px;font-weight:560;box-shadow:0 3px 14px #32250824;
+}
+#lensHere:hover {background:#fffef4}
+#lensHere svg {width:17px;height:17px}
+#lens {--glass:#0b291fc2;width:min(1080px,95vw,max(724px,calc((95dvh - 285px)*1.78)));
+  max-height:95dvh;overflow:auto;padding:0;border-radius:19px;
+  background:#f8f6ed;overscroll-behavior:contain;
+}
+#lens::backdrop {background:#061f1ad1;backdrop-filter:blur(7px)}
+.lensHead,#species,.lensBar,.lensSub,#lensView,.lensStory,#lensSteps {display:flex;align-items:center}
+.lensHead {gap:14px;padding:13px 17px 13px 24px;justify-content:space-between}
+.lensHead h2 {margin:0;font-size:23px;white-space:nowrap;letter-spacing:.04em}
+#species {gap:3px;margin-inline:auto;border-radius:24px;background:#e7eadf;padding:4px}
+#species button {position:relative;font-size:14px;min-height:32px;padding:4px 14px;border-radius:22px;font-weight:530}
+#species button:hover,#lensSteps button:hover,#lensX:hover {background:#d8dfcb}
+#species [aria-pressed=true],#lensSteps [aria-pressed=true] {color:white;background:var(--green)}
+#species .onTree::after {content:"";width:6px;height:6px;background:#ac5830;position:absolute;top:5px;right:6px;border-radius:50%}
+#species .onTree[aria-pressed=true]::after {background:#ffe195}
+#lensSave {font-size:14px;color:#125546;min-height:38px;font-weight:540}
+#lensSave:hover,#lensLog:hover {color:var(--rust)}
+#lensX {width:36px;height:36px;background:#e8e8dc;border-radius:50%;flex:none}
+#branchFrame {position:relative;aspect-ratio:1000/560;background:#284638;overflow:hidden;isolation:isolate}
+#branchGlass {object-fit:fill;cursor:zoom-in;touch-action:pan-y}
+#branchFrame[data-zoomed=true] #branchGlass {cursor:grab;touch-action:none}
+#branchFrame[data-zoomed=true] #branchGlass:active {cursor:grabbing}
+#branchSource,#overview,#lensView {position:absolute;z-index:1;color:#fffef5;background:var(--glass);border-radius:24px;backdrop-filter:blur(12px);box-shadow:0 2px 12px #10221012;border:1px solid #fff9d63d}
+#branchSource {top:16px;left:18px;pointer-events:none;padding:5px 13px;font-size:13px}
+#overview {width:37px;height:37px;top:14px;right:18px}
+#overview:hover {background:#072920}
+#overview svg {width:19px;height:19px}
+#branchFrame[data-zoomed=true] #overview svg {display:none}
+#branchFrame[data-zoomed=true] #overview::after {content:"−";font:22px/1 system-ui}
+#lensView {bottom:16px;left:50%;transform:translateX(-50%);padding:4px;gap:2px}
+#lensView button {font-size:14px;min-height:33px;padding:4px 17px;border-radius:24px}
+#lensView button:hover,.lensBar button:hover {background:#ffffff28;color:#fffdeb}
+#lensX:hover,#species button:hover {color:var(--green)}
+#species button[aria-pressed=true]:hover {background:#14513f;color:#fff}
+#lensView button[aria-pressed=true] {background:#f5f5df;color:#123a29}
+.lensBar {padding:5px 18px;gap:14px;background:#15392f;color:#f6f6d9;font-size:14px;font-variant-numeric:tabular-nums}
+#lensSlider {accent-color:#e9ce86;flex:1;min-height:36px}
+#lensPlay,.lensBar #lensRate {width:40px;height:38px;border-radius:20px;flex:none}
+#lensPlay svg {width:22px;height:22px}
+#lensPlay path {display:none}
+#lensPlay[data-play="play"] .play {display:block;fill:currentColor}
+#lensPlay[data-play="pause"] .pause {display:block;stroke-width:3.5}
+#lensPlay[data-play="replay"] .replay {display:block;stroke-width:2}
+#lensTime {width:54px;flex:none;text-align:right}
+.lensBar #lensRate {width:55px;font-weight:570}
+.lensFoot {padding:17px 24px 14px}
+.lensStory,.lensSub {justify-content:space-between;gap:12px}
+.lensStory h3 {font:650 23px/1.35 var(--serif);margin:0}
+#lensSteps {gap:8px}
+#lensSteps button {font-size:14px;background:#e7ebdf;color:#174936;border-radius:9px;padding:4px 12px;min-height:34px}
+#lensSteps button span {font:italic 15px/1 Georgia,serif;color:#9c5124}
+#lensSteps button[aria-pressed=true] {color:#ffffed;background:#184c3f}
+#lensSteps button[aria-pressed=true] span {color:#f7d477}
+#branchNote {margin:9px 0 6px;line-height:1.7;font-size:14px}
+.lensSub {font-size:12px;color:#697464}
+#lensLog {font-size:14px;color:var(--green);font-weight:540;min-height:32px}
+#lensLog::after {content:"→"}
+@media(max-height:760px) and (min-width:731px) {
+  .lensHead {padding-block:8px}
+  .lensFoot {padding-block:12px 9px}
+  #branchNote {margin-block:5px 2px}
+}
+@media(max-width:860px) {
+  #lens {width:min(724px,96vw)}
+  .lensHead {padding:12px 14px;gap:11px}
+  #species button {padding:3px 12px;font-size:13px}
+  .lensHead h2 {font-size:20px}
+  #lensSteps {gap:6px}
+  .lensFoot {padding:15px 18px 12px}
+}
+@media(max-width:730px){
+  .lensHead {flex-wrap:wrap;gap:6px 15px}
+  #lensSave {margin-left:auto}
+  #species {width:100%;order:4;padding:3px;gap:1px;justify-content:space-evenly}
+  #species button {padding:5px 8px;min-height:35px;flex:auto}
+  .lensStory {align-items:flex-start;flex-direction:column;gap:9px}
+  .lensStory h3 {font-size:21px}
+  #branchSource {top:10px;left:10px;font-size:12px;padding:5px 10px}
+  #overview {top:9px;right:10px;width:33px;height:33px}
+  #lensView {bottom:10px;padding:3px}
+  #lensView button {min-height:34px;padding:4px 14px}
+  #branchFrame {aspect-ratio:1.48}
+}
+@media(max-width:540px) {
+  #lens {border-radius:16px;max-height:96dvh}
+  #lensHere {top:53px;left:9px;min-height:34px;font-size:12px;padding:5px 10px;gap:4px}
+  #branchFrame {aspect-ratio:1.2}
+  .lensBar {padding:4px 8px;gap:6px;font-size:13px}
+  #lensTime {width:50px}
+  .lensFoot {padding:15px 14px 9px}
+  #lensSteps {width:100%;gap:7px}
+  #lensSteps button {flex:1;padding:6px 8px;min-height:38px}
+  #branchNote {line-height:1.64;font-size:13px}
+  .lensSub {font-size:11px;gap:4px}
+  #lensLog {min-height:39px;font-size:13px}
+}
+@media(max-width:380px) {
+  #species button {font-size:12px;padding:5px 6px}
+  #species .onTree::after {width:4px;height:4px;right:4px}
+  #branchSource {font-size:11px;padding:5px 7px}
+  #lensView button {font-size:13px;padding-inline:12px}
+}
+@media(orientation:landscape) and (max-height:600px) {
+  #lens {width:min(700px,96vw)}
+  #branchFrame {aspect-ratio:2}
+  .lensHead {padding-block:6px}
+  .lensFoot {padding-top:9px}
+}
+@media(pointer:coarse){
+  #lensPlay,.lensBar #lensRate,#lensX,#lensLog {min-height:41px;min-width:41px}
+  #lensHere,#lensView button,#species button {min-height:38px}
+}
