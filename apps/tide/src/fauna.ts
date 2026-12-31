@@ -144,7 +144,12 @@ function sculpture(k:number){
   for(let i=0;i<42;i++){
    const a=i*2.399963,r=.419*sqrt(i/42),x=r*cos(a),z=r*sin(a)*.79
    const y=.155+.098*cos(i*31.1)-r*.154+.113*(z<0?1:0)
-   pipe(12,0xff9383,[[x*.6,-.16,z*.49],[x*.79,-.058,z*.94],[x+.022*sin(i),y*.68,z],[x,y,z]],u=>.017+.014*sin(PI*u)+.015*Math.exp(-((u-.887)**2)*176)-.016*u**14,0,10,5)
+   pipe(12,0xff9383,[[x*.6,-.16,z*.49],[x*.79,-.058,z*.94],[x+.022*sin(i),y*.68,z],[x,y,z]],u=>{
+    const bud=.030+.003*cos(i*12.1)
+    if(u>.88)return .0005+bud*sqrt(Math.max(0,1-((u-.88)/.12)**2))
+    const lift=T.MathUtils.smoothstep(u,.75,.88)
+    return (.013+.008*sin(PI*u)+.001*cos(i*31.1))*(1-lift)+bud*lift
+   },0,24,10)
   }
  }else{
   for(let j=0;j<42;j++){
@@ -195,7 +200,7 @@ void main(){
   p.x+=.049*u*cos(beat+12.*p.x);
   p.y+=.043*u*max(0.,sin(beat+11.*p.x));
  }else if(m==11)p.y+=.081*u*u*sin(2.6*t+5.*p.z+4.*u);
- else if(m==12){p.x+=u*(.07*sin(t*1.5+p.z*4.+u*1.8)+.028*cos(beat+12.*p.x+3.*u));p.y+=.026*u*sin(beat+p.x*5.);}
+ else if(m==12){float s=smoothstep(0.,.898,u);p.x+=s*(.062*sin(t*1.5+p.z*4.+u*1.8)+.014*cos(beat+12.*p.x+3.*u));p.y+=.026*s*sin(beat+p.x*5.);}
  else if(m==13){p.y+=.078*sin(beat+17.*p.z);p.x+=.052*cos(beat+8.*p.y);}
  else if(kind==12)p.y*=1.+.043*cos(beat);
  N=normalMatrix*normalLocal;
@@ -262,7 +267,10 @@ void main(){
  }else if(kind==16&&m==12){
   c=mix(vec3(.52,.127,.208),C,u);
   if(seed>.45)c=mix(vec3(.05,.312,.318),vec3(.35,.92,.71),u);
-  c=mix(c,vec3(1.,.886,.628),smoothstep(.75,.94,u));
+  float rib=.036*cos(12.*v*6.283+sin(7.*u))+.034*w;
+  c+=rib*sin(u*3.142);
+  c=mix(c,vec3(1.,.886,.628),smoothstep(.737,.964,u)*.85);
+  c+=vec3(.22,.219,.184)*smoothstep(.89,.98,u);
  }else if(kind==17){
   gl_FragColor=vec4(mix(vec3(.439,.787,.826),C,glow),.36+.56*glow);return;
  }
