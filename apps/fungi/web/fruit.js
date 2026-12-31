@@ -14,8 +14,8 @@
     {top:['#ffe2c6','#f4a599','#cc5d75','#923a62','#672c47'],edge:'#ffb7ae',rim:'#ffe3c8',
       shadow:'#5b1a3b',spleen:'#983852',fold:['#682a46','#ae4d64','#de9193','#ffd9b2'],stipe:['#93485a','#f1cbbe','#fff3dc','#e7b7ad','#c2797b','#6b3345']}
   ];
-  const cache=new Map(),scale=3,L=-92,T=-170,W=184,H=180;
-  function bake(c,seed,kind,age,day,wet){
+  const cache=new Map(),L=-92,T=-170,W=184,H=180;
+  function anatomy(seed,kind,age){
     const pal=type[kind]||type[0],random=rng(Math.imul(seed^0x834a,257));
     const heightScale=.968+random()*.072;
     const spread=smooth(.17,.515,age),young=smooth(0,.435,age),old=smooth(.79,.996,age);
@@ -27,6 +27,12 @@
     const gill=(.42+spread*(11+random()*6))*(1-.3*old);
     const asym=(random()-.5)*.24,baseSeed=random()*TAU;
     const width=(1.9+young*4.2+1*smooth(0,.14,age))*(1-.18*old);
+    return {pal,random,spread,young,old,stem,bend,lean,tilt,radius,crown,gill,asym,baseSeed,width};
+  }
+  function bake(c,seed,kind,shape,day,wet,density){
+    const {pal,random,spread,young,old,stem,bend,lean,tilt,radius,crown,gill,asym,baseSeed,width}=shape;
+    const fine=density>6;
+    const grain=rng(seed^0x29afefc1);
     const center=f=>lean*f+sin(f*PI)*(.5*young*bend)+.8*young*sin(2*PI*f+baseSeed)*sin(PI*f);
     const thick=f=>width*(.86+.69*(1-f)**5+.33*f**4+.059*sin(6*f+baseSeed));
     const paint=color=>{c.fillStyle=color;c.fill()};
@@ -48,7 +54,7 @@
       return [r*radius*cos(a),sin(a)*gill+(uneven(a)*1.36+.021*sin(4*a+baseSeed)+old*.092*sin(7*a+randPhase))*radius]
     }
     function rimPath(){
-      c.beginPath();for(let i=0;i<=220;i++){const [x,y]=rim(i*TAU/220);i?to(x,y):c.moveTo(x,y)}c.closePath()
+      const n=fine?900:220;c.beginPath();for(let i=0;i<=n;i++){const [x,y]=rim(i*TAU/n);i?to(x,y):c.moveTo(x,y)}c.closePath()
     }
     function dew(x,y,r,s=1){
       c.save();c.translate(x,y);c.scale(r,r*s);
@@ -80,6 +86,15 @@
       line(pal.shadow+(j%2?'77':'b0'),.46+.43*abs(near));
       path(x0+.13,y0+.19);c.quadraticCurveTo(dx-.26,dy+.69,x-.23,y+.14);
       line(pal.rim+(j%3?'9a':'df'),.24+.24*abs(near));
+      if(fine){
+        // Fine, split crests along the sunlit side of each folded gill.
+        path(x0+.14,y0+.22);c.quadraticCurveTo(dx-.27,dy+.72,x-.24,y+.18);
+        line(pal.rim+'8f',.063+grain()*.06);
+        const u=.5+grain()*.32;
+        path(mix(mix(x0,dx,u),mix(dx,x,u),u),mix(mix(y0,dy,u),mix(dy,y,u),u));
+        c.quadraticCurveTo(mix(dx,x,u)-.33*near,mix(dy,y,u)+.53*cos(a),x-.58*near,y+.7*cos(a));
+        line(pal.shadow+'76',.04+grain()*.092)
+      }
       if(j%4===2){
         path(dx*.29+x*.71,dy*.29+y*.71);c.lineTo(x-.9*near,y-.22);
         line(pal.rim+'95',.23)
@@ -90,19 +105,21 @@
     rimPath();line(pal.rim+'b5',.78);
     c.restore();
     function stemPoint(f,p){return [center(f)+thick(f)*p,-stem*f]}
+    const stalkSteps=fine?192:48;
     function stalk(){
       path(...stemPoint(0,-1));
-      for(let j=1;j<=48;j++)to(...stemPoint(j/48,-1));
+      for(let j=1;j<=stalkSteps;j++)to(...stemPoint(j/stalkSteps,-1));
       c.quadraticCurveTo(lean,-stem-min(gill*.45,3.2),...stemPoint(1,1));
-      for(let j=47;j>=0;j--)to(...stemPoint(j/48,1));
+      for(let j=stalkSteps-1;j>=0;j--)to(...stemPoint(j/stalkSteps,1));
       c.quadraticCurveTo(.2,2.1,...stemPoint(0,-1));
       c.closePath()
     }
     // Stipe, with fine longitudinal fibrils following its bend.
     stalk();paint(pal.stipe[1]);c.save();c.clip();
     c.fillStyle=pal.shadow;c.fillRect(lean-18,-stem-5,36,6);
-    for(let j=0;j<=64;j++){
-      const v=j/64,u=(j+1.4)/64,w=thick(v),cx=center(v);
+    const bands=fine?224:64;
+    for(let j=0;j<=bands;j++){
+      const v=j/bands,u=(j+1.4)/bands,w=thick(v),cx=center(v);
       path(...stemPoint(v,-1.1));to(...stemPoint(u,-1.1));to(...stemPoint(u,1.1));to(...stemPoint(v,1.1));
       paint(linear(cx-w,-stem*v,cx+w,-stem*v,...pal.stipe))
     }
@@ -111,6 +128,14 @@
       path(...stemPoint(a,k));
       for(let m=1;m<=7;m++)to(...stemPoint(a+len*m/7,k+(.01+random()*.013)*sin(m*.78+j)));
       line(j%3===0?pal.shadow+'51':'#fffee966',.09+random()*.31)
+    }
+    if(fine){
+      for(let i=0;i<360;i++){
+        const z=grain()*1.96-.98,a=grain(),len=min(1-a,.012+grain()**3*.22);
+        path(...stemPoint(a,z));
+        for(let j=1;j<=5;j++)to(...stemPoint(a+len*j/5,z+.009*sin(i+j*.65)));
+        line(i%3?pal.shadow+'2e':'#fff8c768',.018+.047*grain())
+      }
     }
     c.fillStyle=linear(0,0,0,-stem,'#3b271be6','#401b0b19','#fff4b200',pal.shadow+'26',pal.shadow+'89',pal.shadow+'ed');
     c.fillRect(-60,-stem-3,120,stem+8);
@@ -135,10 +160,11 @@
       const p=shape+(kind===2?.12:.047)*spread*Math.exp(-35*v*v)+old*.16*sin(v*8)*shape;
       return [radius*f,-crown*p]
     }
+    const slices=fine?360:90,lobes=fine?450:122;
     function bell(){
       path(...rim(PI));
-      for(let i=1;i<=90;i++)to(...profile(-1+i/45));
-      for(let i=0;i<=122;i++)to(...rim(-PI*i/122));
+      for(let i=1;i<=slices;i++)to(...profile(-1+2*i/slices));
+      for(let i=0;i<=lobes;i++)to(...rim(-PI*i/lobes));
       c.closePath()
     }
     bell();paint(linear(-radius*.85,-crown*.75,radius*.74,-crown*.04,...pal.top));
@@ -155,6 +181,17 @@
       const xx=mix(mix(ax,bx,u),mix(bx,x,u),u),yy=mix(mix(ay,by,u),mix(by,y,u),u);
       path(xx,yy);c.quadraticCurveTo(mix(bx,x,u),mix(by,y,u),x,y);
       line(i%2?pal.shadow+'32':pal.rim+'52',(.11+.58*random())*(.2+.8*young));
+    }
+    if(fine){
+      // A second, independent seed keeps veil flakes and drops fixed across zoom levels.
+      for(let i=0;i<630;i++){
+        const a=-PI*grain(),[x,y]=rim(a),u=grain(),v=grain()*.19*(1-u)+u;
+        const pt=p=>[mix(mix(asym*radius,x*.72,p),mix(x*.72,x,p),p),
+          mix(mix(-crown,-crown*.57,p),mix(-crown*.57,y,p),p)];
+        const start=pt(u),end=pt(v),mid=pt(.5*(u+v));
+        path(...start);c.quadraticCurveTo(mid[0]+grain()*.21,mid[1],...end);
+        line(i%2?pal.shadow+'24':pal.rim+'4c',.02+grain()*.044);
+      }
     }
     // Fine cap cuticle and scattered small fragments of the veil.
     for(let j=0;j<840;j++){
@@ -175,9 +212,10 @@
       if(j<1+wet*8)dew(x,y,size,oval)
     }
     c.restore();
-    path(...rim(0));for(let j=1;j<=122;j++)to(...rim(-PI*j/122));
+    path(...rim(0));for(let j=1;j<=lobes;j++)to(...rim(-PI*j/lobes));
     line(pal.top[4]+'8c',1.6);line(pal.rim,.87);
-    path(...profile(-.98));for(let j=1;j<=53;j++)to(...profile(-.98+j*.023));
+    const n=fine?212:53;
+    path(...profile(-.98));for(let j=1;j<=n;j++)to(...profile(-.98+(53/n)*j*.023));
     line(pal.top[0]+'9e',.62);
     if(wet>.26&&young>.2){
       const [x,y]=rim(seed%2?.25:2.89);dew(x,y+1.58,1.48,1.54)
@@ -200,35 +238,102 @@
     c.fillStyle=linear(0,-3,0,3,'#00000000','#00000062','#000000fe');
     c.fillRect(-25,-3,50,9);
   }
-  function sprite(c,seed,kind,age,day,wet,variant){
-    const key=seed+':'+kind+':'+variant;
+  // Compute an unrotated crop in local units. Include the full angular sweep so the
+  // cache stays valid while this fruit rocks about its point of attachment.
+  function crop(view,f,shape,variant){
+    const {stem,lean,gill,radius,tilt,crown}=shape;
+    const ratio=1/f.scale,padX=2.7,padY=1.6;
+    let x=(view.x-f.x)*ratio-padX,y=(view.y-f.y)*ratio-padY;
+    let right=x+view.w*ratio+2*padX,bottom=y+view.h*ratio+2*padY;
+    if(view.split&&Number.isFinite(view.cut)){
+      if(variant==='fork')x+=view.w*view.cut*ratio;
+      else right-=view.w*(1-view.cut)*ratio
+    }
+    const rise=abs(sin(tilt)),r=radius*1.08+3;
+    // Bound the tilted cap and stem separately. A stem close-up need not
+    // allocate the full width of an umbrella above the viewport.
+    const edgeY=gill+radius*.18+5,extent=max(1.32*crown,edgeY);
+    const side=r+rise*extent;
+    const head=y<=-stem+edgeY+r*rise && bottom>=-stem-extent-r*rise &&
+      right>=lean-side && x<=lean+side;
+    const stalk=bottom>=-stem-5 && y<=10 && right>=-32 && x<=32;
+    if(!head&&!stalk)return;
+    x=max(x,L,head?min(lean-side,-32):-32);
+    right=min(right,L+W,head?max(lean+side,32):32);
+    y=max(y,T,head?-stem-extent-r*rise:-stem-5);
+    bottom=min(bottom,T+H);
+    if(x<right&&y<bottom)return {x,y,right,bottom}
+  }
+  // Keep the backing stores bounded even at high device pixel ratios.
+  const MAX_PIXELS=14000000,MAX_IMAGE=5300000;
+  let pixels=0;
+  function evict(key){
+    const cell=cache.get(key);
+    pixels-=cell.img.width*cell.img.height;
+    cell.img.width=cell.img.height=1;
+    cache.delete(key)
+  }
+  function sprite(c,spec,seed,kind,age,day,wet){
+    const {view,fruit:f,variant}=spec,key=seed+':'+kind+':'+variant;
     const stage=age>=.52&&age<.79?.6:Math.round(age*180)/180;
     const light=Math.round(day*14)/14,rain=Math.round(wet*6)/6;
     const stamp=[stage,light,rain].join(',');
+    const native=view&&f?view.px*f.scale:0;
     let cell=cache.get(key);
-    if(cell?.stamp===stamp)return cell.img;
-    if(!cell){
-      const w=Math.round(W*scale),h=Math.round(H*scale);
-      const img=typeof document!=='undefined'?document.createElement('canvas'):new c.canvas.constructor(w,h);
-      img.width=w;img.height=h;
-      cell={img};
-      if(cache.size>=24)cache.delete(cache.keys().next().value);
-      cache.set(key,cell)
+    const shape=anatomy(seed,kind,stage);
+    const box=native>0?crop(view,f,shape,variant):{x:L,y:T,right:L+W,bottom:T+H};
+    if(!box)return;
+    const {x,y,right,bottom}=box;
+    const density=max(3,native);
+    if(cell&&cell.stamp===stamp&&cell.x<=x&&cell.y<=y&&cell.right>=right-1e-6&&cell.bottom>=bottom-1e-6 &&
+        (cell.target===density||view?.moving&&cell.density>=density*.32)){
+      cell.frame=view;cache.delete(key);cache.set(key,cell);
+      return cell
     }
-    const b=cell.img.getContext('2d');
-    b.clearRect(0,0,cell.img.width,cell.img.height);
-    b.save();b.scale(scale,scale);b.translate(-L,-T);
-    bake(b,seed,kind,stage,light,rain);
-    b.restore();cell.stamp=stamp;return cell.img
+    const quality=view?.moving?max(3,density*.45):density;
+    const full=quality<=3;
+    const margin=full?Infinity:max(.8,76/quality);
+    const left=max(L,x-margin),top=max(T,y-margin);
+    const w=min(L+W,right+margin)-left,h=min(T+H,bottom+margin)-top;
+    // If several large caps overlap, keep the already painted ones cached
+    // rather than continually evicting them in the next animation frame.
+    let budget=MAX_PIXELS-600000;
+    for(const v of cache.values())if(view&&v!==cell&&v.frame===view)budget-=v.img.width*v.img.height;
+    const limit=min(MAX_IMAGE,max(240000,budget));
+    const scale=min(quality,4095/max(w,h),sqrt(limit/(w*h)));
+    const pw=Math.ceil(w*scale),ph=Math.ceil(h*scale);
+    if(cell){
+      pixels-=cell.img.width*cell.img.height;
+      cache.delete(key)
+    }
+    while(pixels+pw*ph>MAX_PIXELS||cache.size>=24)evict(cache.keys().next().value);
+    const img=cell?.img || (typeof document!=='undefined'?document.createElement('canvas'):new c.canvas.constructor(pw,ph));
+    if(img.width!==pw||img.height!==ph){
+      // Shrink before growing the other axis when panning from a wide to a tall crop.
+      if(pw>img.width)img.height=ph;
+      img.width=pw;
+      if(img.height!==ph)img.height=ph
+    }
+    const b=img.getContext('2d');
+    b.clearRect(0,0,pw,ph);
+    b.save();b.scale(scale,scale);b.translate(-left,-top);
+    bake(b,seed,kind,shape,light,rain,scale);
+    b.restore();
+    pixels+=pw*ph;
+    cell={img,stamp,frame:view,target:quality,density:scale,x:left,y:top,w:pw/scale,h:ph/scale,
+      right:left+w,bottom:top+h};
+    cache.set(key,cell);
+    return cell
   }
   root.paintCap=function paintCap(c,spec){
     const {kind=0,seed=1,t=0}=spec,age=clamp(spec.age??.6),day=clamp(spec.light??1),wet=clamp(spec.rain||0);
     if(age>=1)return;
-    const img=sprite(c,seed,kind,age,day,wet,spec.variant);
+    const cell=sprite(c,spec,seed,kind,age,day,wet);
+    if(!cell)return;
     c.save();
     c.globalAlpha*=1-smooth(.935,1,age);
     c.rotate((.004+.008*wet)*sin(.9*t+seed)+.003*cos(1.8*t+seed*.39));
-    c.drawImage(img,L,T,W,H);
+    c.drawImage(cell.img,cell.x,cell.y,cell.w,cell.h);
     c.restore()
   };
 })(typeof window==='undefined'?globalThis:window);
