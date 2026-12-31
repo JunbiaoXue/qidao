@@ -109,7 +109,13 @@ window.QiMail=(()=>{
       const pair=period.year&&!period.eve&&documentData.from<QiEdition.midnight(period.year)&&documentData.to>=QiEdition.midnight(period.year);
       const stamps=route(pair?'翻开零点的两版邮票':'看这一刻的纪念邮票','#post/'+(pair?period.year:documentData.to),'pt-open');
       stamps.prepend(F.glyph('mail',16));stamps.append(F.glyph('arrow',16));
-      leaf.append(print,stamps);
+      leaf.append(print);
+      if(pair&&names.firefly&&QiTrace.newYear(period.year,album)){
+        const links=node('div','fg-enclosure');
+        const fire=route('零点的萤火','#flash/'+period.year,'pt-open');
+        fire.prepend(F.glyph('clock',16));fire.append(F.glyph('arrow',16));
+        links.append(stamps,fire);leaf.append(links)
+      }else leaf.append(stamps);
       const tag=node('div','postdate');
       const signed=node('div','postscript');
       tag.append(node('span','','寄给回岛的你'),node('time','',L.iso(documentData.to).replaceAll('-','.')));

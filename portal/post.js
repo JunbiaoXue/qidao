@@ -297,6 +297,7 @@ globalThis.QiPost=(()=>{
       grid.replaceChildren();main.replaceChildren(grid);
       detail.textContent='正在核对留影时间…';status.replaceChildren();
       nav.replaceChildren(route('读岛信',spec.year?'#letter/'+spec.year:'#letter'),route('选一张留影','#film'));
+      if(spec.year&&QiTrace.newYear(spec.year,cameras))nav.prepend(route('零点的萤火','#flash/'+spec.year));
       try{
         const data=(!force&&editions.get(spec.key))||await collect(spec);
         if(gone())return;

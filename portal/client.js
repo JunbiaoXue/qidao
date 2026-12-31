@@ -351,6 +351,7 @@ let signup=false;
 function welcomeText(){
  const route=location.hash.slice(1).split('/')[0];
  if(location.pathname.startsWith('/apps/'))return '登录后继续打开刚才的应用。';
+ if(route==='flash')return '登录后就可以沿着光迹，回到芦苇湾的那一闪。';
  if(route==='cape')return '登录后就可以登上灯塔，俯瞰海峡。';
  if(route==='screen')return '登录后观看栖岛短片《微光之间》。';
  if(route==='post')return '登录后就可以看这版栖岛纪念邮票。';
@@ -1160,7 +1161,7 @@ function openCape(root,context,place,light,take){
 function render(activate=true){
  if(!started||ended)return;
  const [page,p1,p2,p3]=location.hash.slice(1).split('/');
- const inBook=['story','journal','trail'].includes(page),inside=inBook||['following','archive','labs','film','letter','notes','screen','post','cape'].includes(page);
+ const inBook=['story','journal','trail'].includes(page),inside=inBook||['following','archive','labs','film','letter','notes','screen','post','cape','flash'].includes(page);
  leavePage();leavePage=()=>{};
  nextStory=choose(records);updateBadge();
  for(const [a,current] of [[$('book'),inBook],[$('pins'),page==='following'],[$('films'),page==='film']]){if(current)a.setAttribute('aria-current','page');else a.removeAttribute('aria-current')}
@@ -1179,6 +1180,7 @@ function render(activate=true){
   const id=p1||album.find(w=>w.id===nextStory?.app)?.id||album[0].id;
   leavePage=QiFilm.render($('shelf'),context,id,p2);
  }
+ if(page==='flash')leavePage=QiTrace.open($('shelf'),context,p1,p2,p3);
  if(page==='cape')leavePage=openCape($('shelf'),context,p1,p2,p3);
  if(page==='screen')leavePage=QiScreen.open($('shelf'),context,p1);
  if(page==='post')leavePage=QiPost.render($('shelf'),context,p1,p2);
@@ -1222,7 +1224,7 @@ for(const b of $('view').children)b.onclick=async()=>{
 };
 function paint(d){
  const changed=d.revision!==revision||apps.length!==d.apps.length||apps.some((a,i)=>a.id!==d.apps[i]?.id);
- const hold=latest&&!changed&&/^#(archive|film|letter|notes|screen|post|cape)(\/|$)/.test(location.hash)&&!$('shelf').hidden;
+ const hold=latest&&!changed&&/^#(archive|film|letter|notes|screen|post|cape|flash)(\/|$)/.test(location.hash)&&!$('shelf').hidden;
  if(changed)setApps(d);
  $('films').hidden=!d.album?.length;
  $('maildoor').hidden=!d.album?.length;
