@@ -12,7 +12,7 @@ h=h.replace(/<script defer src="([a-z]+\.js)"><\/script>/g,(_,f)=>{
    s=s.replace(/async function sync\(\)\{/,'const zero=Date.now();\nasync function sync(){')
    .replace(/const r=await fetch\('api\/state'[\s\S]*?const state=await r\.json\(\),first=/,
    'const delta=Math.max(0,Date.now()-zero),tick=203+Math.floor(delta/G.STEP);\n   const state={...G.frame(tick),tick,initial:203,portion:(delta%G.STEP)/G.STEP,step:G.STEP},first=')
-   .replace('主世界 · 30×','离线 · 30×').replace('栖岛    /    林下观察站','离线版    /    林下观察站')
+   .replace('主世界 · 时间 30 倍速','离线 · 时间 30 倍速').replace('栖岛    /    林下观察站','离线版    /    林下观察站')
    .replace('首块从落孢预演到第 9 天 11:00，之后按共同的时钟推进。','离线版每次打开都从第 9 天 11:00 开始，只在本次打开期间推进，进度与栖岛相互独立。')
    .replace('连接中断，暂时保留上次的画面。','暂时保留上次的画面。')
    .replace("if(q.has('moment')||q.has('lab')||q.has('archive'))history.replaceState(null,'',location.pathname)",'');
