@@ -149,7 +149,7 @@ window.QiFilm=(()=>{
     if(metricsOnly)q.set('metrics','1');
     const timeout=AbortSignal.timeout(18000);
     const r=await fetch('/api/island/film?'+q,{cache:'no-store',signal:signal?AbortSignal.any([timeout,signal]):timeout});
-    if(r.status===401)location.replace('/');
+    if(r.status===401)location.reload();
     if(!r.ok)throw Error('Film unavailable');
     return r.json();
   }

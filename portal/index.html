@@ -12,6 +12,7 @@
 <script defer src="/plates.js"></script><script defer src="/film.js"></script>
 <link rel="stylesheet" href="/mail.css">
 <script defer src="/letters.js"></script><script defer src="/postage.js"></script><script defer src="/mail.js"></script>
+<script defer src="/atlas.js"></script>
 <script defer src="/home.js"></script><script defer src="/portal.js"></script>
 </head>
 <body>
@@ -36,37 +37,21 @@
 <div id="loading" role="status">正在连接门户…</div>
 <section id="gateway" hidden>
 <div id="island" aria-hidden="true">
-<svg viewBox="0 0 520 530" preserveAspectRatio="xMidYMid slice">
-<defs>
-<linearGradient id="sky" x2="0" y2="1"><stop stop-color="#0a2634"/><stop offset=".63" stop-color="#4d9b99"/><stop offset=".78" stop-color="#eed0a4"/><stop offset="1" stop-color="#326574"/></linearGradient>
-<linearGradient id="water" x2="0" y2="1"><stop stop-color="#397782"/><stop offset="1" stop-color="#081c28"/></linearGradient>
-<radialGradient id="halo"><stop stop-color="#ffde9c" stop-opacity=".65"/><stop offset="1" stop-color="#ffd88f" stop-opacity="0"/></radialGradient>
-<linearGradient id="light"><stop stop-color="#fff7d2" stop-opacity=".62"/><stop offset="1" stop-color="#fff5c1" stop-opacity="0"/></linearGradient>
-</defs>
-<path fill="url(#sky)" d="M0 0h520v530H0z"/>
-<g fill="#d5ffff" opacity=".82" id="stars"></g>
-<circle cx="350" cy="200" r="144" fill="url(#halo)"/><circle cx="350" cy="200" r="49" fill="#ffe5ac"/>
-<g fill="none" stroke="#b9ede5" opacity=".15"><circle cx="350" cy="200" r="75"/><circle cx="350" cy="200" r="130"/><circle cx="350" cy="200" r="185"/></g>
-<path fill="#518d91" d="M0 251l51 16 57-8 43 23 50-9 52 28 70-40 48 10 60-30 41 13 48-25v123H0z"/>
-<path fill="#316774" d="M0 273l40 17 78 16 68-4 85 14 79-21 43 3 87-32 40 4v68H0z"/>
-<path fill="#174453" d="M0 290q120 4 240 56l170-32 110-32v91H0z"/>
-<path fill="url(#water)" d="M0 333h520v197H0z"/>
-<g id="ripples"></g>
-<path fill="#133946" d="M0 275l75 36 113 14 55 25 61 10H0z"/>
-<path fill="#0a2531" d="M0 307l60 14 60-28 45-6 43 9 37 39 35 16 14 14 40 9H0z"/>
-<path d="M138 296l7-80h18l8 80z" fill="#e8cdb3"/><path d="M153 216h10l8 80h-16Z" fill="#a7755b"/><path d="M134 295h40v6h-40zM140 215h28v7h-28zM141 198l13-12 13 12Z" fill="#102f39"/>
-<path d="M145 198h18v17h-18Z" fill="#ffeca8" stroke="#153643" stroke-width="3"/>
-<path d="M156 204l353-63v108l-353-40Z" fill="url(#light)"/>
-<path d="M245 142q9-2 15 7 3-10 14-13M282 157q6 0 9 5 1-6 8-9" fill="none" stroke="#173f4b" stroke-width="2.5" stroke-linecap="round"/>
-<path fill="#091e2a" d="M520 405l-93 29-73 7-137 57-58 32h361z"/>
-<path fill="#0b2631" d="M0 397l79 43 29 24 89 33 52 33H0Z"/>
-</svg></div>
+ <canvas id="welcomePrint" width="1536" height="1098"></canvas>
+ <div class="qt-caption"><span>栖岛　·　灯塔湾</span><time id="today"></time></div>
+</div>
 <div class="formbox">
-<h1 id="heading">欢迎回来</h1><p id="desc">登录后访问你的应用</p>
+<h1 id="heading">欢迎回岛</h1><p id="desc">登录栖岛自然观察站</p>
 <form id="account" method="post" action="/auth/login">
 <label for="user">用户名</label><input id="user" name="username" autocomplete="username" required minlength="3" maxlength="32" placeholder="输入用户名" autocapitalize="none" spellcheck="false">
-<label for="pass">密码</label><input id="pass" name="password" type="password" autocomplete="current-password" maxlength="128" required placeholder="输入密码">
-<div id="extra" hidden><label for="code">一次性邀请码</label><input id="code" maxlength="24" autocomplete="off" placeholder="输入 24 位邀请码"></div>
+<label for="pass">密码</label><div class="qt-key"><input id="pass" name="password" type="password" autocomplete="current-password" maxlength="128" required placeholder="输入密码">
+ <button type="button" id="reveal" aria-pressed="false" aria-label="显示密码" title="显示密码">
+  <svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round">
+   <path d="M2 12Q6 5 12 5T22 12Q18 19 12 19T2 12Z"/><circle cx="12" cy="12" r="3.2"/><path class="cross" d="M4 3L20 21"/>
+  </svg>
+ </button>
+</div>
+<div id="extra" hidden><label for="code">一次性邀请码</label><input id="code" maxlength="24" autocomplete="off" spellcheck="false" autocapitalize="none" placeholder="输入 24 位邀请码"></div>
 <div id="error" role="alert"></div><button class="primary" id="submit" type="submit">登录</button></form>
 <button id="mode" class="link">使用邀请码注册</button>
 </div></section>
@@ -82,9 +67,26 @@
     </div>
    </section>
    <section id="coast" hidden aria-label="沿岸漫游">
-    <div class="qi-map">
+    <div class="qi-map" id="mapPlate">
      <div id="panorama" class="qi-scene" aria-hidden="true"></div>
      <div class="qi-date" id="forecast"></div><div id="points"></div>
+     <div class="qt-palette" role="group" aria-label="沿岸风景">
+      <div class="qt-controls" id="coastLight" hidden>
+       <label title="只改变风景的光线">
+        <svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="4.1"/><path d="M12 2v3m0 14v3M2 12h3m14 0h3M5 5l2 2m10 10 2 2m0-14-2 2M7 17l-2 2"/></svg>
+        <select id="timeOfDay" aria-label="画面天色">
+         <option value="now">随天色</option><option value="day">晴昼</option><option value="dusk">晚霞</option>
+         <option value="night">月夜</option><option value="rain">夜雨</option>
+        </select>
+       </label>
+       <button id="printCoast" type="button" aria-label="保存沿岸全景" title="保存沿岸全景">
+        <svg viewBox="0 0 24 24"><path d="M9 4h6l2 3h3a2 2 0 0 1 2 2v9a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2V9a2 2 0 0 1 2-2h3Z"/><circle cx="12" cy="13" r="4"/></svg>
+       </button>
+      </div>
+      <button id="quietCoast" type="button" aria-label="收起路标，看看沿岸全景" title="收起路标，看看沿岸全景" aria-expanded="false" aria-controls="coastLight">
+       <svg viewBox="0 0 24 24"><path d="M2 12Q6 5 12 5T22 12Q18 19 12 19T2 12Z"/><circle cx="12" cy="12" r="3.25"/></svg><span>观景</span>
+      </button>
+     </div>
     </div>
     <div id="selected" class="qi-focus" aria-live="polite"></div>
    </section>

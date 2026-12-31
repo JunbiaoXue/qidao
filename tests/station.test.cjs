@@ -50,8 +50,8 @@ test('clean install, HTTPS, accounts, installed apps, camera permissions and res
   const code = execFileSync(process.execPath, [launcher, 'bootstrap'], { env, encoding: 'utf8' })
     .trim().split('\n').at(-1);
   assert.match(code, /^[a-f0-9]{24}$/);
-  function request(route, cookie = '', body) {
-    const headers = { cookie };
+  function request(route, cookie = '', body, extra = {}) {
+    const headers = { cookie, ...extra };
     if (body) Object.assign(headers, { origin, 'content-type': 'application/json', 'x-portal': '1' });
     return new Promise((resolve, reject) => {
       const req = https.request(origin + route, { ca, method: body ? 'POST' : 'GET',
@@ -90,6 +90,13 @@ test('clean install, HTTPS, accounts, installed apps, camera permissions and res
   }
   assert.equal((await request('/api/me')).code, 401);
   assert.equal((await request('/apps/fungi/api/state')).code, 401);
+  const nav = {'sec-fetch-dest':'document'};
+  const gate = await request('/apps/tide/?nest=417', '', undefined, nav);
+  assert.equal(gate.code,200);
+  assert.deepEqual(gate.bytes,fs.readFileSync(path.join(__dirname,'../portal/index.html')));
+  for (const url of ['/apps/firefly/api/state','/apps/ants/scene.js','/api/island']) {
+    assert.equal((await request(url,'',undefined,nav)).code,401,url);
+  }
   const pw = crypto.randomBytes(22).toString('hex');
   const registered = await request('/auth/register', '', { name: 'observer', code, pw });
   assert.equal(registered.code, 200);
@@ -97,13 +104,14 @@ test('clean install, HTTPS, accounts, installed apps, camera permissions and res
   assert.ok(cookie);
   const profile = (await request('/api/me', cookie)).data();
   assert.ok(profile.admin);
+  assert.equal((await request('/apps/tide/?nest=417',cookie,undefined,nav)).bytes.toString().includes('<title>游光 · 栖岛</title>'),true);
   assert.deepEqual(profile.apps.map(a => a.id), apps.filter(a => !a.hidden).map(a => a.id));
   const snap = (await request('/api/island', cookie)).data();
   const visible = apps.filter(a=>!a.hidden).map(a=>a.id);
   assert.equal(snap.worlds.length, visible.length);
   const film='/api/island/film?app=';
   assert.equal((await request(film+'ants')).code,401);
-  for (const asset of ['plates.js','film.js','home.js','film.css','home.css','bay.js','letters.js','mail.js','mail.css','postage.js']) {
+  for (const asset of ['plates.js','film.js','home.js','film.css','home.css','bay.js','letters.js','mail.js','mail.css','postage.js','atlas.js']) {
     const r=await request('/'+asset,cookie);
     assert.equal(r.code,200,asset);
     assert.deepEqual(r.bytes,fs.readFileSync(path.join(__dirname,'../portal',asset)));

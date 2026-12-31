@@ -257,7 +257,7 @@ window.QiMail=(()=>{
       try{
         const r=await fetch('/api/island/letter?from='+period.from+'&to='+period.to,
           {cache:'no-store',signal:AbortSignal.any([signal,AbortSignal.timeout(12000)])});
-        if(r.status===401)location.replace('/');
+        if(r.status===401)location.reload();
         if(!r.ok)throw Error('No letter');
         const data=await r.json();
         if(!destroyed)install(L.write(period,data));
