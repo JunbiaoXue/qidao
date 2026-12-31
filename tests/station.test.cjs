@@ -173,7 +173,15 @@ test('clean install, HTTPS, accounts, installed apps, camera permissions and res
   assert.equal(headers.headers['content-type'],'video/mp4');
   assert.match(headers.headers['cache-control'],/private/);
   assert.equal((await request(movie,'',undefined,{},'HEAD')).code,401);
-  for(const asset of [movie,'/coast.webp','/coast-night.webp','/stills.webp',surf]){
+  const third=['/burrow.mp4','/burrow.webp','/burrow-home.webp','/burrow-reel.webp'];
+  const young=fs.readFileSync(path.join(__dirname,'../portal',third[0]));
+  assert.ok(young.length<20_000_000&&young.length>1_000_000);
+  assert.equal(young.toString('ascii',4,8),'ftyp');
+  const sample=await request(third[0],cookie,undefined,{range:'bytes=101-678'});
+  assert.equal(sample.code,206);
+  assert.deepEqual(sample.bytes,young.subarray(101,679));
+  assert.equal((await request(third[0],cookie,undefined,{range:'bytes='+young.length+'-'})).code,416);
+  for(const asset of [movie,'/coast.webp','/coast-night.webp','/stills.webp',surf,...third]){
     assert.equal((await request(asset)).code,401);
     assert.equal((await request(asset,'',undefined,{range:'bytes=0-1'})).code,401);
     assert.equal((await request(asset,cookie,{})).code,405);
@@ -273,6 +281,7 @@ test('clean install, HTTPS, accounts, installed apps, camera permissions and res
   }
   assert.equal((await request(surf,cookie,undefined,{range:'bytes=0-1'})).code,206);
   assert.equal((await request('/headland.js',cookie)).code,200);
+  for(const asset of third)assert.equal((await request(asset,cookie,undefined,{range:'bytes=0-1'})).code,206);
   const invite = (await request('/auth/invite', cookie, {})).data().code;
   const guest = await request('/auth/register', '', { name: 'guest', code: invite, pw });
   assert.equal(guest.code, 200);
@@ -313,4 +322,12 @@ test('clean install, HTTPS, accounts, installed apps, camera permissions and res
   assert.ok(html.includes('<title>霁月 · 栖岛</title>'));
   assert.ok(html.includes('<span id="name">霁月</span>'));
   assert.ok((await request('/apps/fungi/api/state', cookie)).data().tick >= 203);
+  const alone=(await request('/api/manage',cookie)).data();
+  alone.apps.find(a=>a.id==='ants').hidden=true;
+  assert.equal((await request('/api/manage',cookie,alone)).code,200);
+  for(const asset of third){
+    for(const user of [cookie,guest.cookie]){
+      assert.equal((await request(asset,user,undefined,{range:'bytes=0-1'})).code,404)
+    }
+  }
 });

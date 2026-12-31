@@ -6,6 +6,9 @@ const {pipeline}=require('node:stream/promises');
 const assets=new Map([['/coast.mp4','video/mp4'],['/coast.webp','image/webp'],['/coast-night.webp','image/webp'],['/stills.webp','image/webp']]);
 // The independent headland soundscape contains no application material.
 assets.set('/cape.mp3','audio/mpeg');
+const colony=new Map([['/burrow.mp4','video/mp4'],['/burrow.webp','image/webp'],
+  ['/burrow-reel.webp','image/webp'],['/burrow-home.webp','image/webp']]);
+for(const [route,type] of colony)assets.set(route,type);
 const cast=['ants','fungi','tree','flybrain','ciliate','tide','firefly'];
 const owns=route=>assets.has(route);
 const available=apps=>cast.every(id=>apps.some(a=>a.id===id));
@@ -20,7 +23,10 @@ function range(header,n){
   return start<=end&&start>=0&&start<n?{start,end}:null
 }
 async function send(route,req,res,apps,reject){
-  if(!owns(route)||(route!=='/cape.mp3'&&!available(apps)))return reject(404);
+  if(!owns(route))return reject(404);
+  if(colony.has(route)){
+    if(!apps.some(a=>a.id==='ants'))return reject(404)
+  }else if(route!=='/cape.mp3'&&!available(apps))return reject(404);
   if(req.method!=='GET'&&req.method!=='HEAD')return reject(405);
   let file;
   try{
