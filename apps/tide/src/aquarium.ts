@@ -1,3 +1,4 @@
+import {voyage} from './lagoon-voyage.ts'
 import {soundings} from './soundings.ts'
 import {families} from './story.ts'
 import {clockCN} from './sky.ts'
@@ -31,7 +32,7 @@ species.push(...reefGuide)
 let wrap=0,tick=0,active=[],armed='',tour=false,tourTime=0,tourIndex=0,due=0,particles,fx,shade,plumes,permitted=false
 let shoals,focusShoal:string|false=false,brood,focusLife=null,studio,player,albumNest=0
 const residents=new T.Group(),liveFX=new T.Group(),nurseryGroup=new T.Group()
-let press,lens
+let press,lens,sub:ReturnType<typeof voyage>|undefined
 let courtesy=-1
 function seeParent(id){
  const i=data.findIndex(f=>f.id===id)
@@ -140,6 +141,8 @@ function opening(){
  const query=new URLSearchParams(location.search)
  const arg=k=>query.getAll(k).length===1?query.get(k):''
  const nest=arg('nest'),fish=arg('fish')
+ const reef=arg('reef')
+ if(reef&&sub?.launch(reef))return
  const diveId=arg('dive')
  if(diveId){
   if(lens.launch(diveId))return
@@ -428,7 +431,7 @@ function connect(){
   if(socket!==ws)return
   const snapshot=JSON.parse(e.data)
   const childrenBefore=brood.count
-  if(!player.active&&!lens?.active&&lab.water){
+  if(!player.active&&!lens?.active&&!sub?.active&&lab.water){
    const e=snapshot.life.events.at(-1)
    if(e&&e.at>lab.water.life.now)library.request('第 '+e.nest+' 窝 · '+e.type+'时的浅湾')
    else if(snapshot.web.captures>lab.water.web.captures)shotAfter=performance.now()+1850
@@ -493,6 +496,7 @@ function draw(now:number){
  due=next
  if(connected&&monitorLoad(now)){resize();budget()}
  const dt=last?clamp((now-last)/1000,0,.1):0;last=now;clock.value=(now-clockOrigin)*.001
+ if(sub?.active){sub.draw(dt);return}
  if(playback.frames.length){
  const pose=playback.read(now,rate())
  tick=pose[0]
@@ -631,7 +635,7 @@ function events(){
  $('stop').onclick=()=>release()
  addEventListener('resize',resize)
  addEventListener('keydown',e=>{
-  if(lens?.active||($('soundings') as HTMLDialogElement).open||($('rubbing') as HTMLDialogElement).open)return
+  if(sub?.active||lens?.active||($('soundings') as HTMLDialogElement).open||($('rubbing') as HTMLDialogElement).open)return
   if(e.target===$('nick')){if(e.key==='Escape')$('renameForm').hidden=true;return}
   if(player.active){
    if(e.key==='Escape')finishFilm(true)
@@ -716,6 +720,14 @@ async function boot(){
  studio=portraitStudio(renderer)
  press=rubbing(renderer)
  lens=dive(renderer,()=>lab.water,()=>data,wake)
+ sub=voyage(renderer,{
+  water:()=>lab.water,animals:()=>data,wake,report:note,online:()=>connected,
+  exit(){last=0;resetLoad();resize();budget()},
+  album:id=>{release(false);lab.open(true);book.openAlbum(id)},
+  inspect:ref=>{if(!lens.launch(ref))note('这位住客暂时不在浅湾')},
+  sound:()=>$('sound').getAttribute('aria-checked')==='true',toggleSound:()=>$('sound').click()
+ })
+ $('descend').onclick=()=>{if(player.active||lens.active)return;release(false);indexOpen(false);pop();sub?.launch()}
  player=cinema(scene,light,finishFilm,photo)
  fx=currents(liveFX,glow,pixels);shade=reefFloor(liveFX,clock,light);plumes=disturbances(liveFX,clock,light)
  brood=nursery(nurseryGroup,clock,light);events();await init

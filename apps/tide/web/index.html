@@ -1,7 +1,7 @@
 <!doctype html>
 <html lang="zh-CN"><head>
 <meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,viewport-fit=cover">
-<meta name="theme-color" content="#064765"><title>潮汐 Tide · 珊瑚浅湾</title><link rel="icon" href="tide.svg"><link rel="stylesheet" href="style.css?v=105">
+<meta name="theme-color" content="#064765"><title>潮汐 Tide · 珊瑚浅湾</title><link rel="icon" href="tide.svg"><link rel="stylesheet" href="style.css?v=106">
 </head><body>
 <main id="tank"><canvas id="view" aria-label="珊瑚浅湾，点击生物跟随，滚轮或双指缩放，拖动画面移动"></canvas></main>
 <div id="loader"><img src="tide.svg" alt=""><span>潮汐　T I D E</span></div>
@@ -15,6 +15,7 @@
  <g id="rainIcon"><path d="M5 15a4 4 0 0 1 1-8 6.4 6.4 0 0 1 12 1.4 3.6 3.6 0 0 1 .7 7M9 14l-2 5m6-4-2 6m6-7-2 5"/></g>
  </defs><use id="skyIcon" href="#sunIcon"/></svg><span id="dayName">晴昼</span></button>
  <button id="habitat" aria-label="浅湾生态" aria-expanded="false" title="浅湾生态"><svg viewBox="0 0 24 24"><path d="M4 18C1 6 14 7 20 3c1 13-6 18-13 15m8-9L3 21m7-7v-3m2 1h4"/></svg><span>生态</span></button>
+ <button id="descend" title="下潜 · 礁林之间" aria-label="下潜 · 礁林之间"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M2 6c4 3 6-3 10 0s6-3 10 0M12 10v10m-6-6 6 6 6-6"/></svg><span>下潜</span></button>
  <button id="album" aria-label="生物图鉴" title="生物图鉴"><svg viewBox="0 0 24 24"><path d="M12 6Q8 3 2 5v14q6-2 10 1 4-3 10-1V5q-6-2-10 1v14"/></svg><span>图鉴</span></button>
  <button id="snapshot" title="保存无界面照片" aria-label="拍照"><svg viewBox="0 0 24 24"><path d="M3 6.8h4.2L9.1 4h5.8l1.9 2.8H21a1 1 0 0 1 1 1V19a1 1 0 0 1-1 1H3a1 1 0 0 1-1-1V7.8a1 1 0 0 1 1-1Z"/><circle cx="12" cy="13" r="4"/></svg></button>
  <button id="screen" aria-label="切换全屏" title="全屏 F"><svg viewBox="0 0 24 24"><path d="M4 9V4h5m6 0h5v5M4 15v5h5m6 0h5v-5"/></svg></button>
@@ -242,5 +243,5 @@
 <dialog id="soundings" aria-labelledby="brTitle"><div class="top"><div><small>REEF OBSERVATORY</small><h2 id="brTitle"></h2></div><button id="brExit" aria-label="关闭">×</button></div><div id="brBody"></div></dialog>
 <div id="greeting" aria-hidden="true" hidden></div>
 <div id="warning" role="status" hidden></div>
-<script defer src="app.js?v=105"></script>
+<script defer src="app.js?v=106"></script>
 </body></html>

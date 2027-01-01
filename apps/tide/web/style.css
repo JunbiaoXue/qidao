@@ -721,3 +721,191 @@ body.diving>:not(#tank,#dive,#warning){visibility:hidden}
 }
 body.diving #soundings::backdrop{background:transparent;backdrop-filter:none;-webkit-backdrop-filter:none}
 #diveDial{background:linear-gradient(90deg,transparent calc(var(--then) - 1px),#afecec var(--then),transparent calc(var(--then) + 1px))}
+
+/* Underwater swim. The original renderer stays mounted under a transparent dialog. */
+#descend{gap:7px;padding:0 15px;font-size:14px;background:#d8fff2ee;color:#074654;border-color:#dbfff0}
+#descend:hover{background:#fff}
+@media(max-width:790px){#descend{padding:0 10px}#brand span{display:none}}
+@media(max-width:658px){#descend{padding:0}#descend span{display:none}#tune{padding:0}#tune span{display:none}}
+@media(max-width:417px){header nav{gap:4px}header nav button{min-width:34px;height:36px}#brand b{font-size:15px}}
+@media(max-width:354px){header nav{gap:3px}header nav button{min-width:32px;height:34px}#brand b{display:none}}
+body.snorkel>:not(#tank,#atoll){visibility:hidden}
+#atoll{
+ --rim:rgba(219,252,255,.28);--mint:#bcffeb;--sea:#052735b5;
+ --side:clamp(18px,2.65vw,46px);--upper:max(env(safe-area-inset-top),clamp(16px,3.6vh,36px));
+ --lower:max(env(safe-area-inset-bottom),clamp(18px,3.8vh,36px));
+ color:#f8feff;background:none;position:fixed;inset:0;border:0;max-width:none;max-height:none;
+ width:100%;height:100%;overflow:hidden;padding:0;margin:0;font:inherit;user-select:none;touch-action:none;
+ font-size:14px;--soft:0 8px 26px #00151f28;text-shadow:0 1px 7px #001e3599
+}
+#atoll::backdrop{background:transparent}
+#atoll :is(button,a){border-radius:32px;outline-offset:2px;transition:background .16s,color .16s;
+ font-size:14px;font-weight:510;min-width:39px;min-height:39px;line-height:1;letter-spacing:.025em;cursor:pointer;
+ box-shadow:none;text-decoration:none;color:inherit;white-space:nowrap;text-shadow:none;border:none;background:transparent}
+#atoll button:has(span){padding:0 14px}
+#atoll button:focus-visible,#atoll input:focus-visible{outline:2px solid #d6fff0;outline-offset:3px}
+#atoll :is(button:hover,button:active){background:#d6fff025;color:#effff7}
+#atoll button[aria-pressed=true],#atoll button[data-reef=reel]{background:#b7fae6;color:#073943}
+#atoll button[data-reef=reel]:hover{background:#d6ffef}
+#atoll button svg{width:18px;height:18px}
+#atoll :is(.aWindow,.aVeil,.aShade){position:absolute;inset:0}
+.aWindow{cursor:grab;touch-action:none;outline:none}
+.aWindow:active{cursor:grabbing}
+.aVeil{pointer-events:none;background:#032131;opacity:0}
+.aTop,.aNav,.aHint,.aTag,.aStory,.aTimeline{pointer-events:none}
+.aTop,.aLogo,.aRow,.aGroup,.aBar,.aSwitch,.aTimeline,.aFins,.aTag{display:flex;align-items:center}
+.aTop,.aNav{position:absolute;left:0;right:0;padding-left:var(--side);padding-right:var(--side)}
+.aTop,.aRow{justify-content:space-between}
+.aTop{top:0;padding-top:var(--upper);padding-bottom:68px;background:linear-gradient(#001d338b,transparent)}
+#atoll :is(.aGroup,.aGears,.aTop [data-reef=exit],.aFins>div:last-child,.aCard,.aPanel,.aHint,.aFlash){
+ background:var(--sea);box-shadow:var(--soft);border:1px solid var(--rim);backdrop-filter:blur(21px) saturate(1.18);-webkit-backdrop-filter:blur(21px) saturate(1.18)}
+#atoll :is(.aGroup,.aGears,.aTop [data-reef=exit],.aFins>div:last-child){border-radius:32px}
+#atoll :is(.aGroup,.aTop button,.aTimeline input){pointer-events:auto}
+.aGroup{padding:3px;gap:2px;flex-shrink:0}
+.aLogo{gap:16px}
+.aLogo b,.aLogo small{display:block}
+.aLogo b{font:600 21px/1.2 "Songti SC","Noto Serif CJK SC",serif;letter-spacing:.16em}
+.aLogo small{font-size:10px;line-height:1.4;margin-top:3px;color:#dafbf8;letter-spacing:.16em}
+#atoll .aTop [data-reef=exit]{padding:0 16px 0 10px;height:43px}
+.aNav{bottom:0;padding-bottom:var(--lower);padding-top:62px;background:linear-gradient(transparent,#021b2b93)}
+.aNav>.aRow{gap:12px}
+.aRate [data-reef=rate]{width:51px;font-variant-numeric:tabular-nums}
+.aStory{max-width:min(870px,92vw);margin-bottom:12px;text-shadow:0 2px 11px #03161fc2}
+.aStory small{font-size:12px;font-weight:600;letter-spacing:.12em;color:var(--mint)}
+.aStory strong{display:inline-block;font:560 clamp(23px,2.18vw,34px)/1.19 "Songti SC","Noto Serif CJK SC",serif;letter-spacing:.075em;margin-left:18px}
+.aStory p{font-size:14px;line-height:1.43;margin:8px 0 0;letter-spacing:.038em}
+#atoll[data-mode=tour] .aNav{background:linear-gradient(transparent,#031c2e86 38%,#03182ab8)}
+.aTimeline{gap:14px;margin:0 1px 14px}
+.aTimeline time{font-size:12px;font-variant-numeric:tabular-nums;color:#ebffff}
+#atoll .aTimeline input{-webkit-appearance:none;appearance:none;display:block;flex:1;height:20px;outline-offset:0;cursor:pointer;margin:0;
+ background:linear-gradient(90deg,var(--mint) 0 var(--play,0%),#efffff57 var(--play,0%) 100%) center/100% 3px no-repeat}
+.aTimeline input::-webkit-slider-thumb{appearance:none;width:11px;height:11px;background:#e3fff6;border-radius:50%;border:none;box-shadow:0 1px 7px #00253899}
+.aTimeline input::-moz-range-thumb{width:11px;height:11px;background:#e3fff6;border:none;border-radius:50%}
+.aTag{position:absolute;top:calc(var(--upper) + 62px);left:var(--side);gap:11px;font-size:12px;letter-spacing:.08em;color:#d9faf6}
+.aTag::before{content:"";width:6px;height:6px;background:#9dffd2;border-radius:50%;box-shadow:0 0 10px #74ffdb}
+.aTag small{font-variant-numeric:tabular-nums;font-size:12px;letter-spacing:.04em;padding-left:10px;border-left:1px solid var(--rim)}
+.aGears,.aFins>div:last-child{display:flex;flex-direction:column;gap:2px;padding:2px;align-items:center}
+.aGears{position:absolute;top:48%;transform:translateY(-50%);right:var(--side)}
+.aGears small{font-weight:500;font-size:12px;line-height:1.8;letter-spacing:.024em}
+.aFins{position:absolute;bottom:calc(var(--lower) + 74px);left:var(--side);gap:13px}
+.aStick{width:92px;height:92px;border-radius:50%;border:1px solid #ebfff857;position:relative;display:grid;place-items:center;cursor:move;touch-action:none;
+ background:radial-gradient(closest-side,#0a434d6b,#052b3c66)}
+.aStick:before,.aStick:after{content:"";position:absolute;background:#fdfffe66;width:1px;height:78%;left:50%;top:11%}
+.aStick:after{transform:rotate(90deg)}
+.aStick i{width:32px;height:32px;border-radius:50%;background:#d4fff1cf;box-shadow:0 3px 14px #00323a69;z-index:1;pointer-events:none}
+.aCard{position:absolute;bottom:calc(var(--lower) + 68px);left:var(--side);width:322px;max-width:calc(100% - var(--side)*2);border-radius:21px;
+ padding:11px 17px 15px;--sea:#031e30d7}
+.aCard small,.aPanel small{color:var(--mint);font-size:12px;letter-spacing:.081em}
+.aCard h2,.aPanel h2{margin:0;letter-spacing:.067em;font:600 22px/1.25 "Songti SC","Noto Serif CJK SC",serif}
+.aCard em{color:#c6e8ed;font-size:13px;display:block;margin-top:5px}
+.aCard p{font-size:13px;line-height:1.61;margin:12px 0 6px;letter-spacing:.016em}
+.aCard .aRow{height:28px;margin-bottom:7px}
+.aCard .aRow button{margin-right:-11px}
+.aLine{font-size:12px;color:#cbe9e7;line-height:1.42}
+.aBar{gap:5px;margin-top:14px;border-top:1px solid var(--rim);padding-top:11px}
+#atoll .aBar button{background:#e2ffff20;min-height:34px;font-size:12px;gap:5px;padding:0 12px}
+#atoll .aBar button:hover{background:#e2ffff47}
+#atoll .aBar button:first-child{background:var(--mint);color:#03404a}
+.aShade{background:#00182356;display:flex;align-items:center;justify-content:center;padding:15px;z-index:4}
+#atoll .aPanel{--sea:#062635f2;flex:1;max-width:552px;max-height:min(98%,708px);border-radius:24px;display:flex;flex-direction:column;
+ padding:19px 22px 15px;overflow:hidden}
+.aPanel .aRow{margin-bottom:13px}
+.aPanel .aSwitch{justify-content:stretch;background:#d5eff418;padding:3px;border-radius:28px;margin-bottom:11px}
+.aSwitch button{flex:1}
+.aBody{overflow-y:auto;padding:1px 5px 7px 1px;scrollbar-width:thin;overscroll-behavior:contain;touch-action:pan-y}
+#atoll .aBody>*{border-radius:0;text-align:left;display:grid;gap:9px;grid-template-columns:66px 1fr 1.42fr;align-items:center;padding:15px 8px;line-height:1.55;width:100%;white-space:normal}
+#atoll .aBody>:not(:first-child){border-top:1px solid #b5e0e328}
+.aBody b{font-size:15px;font-weight:510}
+.aBody span{color:#c2dfe8;font-size:13px}
+#atoll .aBody[data-view=help]>*{display:block;line-height:1.68;padding:13px 3px}
+.aBody[data-view=help] b{display:block;margin-bottom:4px;color:var(--mint)}
+.aHint,.aFlash{position:absolute;bottom:calc(var(--lower) + 64px);left:50%;transform:translateX(-50%);padding:10px 18px;text-align:center;
+ font-size:13px;line-height:1.52;border-radius:23px;min-width:min(280px,88vw);max-width:min(680px,94vw);width:max-content;pointer-events:none}
+.aFlash{bottom:auto;top:calc(var(--upper) + 62px);z-index:5;--sea:#031f32de}
+#atoll.aBare>:not(.aWindow,.aFlash,.aVeil){visibility:hidden}
+@media(min-width:900px) and (min-height:590px){
+ .aHint{bottom:var(--lower);line-height:25px}
+ #atoll .aFins{opacity:.62;transition:opacity .21s}
+ #atoll .aFins:hover{opacity:1}
+}
+@media(max-width:869px){
+ .aCard{width:287px;padding:8px 13px 13px}
+ .aCard p{font-size:12px;margin-top:8px}
+ .aBar{margin-top:8px;padding-top:8px}
+ #atoll .aBar button{padding:0 8px}
+ .aFins{gap:8px}
+ .aStick{width:74px;height:74px}
+}
+@media(max-width:700px),(max-height:480px){
+ #atoll{--side:14px;--upper:max(13px,env(safe-area-inset-top));--lower:max(13px,env(safe-area-inset-bottom))}
+ .aLogo{gap:10px}
+ .aLogo b{font-size:18px}
+ .aLogo small{display:none}
+ #atoll .aTop [data-reef=exit]{min-width:34px;min-height:36px;height:36px;padding:0 11px 0 6px;gap:0;font-size:13px}
+ #atoll button{min-width:34px;min-height:34px;font-size:13px;gap:5px}
+ #atoll button:has(span){padding:0 11px}
+ .aTop{padding-bottom:41px}
+ .aGroup{gap:1px}
+ .aStory p{font-size:13px;line-height:1.57}
+ .aStory{margin-bottom:7px}
+ .aStory strong{font-size:21px;margin-left:9px}
+ .aStory small{font-size:11px}
+ .aTimeline{gap:9px;margin-bottom:9px}
+ .aTimeline time{font-size:11px}
+ .aRate [data-reef=rate]{width:41px}
+ .aHint{font-size:12px;bottom:calc(var(--lower) + 64px)}
+ .aTag{top:calc(var(--upper) + 53px)}
+ .aGears{top:42%}
+ .aFins{bottom:calc(var(--lower) + 104px)}
+ .aCard{bottom:calc(var(--lower) + 53px)}
+}
+@media(max-width:595px){
+ #atoll .aTop [data-reef=exit]{padding:0;width:38px}
+ #atoll .aTop [data-reef=exit] span,#atoll .aLaunch button:not([data-reef=reel]) span{display:none}
+ #atoll .aLaunch button:not([data-reef=reel]){padding:0}
+ #atoll .aLaunch button[data-reef=reel]{padding:0 12px}
+ .aLogo{gap:8px}.aLogo b{font-size:16px}
+ .aNav>.aRow{gap:5px}
+ .aCard{width:auto;right:var(--side);max-width:none}
+ .aCard .aRow{height:26px;margin:0 0 3px}
+ .aCard h2{display:inline;font-size:19px;margin-right:8px}
+ .aCard em{display:inline;font-size:11px}
+ .aCard .aLine{margin:5px 0}
+ .aBar{margin-top:7px;padding-top:7px}
+ #atoll .aPanel{padding:14px 15px}
+ #atoll .aBody:not([data-view=help])>*{grid-template-columns:61px 1fr;gap:2px 10px;padding:10px 5px}
+ .aBody span{grid-column:2}
+ .aPanel .aRow{margin-bottom:6px}
+ .aHint{max-width:calc(100vw - 28px)}
+}
+@media(max-width:359px){
+ .aLogo b{display:none}
+ #atoll .aLaunch button[data-reef=reel]{padding:0}
+ #atoll .aLaunch button[data-reef=reel] span{display:none}
+ #atoll .aRate button{min-width:31px}
+ .aStory strong{display:block;margin:6px 0 0}
+}
+@media(max-height:515px){
+ .aStory p,.aCard p,.aTag{display:none}
+ .aNav{padding-top:33px}
+ .aCard{max-width:245px;margin:0;padding:6px 12px}
+ .aLine,.aCard em{display:none}
+ .aFins{bottom:calc(var(--lower) + 51px)}
+ .aStick{width:61px;height:61px}
+ .aCard h2{font-size:18px}
+ .aCard .aRow{height:21px}
+ .aBar{padding-top:6px;margin-top:4px}
+ .aGears{top:50%}
+}
+@media(max-height:650px) and (max-width:595px){.aCard p{display:none}}
+@media(prefers-reduced-motion:reduce){#atoll *{transition:none!important}}
+
+@media(min-width:596px) and (min-height:516px){
+ #atoll[data-mode=family] .aCard{width:277px;padding:10px 15px 14px}
+ #atoll[data-mode=family] .aCard h2{font-size:20px}
+ #atoll[data-mode=family] .aCard p{margin-top:8px}
+ #atoll[data-mode=family] .aBar{padding-top:9px;margin-top:10px}
+}
+@media(max-width:595px){
+ #atoll[data-mode=family] .aGears,#atoll[data-mode=watch] .aGears{top:24%}
+}
