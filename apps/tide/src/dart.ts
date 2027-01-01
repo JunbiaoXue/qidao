@@ -69,6 +69,9 @@ function body(detail:number){
 const vertexShader=`
  attribute vec3 aux;
  attribute vec4 pose,swim;
+ #ifdef CHANNEL
+ attribute float stationZ;
+ #endif
  uniform float gape;
  varying vec3 a,n,p,world;
  varying float gold,clock,effort;
@@ -127,7 +130,11 @@ const vertexShader=`
   v.xz=turn*v.xz;nn.xz=turn*nn.xz;
   n=normalize(normalMatrix*nn);
   float depth=mix(47.+mod(float(gl_InstanceID)*11.,47.),96.,gold);
+  #ifdef CHANNEL
+  world=vec3(pose.x,pose.y,stationZ)+v*pose.z;
+  #else
   world=vec3(pose.x,900.-pose.y,depth)+v*abs(pose.z)*2.;
+  #endif
   gl_Position=projectionMatrix*modelViewMatrix*vec4(world,1.);
  }`
 const fragmentShader=`
@@ -230,17 +237,18 @@ const fragmentShader=`
   gl_FragColor=vec4(c*night,alpha);
  }`
 
-export function dartMesh(light:any,size:number,detail=1){
+export function dartMesh(light:any,size:number,detail=1,depth?:T.InstancedBufferAttribute){
  const model=body(detail)
  const mesh=new T.InstancedBufferGeometry()
  for(const [key,attribute] of Object.entries(model.attributes))mesh.setAttribute(key,attribute)
  mesh.setIndex(model.index)
  const coords=new T.InstancedBufferAttribute(new Float32Array(size*4),4)
  const swim=new T.InstancedBufferAttribute(new Float32Array(size*4),4)
+ if(depth)mesh.setAttribute('stationZ',depth.setUsage(T.DynamicDrawUsage))
  mesh.setAttribute('pose',coords.setUsage(T.DynamicDrawUsage))
  mesh.setAttribute('swim',swim.setUsage(T.DynamicDrawUsage))
  const uniforms={light,time:{value:0},gape:{value:0}}
- const school=new T.Mesh(mesh,new T.ShaderMaterial({defines:detail>1?{DIVE:1}:{},uniforms,vertexShader,fragmentShader,
+ const school=new T.Mesh(mesh,new T.ShaderMaterial({defines:{...(detail>1?{DIVE:1}:{}),...(depth?{CHANNEL:1}:{})},uniforms,vertexShader,fragmentShader,
   transparent:true,depthWrite:true,side:T.DoubleSide}))
  school.material.forceSinglePass=true
  school.frustumCulled=false;school.renderOrder=4;mesh.instanceCount=0
